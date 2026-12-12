@@ -547,7 +547,11 @@ public class StorageHelper {
         if (realPath != null) {
             File root = new File(realPath).getCanonicalFile();
             File target = new File(root, relativePath).getCanonicalFile();
-            if (!target.toPath().startsWith(root.toPath())) {
+            String rootPath = root.getPath();
+            String targetPath = target.getPath();
+            String rootPrefix = rootPath.endsWith(File.separator)
+                    ? rootPath : rootPath + File.separator;
+            if (!targetPath.equals(rootPath) && !targetPath.startsWith(rootPrefix)) {
                 throw new SecurityException("Path traversal attempt: " + relativePath);
             }
             return target;
