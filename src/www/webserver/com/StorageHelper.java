@@ -25,10 +25,10 @@ public class StorageHelper {
         this.useSaf = (GlobalVars.rootUri != null);
         this.realPath = null;
         if (useSaf) {
+            // Only use a verified external-storage path. Other document providers
+            // must be accessed through DocumentFile; guessing by folder name can
+            // silently open a different directory with the same name.
             this.realPath = tryGetRealPath(GlobalVars.rootUri);
-            if (this.realPath == null && RootChecker.isDeviceRooted()) {
-                this.realPath = resolveRealPathWithRoot(GlobalVars.rootUri);
-            }
         }
     }
 
@@ -41,29 +41,49 @@ public class StorageHelper {
     }
 
     private static String tryGetRealPath(Uri treeUri) {
-        String docId = DocumentsContract.getTreeDocumentId(treeUri);
-        if (docId == null) return null;
-        String[] parts = docId.split(":");
-        if (parts.length < 2) return null;
-        String type = parts[0];
-        String id = parts[1];
-        if ("primary".equalsIgnoreCase(type)) {
-            return Environment.getExternalStorageDirectory().getAbsolutePath() + "/" + id;
+        if (treeUri == null) return null;
+
+        // A document ID is provider-specific. Only interpret "volume:path" IDs
+        // from Android's external-storage DocumentsProvider.
+        if (!"com.android.externalstorage.documents".equals(treeUri.getAuthority())) {
+            return null;
         }
-        File[] externalDirs = GlobalVars.appContext.getExternalFilesDirs(null);
-        for (File dir : externalDirs) {
-            if (dir == null) continue;
-            String abs = dir.getAbsolutePath();
-            int idx = abs.indexOf("/Android/data");
-            if (idx > 0) {
-                String base = abs.substring(0, idx);
-                if (abs.contains(type)) {
-                    return base + "/" + id;
-                }
+
+        try {
+            String docId = DocumentsContract.getTreeDocumentId(treeUri);
+            if (docId == null) return null;
+            int colon = docId.indexOf(':');
+            if (colon <= 0) return null;
+
+            String volumeId = docId.substring(0, colon);
+            String relativePath = docId.substring(colon + 1);
+            if ("primary".equalsIgnoreCase(volumeId)) {
+                File candidate = new File(Environment.getExternalStorageDirectory(), relativePath)
+                        .getCanonicalFile();
+                return candidate.isDirectory() ? candidate.getAbsolutePath() : null;
             }
+
+            File[] externalDirs = GlobalVars.appContext != null
+                    ? GlobalVars.appContext.getExternalFilesDirs(null) : new File[0];
+            for (File dir : externalDirs) {
+                if (dir == null) continue;
+                String absolute = dir.getAbsolutePath();
+                int marker = absolute.indexOf("/Android/data/");
+                if (marker <= 0) continue;
+
+                File volumeRoot = new File(absolute.substring(0, marker)).getCanonicalFile();
+                if (!volumeRoot.getName().equalsIgnoreCase(volumeId)) continue;
+
+                File candidate = new File(volumeRoot, relativePath).getCanonicalFile();
+                if (candidate.isDirectory()) return candidate.getAbsolutePath();
+            }
+
+            File candidate = new File(new File("/storage", volumeId), relativePath).getCanonicalFile();
+            return candidate.isDirectory() ? candidate.getAbsolutePath() : null;
+        } catch (Exception e) {
+            AppLogger.log(TAG, "Could not map SAF URI to an external-storage path; using DocumentFile", e);
+            return null;
         }
-        String candidate = "/storage/" + type + "/" + id;
-        return new File(candidate).exists() ? candidate : null;
     }
 
     private static String resolveRealPathWithRoot(Uri treeUri) {
@@ -214,14 +234,6 @@ public class StorageHelper {
             return new FileOutputStream(f);
         }
         if (useSaf) {
-            if (GlobalVars.rootUri != null) {
-                try {
-                    context.getContentResolver().takePersistableUriPermission(
-                        GlobalVars.rootUri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    );
-                } catch (SecurityException ignored) {}
-            }
             DocumentFile root = getSafRoot();
             String parent = "", name = relativePath;
             if (relativePath.contains("/")) {
@@ -517,15 +529,10 @@ public class StorageHelper {
     private boolean isSafRootValid() {
         try {
             DocumentFile root = DocumentFile.fromTreeUri(context, GlobalVars.rootUri);
-            if (root == null) return false;
-            return root.canRead();
-        } catch (SecurityException e) {
-            try {
-                context.getContentResolver().takePersistableUriPermission(GlobalVars.rootUri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                DocumentFile root = DocumentFile.fromTreeUri(context, GlobalVars.rootUri);
-                return root != null && root.canRead();
-            } catch (Exception ignored) { return false; }
+            return root != null && root.canRead();
+        } catch (Exception e) {
+            AppLogger.log(TAG, "Selected SAF folder is not readable", e);
+            return false;
         }
     }
 
@@ -559,7 +566,11 @@ public class StorageHelper {
         if (!isLegacyMode()) throw new IOException("Not in legacy mode");
         File root = new File(GlobalVars.legacyPath).getCanonicalFile();
         File target = new File(root, relativePath).getCanonicalFile();
-        if (!target.toPath().startsWith(root.toPath())) {
+        String rootPath = root.getPath();
+        String targetPath = target.getPath();
+        String rootPrefix = rootPath.endsWith(File.separator)
+                ? rootPath : rootPath + File.separator;
+        if (!targetPath.equals(rootPath) && !targetPath.startsWith(rootPrefix)) {
             throw new SecurityException("Path traversal attempt: " + relativePath);
         }
         return target;
