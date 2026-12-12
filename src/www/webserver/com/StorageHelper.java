@@ -505,12 +505,8 @@ public class StorageHelper {
         for (String part : parts) {
             if (part.isEmpty()) continue;
             if (part.equals(".")) continue;
-            if (part.equals("..")) {
-                DocumentFile parent = target.getParentFile();
-                if (parent != null) target = parent;
-                else return null;
-                continue;
-            }
+            // Never allow a relative path to walk above the user-selected SAF tree.
+            if (part.equals("..")) return null;
             DocumentFile child = target.findFile(part);
             if (child == null) return null;
             target = child;
