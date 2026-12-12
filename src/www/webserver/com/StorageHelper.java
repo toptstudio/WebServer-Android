@@ -98,7 +98,7 @@ public class StorageHelper {
 
     public List<StorageItem> listDirectory(String relativePath) throws IOException {
         if (realPath != null) {
-            File dir = new File(realPath, relativePath).getCanonicalFile();
+            File dir = getSafeFile(relativePath);
             if (!dir.exists() || !dir.isDirectory()) return new ArrayList<>();
             File[] files = dir.listFiles();
             List<StorageItem> items = new ArrayList<>();
@@ -177,7 +177,7 @@ public class StorageHelper {
 
     public InputStream openInputStream(String relativePath) throws IOException {
         if (realPath != null) {
-            File f = new File(realPath, relativePath).getCanonicalFile();
+            File f = getSafeFile(relativePath);
             return new FileInputStream(f);
         }
         if (useSaf) {
@@ -209,7 +209,7 @@ public class StorageHelper {
 
     public OutputStream openOutputStream(String relativePath, String mimeType) throws IOException {
         if (realPath != null) {
-            File f = new File(realPath, relativePath).getCanonicalFile();
+            File f = getSafeFile(relativePath);
             f.getParentFile().mkdirs();
             return new FileOutputStream(f);
         }
@@ -252,7 +252,7 @@ public class StorageHelper {
     public long length(String relativePath) {
         try {
             if (realPath != null) {
-                File f = new File(realPath, relativePath).getCanonicalFile();
+                File f = getSafeFile(relativePath);
                 return f.length();
             }
             if (useSaf) {
@@ -275,7 +275,7 @@ public class StorageHelper {
     public boolean exists(String relativePath) {
         try {
             if (realPath != null) {
-                File f = new File(realPath, relativePath).getCanonicalFile();
+                File f = getSafeFile(relativePath);
                 return f.exists();
             }
             if (useSaf) {
@@ -298,7 +298,7 @@ public class StorageHelper {
     public boolean isDirectory(String relativePath) {
         try {
             if (realPath != null) {
-                File f = new File(realPath, relativePath).getCanonicalFile();
+                File f = getSafeFile(relativePath);
                 return f.isDirectory();
             }
             if (useSaf) {
@@ -320,7 +320,7 @@ public class StorageHelper {
 
     public void deleteForced(String relativePath) throws IOException {
         if (realPath != null) {
-            File target = new File(realPath, relativePath).getCanonicalFile();
+            File target = getSafeFile(relativePath);
             if (target.exists()) {
                 if (RootChecker.isDeviceRooted()) {
                     runRootCommand("rm -rf " + escapeShellArg(target.getAbsolutePath()));
@@ -406,12 +406,12 @@ public class StorageHelper {
         try {
             if (realPath != null || GlobalVars.legacyPath != null) {
                 File oldFile = realPath != null
-                        ? new File(realPath, oldRelativePath).getCanonicalFile()
+                        ? getSafeFile(oldRelativePath)
                         : getSafeFile(oldRelativePath);
                 String parentPath = oldRelativePath.contains("/") ? oldRelativePath.substring(0, oldRelativePath.lastIndexOf('/')) : "";
                 String newRelativePath = parentPath.isEmpty() ? newName : parentPath + "/" + newName;
                 File newFile = realPath != null
-                        ? new File(realPath, newRelativePath).getCanonicalFile()
+                        ? getSafeFile(newRelativePath)
                         : new File(GlobalVars.legacyPath, newRelativePath).getCanonicalFile();
                 if (newFile.exists()) {
                     if (!overwrite) return false;
@@ -461,7 +461,7 @@ public class StorageHelper {
     public boolean mkdir(String relativePath) {
         try {
             if (realPath != null) {
-                File dir = new File(realPath, relativePath).getCanonicalFile();
+                File dir = getSafeFile(relativePath);
                 return dir.mkdirs();
             }
             if (useSaf) {
