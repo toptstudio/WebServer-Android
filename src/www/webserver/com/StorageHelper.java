@@ -86,36 +86,6 @@ public class StorageHelper {
         }
     }
 
-    private static String resolveRealPathWithRoot(Uri treeUri) {
-        if (!RootChecker.isDeviceRooted()) return null;
-        String docId = DocumentsContract.getTreeDocumentId(treeUri);
-        if (docId == null) return null;
-        String folderName = docId.contains(":") ? docId.substring(docId.indexOf(':') + 1) : docId;
-        if (folderName.isEmpty()) return null;
-
-        String[] searchRoots = {"/storage", "/mnt/media_rw", "/data/data/com.termux/files/home/storage"};
-        for (String root : searchRoots) {
-            String path = findFolderWithRoot(root, folderName);
-            if (path != null) return path;
-        }
-        return null;
-    }
-
-    private static String findFolderWithRoot(String rootPath, String folderName) {
-        String cmd = "find " + escapeShellArg(rootPath) + " -maxdepth 3 -type d -name " + escapeShellArg(folderName) + " 2>/dev/null | head -1";
-        try {
-            Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", cmd});
-            BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()));
-            String line = reader.readLine();
-            p.waitFor();
-            reader.close();
-            if (line != null && !line.isEmpty() && new File(line).isDirectory()) {
-                return line;
-            }
-        } catch (Exception ignored) {}
-        return null;
-    }
-
     public List<StorageItem> listDirectory(String relativePath) throws IOException {
         if (realPath != null) {
             File dir = getSafeFile(relativePath);
