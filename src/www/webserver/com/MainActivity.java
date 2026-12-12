@@ -381,21 +381,43 @@ public class MainActivity extends Activity
     }
 
     @Override
-    public void onSafFolderSelected(Uri treeUri) {
-        try {
-            getContentResolver().takePersistableUriPermission(treeUri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        } catch (SecurityException e) {
-            Toast.makeText(this, "Failed to get persistent permission.", Toast.LENGTH_SHORT).show();
+    public void onSafFolderSelected(Uri treeUri, int grantFlags) {
+        int accessFlags = grantFlags & (Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        boolean persistable = (grantFlags & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0;
+
+        // Listing and hosting require read access. Persist only the modes the
+        // document provider actually granted; never manufacture a write grant.
+        if (!persistable || (accessFlags & Intent.FLAG_GRANT_READ_URI_PERMISSION) == 0) {
+            Toast.makeText(this, "This folder provider did not grant persistent read access. Please choose another folder.", Toast.LENGTH_LONG).show();
             return;
         }
+        try {
+            getContentResolver().takePersistableUriPermission(treeUri, accessFlags);
+        } catch (SecurityException e) {
+            Toast.makeText(this, "Could not persist access to this folder. Please choose it again.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (!SafFolderPicker.hasPersistedReadPermission(this, treeUri)) {
+            Toast.makeText(this, "Folder access could not be verified. Please choose it again.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
         GlobalVars.rootUri = treeUri;
         GlobalVars.legacyPath = null;
         savedLegacyPath = null;
-        try { settingsJson.put("mode", "saf"); settingsJson.put("root_uri", treeUri.toString()); } catch (JSONException ignored) {}
+        try {
+            settingsJson.put("mode", "saf");
+            settingsJson.put("root_uri", treeUri.toString());
+            settingsJson.put("saf_grant_flags", accessFlags);
+        } catch (JSONException ignored) {}
         saveSettings();
         updatePathDisplay();
-        Toast.makeText(this, "Folder selected via SAF", Toast.LENGTH_SHORT).show();
+        String message = (accessFlags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0
+                ? "Folder selected and access saved."
+                : "Folder selected with read-only access.";
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 
     private void showLegacyPicker() {
