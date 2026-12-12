@@ -191,6 +191,13 @@ class ServerHandler extends Thread {
 
         Map<String,String> query = parseQueryParams(requestedPath);
 
+        // Downloads are GET requests too; require authentication before serving
+        // either a file or a ZIP archive when server credentials are configured.
+        if (authRequired && !authOk && query.containsKey("download")) {
+            send401();
+            return;
+        }
+
         String downloadType = query.get("download");
         String itemName = query.get("path");
         if (downloadType != null && itemName != null) {
