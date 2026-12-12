@@ -23,20 +23,26 @@ public class MainReceiver extends BroadcastReceiver {
         JSONObject settings = SettingsManager.loadSettings(context);
 
         String mode = settings.optString("mode", "normal");
+        boolean storageReady = true;
         if ("saf".equals(mode)) {
             String uriStr = settings.optString("root_uri", "");
             if (!uriStr.isEmpty()) {
                 Uri uri = Uri.parse(uriStr);
-                try {
-                    context.getContentResolver().takePersistableUriPermission(uri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                // Persisted grants survive process/device restarts. Do not request
+                // READ+WRITE again here: a valid read-only grant must remain usable.
+                if (SafFolderPicker.hasPersistedReadPermission(context, uri)) {
                     GlobalVars.rootUri = uri;
                     GlobalVars.legacyPath = null;
-                } catch (SecurityException e) {
+                } else {
                     GlobalVars.rootUri = null;
+                    GlobalVars.legacyPath = null;
+                    storageReady = false;
+                    AppLogger.log("MainReceiver", "Saved SAF folder grant is missing; server will not start.");
                 }
             } else {
                 GlobalVars.rootUri = null;
+                GlobalVars.legacyPath = null;
+                storageReady = false;
             }
         } else {
             GlobalVars.rootUri = null;
@@ -49,7 +55,7 @@ public class MainReceiver extends BroadcastReceiver {
         }
 
         boolean shouldRun = settings.optBoolean("server_running", false);
-        if (shouldRun) {
+        if (shouldRun && storageReady) {
             int port = settings.optInt("port", 9999);
             boolean httpsEnabled = settings.optBoolean("https_enabled", false);
             GlobalVars.port = port;
@@ -62,6 +68,9 @@ public class MainReceiver extends BroadcastReceiver {
             Intent serviceIntent = new Intent(context, ServerService.class);
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(serviceIntent);
             else context.startService(serviceIntent);
+        } else if (shouldRun) {
+            try { settings.put("server_running", false); } catch (Exception ignored) {}
+            SettingsManager.saveSettings(context, settings);
         }
 
         boolean discoveryWasActive = settings.optBoolean("discovery_active", false);
