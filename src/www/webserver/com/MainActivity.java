@@ -251,7 +251,19 @@ public class MainActivity extends Activity
         if ("saf".equals(savedMode)) {
             String uriStr = settingsJson.optString("root_uri", "");
             if (!uriStr.isEmpty()) {
-                GlobalVars.rootUri = Uri.parse(uriStr);
+                Uri savedTreeUri = Uri.parse(uriStr);
+                if (SafFolderPicker.hasPersistedReadPermission(this, savedTreeUri)) {
+                    GlobalVars.rootUri = savedTreeUri;
+                    GlobalVars.legacyPath = null;
+                } else {
+                    GlobalVars.rootUri = null;
+                    GlobalVars.legacyPath = null;
+                    Toast.makeText(this,
+                            "The previously selected folder is no longer accessible. Please select it again.",
+                            Toast.LENGTH_LONG).show();
+                }
+            } else {
+                GlobalVars.rootUri = null;
                 GlobalVars.legacyPath = null;
             }
         } else {
