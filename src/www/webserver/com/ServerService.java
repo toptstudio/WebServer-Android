@@ -228,6 +228,14 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
         }
 
         loadData();
+        if ("saf".equals(settings.optString("mode", "normal")) && GlobalVars.rootUri == null) {
+            AppLogger.log(TAG, "Server start cancelled: selected SAF folder permission is no longer available.");
+            Toast.makeText(this, "Selected folder access expired. Open the app and select the folder again.", Toast.LENGTH_LONG).show();
+            try { settings.put("server_running", false); } catch (Exception ignored) {}
+            SettingsManager.saveSettings(this, settings);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
 
         if (intent != null) {
             startForegroundWithType();
@@ -551,16 +559,18 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
             String uriStr = settings.optString("root_uri", "");
             if (!uriStr.isEmpty()) {
                 Uri uri = Uri.parse(uriStr);
-                try {
-                    context.getContentResolver().takePersistableUriPermission(uri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                // Use the permission that was actually persisted at selection time.
+                // Re-requesting both modes can invalidate a perfectly good read-only grant.
+                if (SafFolderPicker.hasPersistedReadPermission(context, uri)) {
                     GlobalVars.rootUri = uri;
                     GlobalVars.legacyPath = null;
-                } catch (SecurityException e) {
+                } else {
                     GlobalVars.rootUri = null;
+                    GlobalVars.legacyPath = null;
                 }
             } else {
                 GlobalVars.rootUri = null;
+                GlobalVars.legacyPath = null;
             }
         } else {
             String path = settings.optString("storage_path", "");
