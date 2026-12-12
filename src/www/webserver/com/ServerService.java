@@ -73,12 +73,20 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
     }
 
     @Override public void onIpChanged(String newIp) {
-        if (stopped) return;
+        if (stopped || newIp == null || newIp.isEmpty()) return;
+        String previousIp = currentIp;
         AppLogger.log(TAG, "Display IP changed to " + newIp);
         currentIp = newIp;
         GlobalVars.ip = newIp;
         updateIpInSettings(newIp);
-        broadcastIp(newIp);
+
+        // A listening socket is bound to its original local address. Updating only
+        // the displayed IP leaves the server unreachable after DHCP/interface changes.
+        if (!newIp.equals(previousIp)) {
+            restartServer(false);
+        } else {
+            broadcastIp(newIp);
+        }
     }
 
     private void restartServer(boolean determineIp) {
