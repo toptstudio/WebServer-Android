@@ -12,6 +12,8 @@ import java.net.InetAddress;
 import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
 import java.util.Enumeration;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class NetworkMonitor {
@@ -27,6 +29,9 @@ public class NetworkMonitor {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ConnectivityManager.NetworkCallback networkCallback;
     private final AtomicBoolean currentNetworkAvailable = new AtomicBoolean(false);
+    // A request may match Wi-Fi, cellular and Ethernet simultaneously. Losing one
+    // matching network must not be treated as losing all connectivity.
+    private final Set<Network> availableNetworks = new HashSet<>();
     private String lastKnownIp = null;
     private volatile boolean started = false;
 
@@ -55,19 +60,36 @@ public class NetworkMonitor {
         networkCallback = new ConnectivityManager.NetworkCallback() {
             @Override
             public void onAvailable(Network network) {
-                long now = System.currentTimeMillis();
-                if (now - lastAvailableTime < DEBOUNCE_MS) return;
-                lastAvailableTime = now;
+                synchronized (availableNetworks) {
+                    availableNetworks.add(network);
+                    currentNetworkAvailable.set(!availableNetworks.isEmpty());
+                }
 
-                currentNetworkAvailable.set(true);
-                listener.onNetworkAvailable();
-                handler.post(NetworkMonitor.this::checkIpChange);
+                long now = System.currentTimeMillis();
+                if (now - lastAvailableTime >= DEBOUNCE_MS) {
+                    lastAvailableTime = now;
+                    listener.onNetworkAvailable();
+                }
+                // Link properties may not be ready inside onAvailable().
+                handler.postDelayed(NetworkMonitor.this::checkIpChange, DEBOUNCE_MS);
             }
 
             @Override
             public void onLost(Network network) {
-                currentNetworkAvailable.set(false);
-                listener.onNetworkLost();
+                boolean anyRemaining;
+                synchronized (availableNetworks) {
+                    availableNetworks.remove(network);
+                    anyRemaining = !availableNetworks.isEmpty();
+                    currentNetworkAvailable.set(anyRemaining);
+                }
+                if (anyRemaining) {
+                    // Another requested transport is still connected; refresh the
+                    // bound server instead of stopping it for a partial network loss.
+                    listener.onNetworkAvailable();
+                    handler.post(NetworkMonitor.this::checkIpChange);
+                } else {
+                    listener.onNetworkLost();
+                }
             }
 
             @Override
@@ -90,6 +112,10 @@ public class NetworkMonitor {
 
     public void stop() {
         started = false;
+        synchronized (availableNetworks) {
+            availableNetworks.clear();
+            currentNetworkAvailable.set(false);
+        }
         if (networkCallback != null) {
             ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
             if (cm != null) {
