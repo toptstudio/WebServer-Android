@@ -1131,29 +1131,42 @@ public class MainActivity extends Activity
     }
 
     private String getPathFromTreeUri(Uri treeUri) {
-        if (Build.VERSION.SDK_INT >= 21) {
-            String docId = DocumentsContract.getTreeDocumentId(treeUri);
-            if (docId != null) {
-                String[] parts = docId.split(":");
-                if (parts.length == 2) {
-                    String type = parts[0];
-                    String id = parts[1];
-                    if ("primary".equalsIgnoreCase(type))
-                        return Environment.getExternalStorageDirectory().getAbsolutePath() + "/" + id;
-                    else {
-                        File[] externalDirs = getExternalFilesDirs(null);
-                        for (File dir : externalDirs) {
-                            if (dir != null && dir.getAbsolutePath().contains(type)) {
-                                String base = dir.getAbsolutePath().split("/Android/data")[0];
-                                return base + "/" + id;
-                            }
-                        }
-                        return "/storage/" + type + "/" + id;
-                    }
-                }
-            }
+        if (Build.VERSION.SDK_INT < 21 || treeUri == null
+                || !"com.android.externalstorage.documents".equals(treeUri.getAuthority())) {
+            return null;
         }
-        return null;
+        try {
+            String docId = DocumentsContract.getTreeDocumentId(treeUri);
+            if (docId == null) return null;
+            int colon = docId.indexOf(':');
+            if (colon <= 0) return null;
+
+            String volumeId = docId.substring(0, colon);
+            String relativePath = docId.substring(colon + 1);
+            if ("primary".equalsIgnoreCase(volumeId)) {
+                File candidate = new File(Environment.getExternalStorageDirectory(), relativePath)
+                        .getCanonicalFile();
+                return candidate.isDirectory() ? candidate.getAbsolutePath() : null;
+            }
+
+            File[] externalDirs = getExternalFilesDirs(null);
+            for (File dir : externalDirs) {
+                if (dir == null) continue;
+                String absolute = dir.getAbsolutePath();
+                int marker = absolute.indexOf("/Android/data/");
+                if (marker <= 0) continue;
+                File volumeRoot = new File(absolute.substring(0, marker)).getCanonicalFile();
+                if (!volumeRoot.getName().equalsIgnoreCase(volumeId)) continue;
+                File candidate = new File(volumeRoot, relativePath).getCanonicalFile();
+                if (candidate.isDirectory()) return candidate.getAbsolutePath();
+            }
+
+            File candidate = new File(new File("/storage", volumeId), relativePath).getCanonicalFile();
+            return candidate.isDirectory() ? candidate.getAbsolutePath() : null;
+        } catch (Exception e) {
+            AppLogger.log("WebServer", "Could not resolve SAF display path", e);
+            return null;
+        }
     }
 
     public void loadData() {
