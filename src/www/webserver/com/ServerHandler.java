@@ -283,7 +283,6 @@ class ServerHandler extends Thread {
                     neededChunks = needed.toString();
                     completed = 0;
                 } else {
-                    UploadHandler.cancelTimeout(folderPath);
                     ChunkedUploadManager.TempUploadFolder folder = new ChunkedUploadManager.TempUploadFolder(storage, folderPath);
                     folder.setOriginalName(fileName);
                     List<Integer> completeChunks = folder.getCompletedChunks();

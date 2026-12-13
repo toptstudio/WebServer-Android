@@ -18,6 +18,7 @@ assert "TokenLockRef" in upload and "ref.references++" in upload and "ref.refere
 assert "acquireTokenLock(folderName)" in upload and "releaseTokenLock(folderName, lockRef)" in upload
 assert "MISSING_CHUNK_TIMEOUT_MS" not in upload
 assert "rescheduleTimeout" not in upload and "cancelTimeout" not in upload
+assert "UploadHandler.cancelTimeout" not in handler
 assert "startUpload(overwrite,retryCount+1)" in web_js
 assert "uploadFileDirect(file,overwrite,retryCount+1)" in web_js
 assert "sendAttempt(retryCount+1)" in web_js
