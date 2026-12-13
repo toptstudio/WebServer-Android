@@ -3,11 +3,11 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-server = (ROOT / "src/www/webserver/com/Server.java").read_text(encoding="utf-8")
-handler = (ROOT / "src/www/webserver/com/ServerHandler.java").read_text(encoding="utf-8")
-upload = (ROOT / "src/www/webserver/com/UploadHandler.java").read_text(encoding="utf-8")
-web_js = (ROOT / "src/www/webserver/com/WebUiJs.java").read_text(encoding="utf-8")
-chunks = (ROOT / "src/www/webserver/com/ChunkedUploadManager.java").read_text(encoding="utf-8")
+server = (ROOT / "src/studio/topt/webserver/Server.java").read_text(encoding="utf-8")
+handler = (ROOT / "src/studio/topt/webserver/ServerHandler.java").read_text(encoding="utf-8")
+upload = (ROOT / "src/studio/topt/webserver/UploadHandler.java").read_text(encoding="utf-8")
+web_js = (ROOT / "src/studio/topt/webserver/WebUiJs.java").read_text(encoding="utf-8")
+chunks = (ROOT / "src/studio/topt/webserver/ChunkedUploadManager.java").read_text(encoding="utf-8")
 
 assert "new ArrayBlockingQueue<Runnable>(32)" in server
 assert "new ThreadPoolExecutor(" in server and "            4, 4, 0L" in server
