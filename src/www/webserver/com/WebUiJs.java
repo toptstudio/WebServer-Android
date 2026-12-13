@@ -15,6 +15,7 @@ public class WebUiJs {
 "var overwriteFlag=false;\n"+
 "var processingItems={};\n"+
 "var activeXHRs=[];\n"+
+"function queueRetryDelay(xhr,attempt){var retryAfter=parseFloat(xhr.getResponseHeader('Retry-After'));var delay=isFinite(retryAfter)&&retryAfter>0?retryAfter*1000:Math.min(8000,500*Math.pow(2,attempt));return Math.max(250,Math.min(10000,delay));}\n"+
 "var hostHtmlEnabled=false;\n"+
 "function isItemBusy(name){if(processingItems[name]){alert('An operation is already in progress on \"'+name+'\". Please wait.');return true;}return false;}\n"+
 "function downloadItem(name,isDir){if(isItemBusy(name))return;processingItems[name]=true;var url=currentFolder+'?download='+(isDir?'zip':'file')+'&path='+encodeURIComponent(name);window.location.href=url;setTimeout(function(){delete processingItems[name];},1000);}\n"+
@@ -30,7 +31,8 @@ public class WebUiJs {
 "document.getElementById('clearFileBtn').addEventListener('click',function(){pendingFiles=[];currentFileIndex=0;document.getElementById('myFile').value='';document.getElementById('fileInfoCard').style.display='none';document.getElementById('clearFileBtn').style.display='none';var btn=document.getElementById('uploadBtn');btn.disabled=false;btn.style.background='';btn.textContent='Upload';resetUploadState();});\n"+
 "document.getElementById('chunksMode').addEventListener('change',function(){chunksMode=this.checked;});\n"+
 "document.getElementById('uploadForm').addEventListener('submit',function(e){e.preventDefault();if(!pendingFiles.length)return;currentFileIndex=0;currentUploadFile=pendingFiles[0];resetUploadState();startUpload(false);});\n"+
-"function startUpload(overwrite){\n"+
+"function startUpload(overwrite,retryCount){\n"+
+"    retryCount=retryCount||0;\n"+
 "    var file = currentUploadFile;\n"+
 "    var btn = document.getElementById('uploadBtn');\n"+
 "    btn.disabled = true;\n"+
@@ -121,6 +123,10 @@ public class WebUiJs {
 "            } else if (xhr.status === 401) {\n"+
 "                btn.style.background = '#e53935'; btn.textContent = 'Auth required'; btn.disabled = false;\n"+
 "                showFileResult('error', 'Authentication required – please log in first (try any rename or delete action).');\n"+
+"            } else if (xhr.status === 503 && retryCount < 8) {\n"+
+"                btn.textContent = 'Waiting for server slot…';\n"+
+"                setTimeout(function(){startUpload(overwrite,retryCount+1);},queueRetryDelay(xhr,retryCount));\n"+
+"                return;\n"+
 "            } else {\n"+
 "                btn.style.background = '#e53935'; btn.textContent = 'HTTP ' + xhr.status; btn.disabled = false;\n"+
 "                showFileResult('error', 'HTTP ' + xhr.status);\n"+
@@ -148,7 +154,8 @@ public class WebUiJs {
 "    resetUploadState();\n"+
 "    startUpload(false);\n"+
 "}\n"+
-"function uploadFileDirect(file, overwrite) {\n"+
+"function uploadFileDirect(file, overwrite, retryCount) {\n"+
+"    retryCount=retryCount||0;\n"+
 "    var d = new FormData();\n"+
 "    d.append('filename', file, file.name);\n"+
 "    var b = document.getElementById('uploadBtn');\n"+
@@ -170,6 +177,11 @@ public class WebUiJs {
 "    });\n"+
 "    x.onload = function() {\n"+
 "        activeXHRs = activeXHRs.filter(function(h) { return h !== x; });\n"+
+"        if (x.status === 503 && retryCount < 8) {\n"+
+"            b.textContent = 'Waiting for server slot…';\n"+
+"            setTimeout(function(){uploadFileDirect(file,overwrite,retryCount+1);},queueRetryDelay(x,retryCount));\n"+
+"            return;\n"+
+"        }\n"+
 "        if (x.status === 200) {\n"+
 "            try {\n"+
 "                var resp = JSON.parse(x.responseText);\n"+
@@ -208,38 +220,40 @@ public class WebUiJs {
 "        var start = idx * chunkSize;\n"+
 "        var end = Math.min(start + chunkSize, file.size);\n"+
 "        var blob = file.slice(start, end);\n"+
-"        var form = new FormData();\n"+
-"        form.append('chunk_' + ('00000' + idx).slice(-5) + '.dat', blob, 'chunk_' + ('00000' + idx).slice(-5) + '.dat');\n"+
-"        var xhr = new XMLHttpRequest();\n"+
-"        xhr.withCredentials = true;\n"+
-"        activeXHRs.push(xhr);\n"+
-"        var url = currentFolder + '?token=' + encodeURIComponent(uploadToken);\n"+
-"        if (newName) url += '&newname=' + encodeURIComponent(newName);\n"+
-"        return new Promise(function(resolve, reject) {\n"+
-"            xhr.open('POST', url, true);\n"+
-"            xhr.onload = function() {\n"+
-"                activeXHRs = activeXHRs.filter(function(h) { return h !== xhr; });\n"+
-"                if (xhr.status === 200) {\n"+
-"                    try {\n"+
-"                        var resp = JSON.parse(xhr.responseText);\n"+
-"                        if (resp.status === 'ok' || resp.status === 'complete') {\n"+
-"                            completedCount++;\n"+
-"                            btn.textContent = 'Uploading chunk ' + completedCount + '/' + totalChunksCount;\n"+
-"                            resolve();\n"+
-"                        } else {\n"+
-"                            reject(new Error(resp.message || 'Chunk failed'));\n"+
-"                        }\n"+
-"                    } catch(e) { reject(e); }\n"+
-"                } else {\n"+
-"                    reject(new Error('HTTP ' + xhr.status));\n"+
-"                }\n"+
-"            };\n"+
-"            xhr.onerror = function() { \n"+
-"                activeXHRs = activeXHRs.filter(function(h) { return h !== xhr; });\n"+
-"                reject(new Error('Network error')); \n"+
-"            };\n"+
-"            xhr.send(form);\n"+
-"        });\n"+
+"        function sendAttempt(retryCount) {\n"+
+"            return new Promise(function(resolve, reject) {\n"+
+"                var form = new FormData();\n"+
+"                form.append('chunk_' + ('00000' + idx).slice(-5) + '.dat', blob, 'chunk_' + ('00000' + idx).slice(-5) + '.dat');\n"+
+"                var xhr = new XMLHttpRequest();\n"+
+"                xhr.withCredentials = true;\n"+
+"                activeXHRs.push(xhr);\n"+
+"                var url = currentFolder + '?token=' + encodeURIComponent(uploadToken);\n"+
+"                if (newName) url += '&newname=' + encodeURIComponent(newName);\n"+
+"                xhr.open('POST', url, true);\n"+
+"                xhr.onload = function() {\n"+
+"                    activeXHRs = activeXHRs.filter(function(h) { return h !== xhr; });\n"+
+"                    if (xhr.status === 200) {\n"+
+"                        try {\n"+
+"                            var resp = JSON.parse(xhr.responseText);\n"+
+"                            if (resp.status === 'ok' || resp.status === 'complete') {\n"+
+"                                completedCount++;\n"+
+"                                btn.textContent = 'Uploading chunk ' + completedCount + '/' + totalChunksCount;\n"+
+"                                resolve();\n"+
+"                            } else { reject(new Error(resp.message || 'Chunk failed')); }\n"+
+"                        } catch(e) { reject(e); }\n"+
+"                    } else if (xhr.status === 503 && retryCount < 8) {\n"+
+"                        btn.textContent = 'Waiting for server queue…';\n"+
+"                        setTimeout(function(){sendAttempt(retryCount+1).then(resolve).catch(reject);},queueRetryDelay(xhr,retryCount));\n"+
+"                    } else { reject(new Error('HTTP ' + xhr.status)); }\n"+
+"                };\n"+
+"                xhr.onerror = function() {\n"+
+"                    activeXHRs = activeXHRs.filter(function(h) { return h !== xhr; });\n"+
+"                    reject(new Error('Network error'));\n"+
+"                };\n"+
+"                xhr.send(form);\n"+
+"            });\n"+
+"        }\n"+
+"        return sendAttempt(0);\n"+
 "    }\n"+
 "    var queue = chunks.slice();\n"+
 "    async function worker() {\n"+
@@ -261,7 +275,8 @@ public class WebUiJs {
 "        skipCurrentFile('error');\n"+
 "    }\n"+
 "}\n"+
-"async function finalizeUpload() {\n"+
+"async function finalizeUpload(retryCount) {\n"+
+"    retryCount=retryCount||0;\n"+
 "    return new Promise(function(resolve, reject) {\n"+
 "        var xhr = new XMLHttpRequest();\n"+
 "        xhr.withCredentials = true;\n"+
@@ -272,6 +287,10 @@ public class WebUiJs {
 "        xhr.setRequestHeader('Content-Type', 'text/plain');\n"+
 "        xhr.onload = function() {\n"+
 "            activeXHRs = activeXHRs.filter(function(h) { return h !== xhr; });\n"+
+"            if (xhr.status === 503 && retryCount < 8) {\n"+
+"                setTimeout(function(){finalizeUpload(retryCount+1).then(resolve).catch(reject);},queueRetryDelay(xhr,retryCount));\n"+
+"                return;\n"+
+"            }\n"+
 "            if (xhr.status === 200) {\n"+
 "                try {\n"+
 "                    var resp = JSON.parse(xhr.responseText);\n"+

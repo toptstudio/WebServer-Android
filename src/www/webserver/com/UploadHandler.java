@@ -7,7 +7,6 @@ import java.io.*;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class UploadHandler {
@@ -15,7 +14,34 @@ public class UploadHandler {
     private static final String TEMP_LOCATION_FILE = "chunk_temp_location.json";
     private static final Map<String, File> activeTempFolders = new HashMap<>();
     private static final Object tempLock = new Object();
-    private static final ConcurrentHashMap<String, ReentrantLock> tokenLocks = new ConcurrentHashMap<>();
+    private static final Map<String, TokenLockRef> tokenLocks = new HashMap<>();
+
+    private static final class TokenLockRef {
+        final ReentrantLock lock = new ReentrantLock();
+        int references;
+    }
+
+    private static TokenLockRef acquireTokenLock(String token) {
+        synchronized (tokenLocks) {
+            TokenLockRef ref = tokenLocks.get(token);
+            if (ref == null) {
+                ref = new TokenLockRef();
+                tokenLocks.put(token, ref);
+            }
+            ref.references++;
+            return ref;
+        }
+    }
+
+    private static void releaseTokenLock(String token, TokenLockRef ref) {
+        ref.lock.unlock();
+        synchronized (tokenLocks) {
+            ref.references--;
+            if (ref.references == 0 && tokenLocks.get(token) == ref) {
+                tokenLocks.remove(token);
+            }
+        }
+    }
 
     public static String handlePost(String urlPath, long contentLength, String contentType,
                                     InputStream input, String token) throws IOException {
@@ -38,13 +64,12 @@ public class UploadHandler {
         if (boundary == null) throw new IOException("Missing boundary");
 
         if (token != null && !token.isEmpty()) {
-            ReentrantLock lock = tokenLocks.computeIfAbsent(token, k -> new ReentrantLock());
-            lock.lock();
+            TokenLockRef lockRef = acquireTokenLock(token);
+            lockRef.lock.lock();
             try {
                 return processChunksUpload(input, contentLength, boundary, storage, relativePath, token);
             } finally {
-                lock.unlock();
-                tokenLocks.remove(token, lock);
+                releaseTokenLock(token, lockRef);
             }
         } else {
             return processNormalUpload(input, contentLength, boundary, storage, relativePath, overwriteFromQuery);
@@ -216,8 +241,6 @@ public class UploadHandler {
         if (!storage.exists(folderPath)) {
             storage.mkdir(folderPath);
         }
-        cancelTimeout(folderPath);
-
         ChunkedUploadManager.TempUploadFolder folder = new ChunkedUploadManager.TempUploadFolder(storage, folderPath);
         ensureTempLocation(folder.getFolderRelPath(), folder.getTotalSize());
 
@@ -341,29 +364,33 @@ public class UploadHandler {
     }
 
     public static String handleFinalize(String basePath, String folderName, StorageHelper storage, boolean overwrite) throws IOException {
-        String folderPath = basePath + folderName;
-        if (!storage.exists(folderPath)) {
-            throw new IOException("Upload folder not found");
-        }
-        ChunkedUploadManager.TempUploadFolder folder = new ChunkedUploadManager.TempUploadFolder(storage, folderPath);
-
-        if (!folder.allChunksOnDisk()) {
-            List<Integer> missing = getMissingChunks(folder);
-            StringBuilder needed = new StringBuilder();
-            for (int i = 0; i < missing.size(); i++) {
-                if (i > 0) needed.append(",");
-                needed.append(missing.get(i));
+        TokenLockRef lockRef = acquireTokenLock(folderName);
+        lockRef.lock.lock();
+        try {
+            String folderPath = basePath + folderName;
+            if (!storage.exists(folderPath)) {
+                throw new IOException("Upload folder not found");
             }
-            rescheduleTimeout(folderPath, folder, storage, basePath);
-            throw new IOException("MISSING:" + needed.toString());
-        }
+            ChunkedUploadManager.TempUploadFolder folder = new ChunkedUploadManager.TempUploadFolder(storage, folderPath);
 
-        cancelTimeout(folderPath);
-        String safeName = folder.getOriginalName();
-        String finalName = resolveFileName(storage, basePath, safeName, overwrite);
-        ChunkedUploadManager mgr = new ChunkedUploadManager(storage, basePath);
-        mgr.reassemble(folder, finalName, overwrite);
-        return "COMPLETE";
+            if (!folder.allChunksOnDisk()) {
+                List<Integer> missing = getMissingChunks(folder);
+                StringBuilder needed = new StringBuilder();
+                for (int i = 0; i < missing.size(); i++) {
+                    if (i > 0) needed.append(",");
+                    needed.append(missing.get(i));
+                }
+                throw new IOException("MISSING:" + needed.toString());
+            }
+
+            String safeName = folder.getOriginalName();
+            String finalName = resolveFileName(storage, basePath, safeName, overwrite);
+            ChunkedUploadManager mgr = new ChunkedUploadManager(storage, basePath);
+            mgr.reassemble(folder, finalName, overwrite);
+            return "COMPLETE";
+        } finally {
+            releaseTokenLock(folderName, lockRef);
+        }
     }
 
     private static List<Integer> getMissingChunks(ChunkedUploadManager.TempUploadFolder folder) {
@@ -394,48 +421,6 @@ public class UploadHandler {
             }
         }
         return missing;
-    }
-
-    private static final long MISSING_CHUNK_TIMEOUT_MS = 30_000L;
-    private static final Map<String, TimerTask> pendingFinalizeTimers = new HashMap<>();
-    private static final Timer chunkTimer = new Timer("ChunkTimeout", true);
-
-    private static synchronized void rescheduleTimeout(String folderPath,
-                                                       ChunkedUploadManager.TempUploadFolder folder,
-                                                       StorageHelper storage,
-                                                       String basePath) {
-        cancelTimeout(folderPath);
-        TimerTask task = new TimerTask() {
-            @Override
-            public void run() {
-                String token = folderPath.substring(folderPath.lastIndexOf('/') + 1);
-                ReentrantLock lock = tokenLocks.get(token);
-                if (lock != null) {
-                    lock.lock();
-                }
-                try {
-                    synchronized (UploadHandler.class) {
-                        pendingFinalizeTimers.remove(folderPath);
-                    }
-                    storage.delete(folderPath);
-                    removeTempLocationMapping(folder.getFolderRelPath());
-                } catch (Exception ignored) {
-                } finally {
-                    if (lock != null) {
-                        lock.unlock();
-                    }
-                }
-            }
-        };
-        pendingFinalizeTimers.put(folderPath, task);
-        chunkTimer.schedule(task, MISSING_CHUNK_TIMEOUT_MS);
-    }
-
-    static synchronized void cancelTimeout(String folderPath) {
-        TimerTask task = pendingFinalizeTimers.remove(folderPath);
-        if (task != null) {
-            task.cancel();
-        }
     }
 
     private static void ensureTempLocation(String folderRelPath, long totalFileSize) throws IOException {

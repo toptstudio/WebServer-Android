@@ -1,13 +1,19 @@
 package www.webserver.com;
 
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import javax.net.ssl.SSLServerSocket;
 import javax.net.ssl.SSLServerSocketFactory;
 
@@ -15,6 +21,13 @@ public class Server extends Thread {
     private final CopyOnWriteArrayList<Socket> clientList = new CopyOnWriteArrayList<>();
     private ServerSocket listener;
     private volatile boolean running = true;
+
+    // Four active requests and a bounded FIFO backlog for short bursts of concurrent clients.
+    private final ThreadPoolExecutor requestWorkers = new ThreadPoolExecutor(
+            4, 4, 0L, TimeUnit.MILLISECONDS,
+            new ArrayBlockingQueue<Runnable>(32),
+            new ThreadPoolExecutor.AbortPolicy()
+    );
 
     public Server(String ip, int port, boolean useHttps) throws Exception {
         if (useHttps) {
@@ -74,9 +87,13 @@ public class Server extends Thread {
                 }
                 try {
                     ServerHandler handler = new ServerHandler(socket, this);
-                    handler.start();
                     clientList.add(socket);
+                    requestWorkers.execute(handler);
+                } catch (RejectedExecutionException full) {
+                    clientList.remove(socket);
+                    sendRetryableBusy(socket);
                 } catch (Throwable t) {
+                    clientList.remove(socket);
                     try { socket.close(); } catch (IOException ignored) {}
                     AppLogger.log("WebServer", "Failed to create handler", t);
                 }
@@ -95,6 +112,7 @@ public class Server extends Thread {
 
     public void stopServer() {
         running = false;
+        requestWorkers.shutdownNow();
         if (listener != null && !listener.isClosed()) {
             try { listener.close(); } catch (IOException ignored) {}
         }
@@ -102,6 +120,24 @@ public class Server extends Thread {
             try { s.close(); } catch (IOException ignored) {}
         }
         clientList.clear();
+    }
+
+    private void sendRetryableBusy(Socket socket) {
+        try {
+            byte[] body = "Server busy. Please retry.\n".getBytes(StandardCharsets.UTF_8);
+            String response = "HTTP/1.1 503 Service Unavailable\r\n" +
+                    "Content-Type: text/plain; charset=utf-8\r\n" +
+                    "Content-Length: " + body.length + "\r\n" +
+                    "Retry-After: 2\r\n" +
+                    "Connection: close\r\n\r\n";
+            OutputStream out = socket.getOutputStream();
+            out.write(response.getBytes(StandardCharsets.UTF_8));
+            out.write(body);
+            out.flush();
+        } catch (IOException ignored) {
+        } finally {
+            try { socket.close(); } catch (IOException ignored) {}
+        }
     }
 
     public void removeClient(Socket socket) {

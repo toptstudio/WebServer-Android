@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.*;
-import java.util.concurrent.atomic.*;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import android.net.Uri;
@@ -19,10 +18,6 @@ class ServerHandler extends Thread {
     private OutputStream rawOut;
     private Socket toClient;
     private final Server owner;
-    private boolean rejected = false;
-
-    private static final int MAX_CONNECTIONS = 20;
-    private static final AtomicInteger activeConnections = new AtomicInteger(0);
     private boolean requestAuthenticated = false;
 
     private static final long LARGE_FILE_THRESHOLD = 10_485_760L;
@@ -32,16 +27,10 @@ class ServerHandler extends Thread {
         this.toClient = socket;
         this.owner = owner;
         try { this.toClient.setSoTimeout(900000); } catch (Exception ignored) {}
-        if (activeConnections.incrementAndGet() > MAX_CONNECTIONS) {
-            try { this.toClient.close(); } catch (IOException ignored) {}
-            activeConnections.decrementAndGet();
-            rejected = true;
-        }
     }
 
     @Override
     public void run() {
-        if (rejected) return;
         try {
             this.rawOut = this.toClient.getOutputStream();
             try { handleRequest(); } catch (SocketException e) {
@@ -54,9 +43,6 @@ class ServerHandler extends Thread {
         } finally {
             owner.removeClient(this.toClient);
             try { this.toClient.close(); } catch (IOException ignored) {}
-            if (!rejected) {
-                activeConnections.decrementAndGet();
-            }
         }
     }
 
