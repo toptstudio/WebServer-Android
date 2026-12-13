@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="www.webserver.com"
+    package="studio.topt.webserver"
     android:versionCode="999"
     android:versionName="9.9.9">
 
@@ -64,8 +64,8 @@
 
         <receiver android:name=".NotificationActionReceiver" android:exported="false">
             <intent-filter>
-                <action android:name="www.webserver.com.STOP_SERVER" />
-                <action android:name="www.webserver.com.OPEN_UI" />
+                <action android:name="studio.topt.webserver.STOP_SERVER" />
+                <action android:name="studio.topt.webserver.OPEN_UI" />
             </intent-filter>
         </receiver>
 
