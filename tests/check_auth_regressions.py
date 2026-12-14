@@ -33,9 +33,9 @@ class AuthRegressionTests(unittest.TestCase):
 
     def test_direct_file_and_zip_downloads_preserve_public_link_behavior(self):
         start = SERVER.index('String downloadType = query.get("download");')
-        end = SERVER.index("//  SERVER-SIDE HASH PREFLIGHT", start)
+        end = SERVER.index("if (GlobalVars.hostHtmlEnabled)", start)
         block = SERVER[start:end]
-        self.assertIn("Intentional product behavior", SERVER[max(0, start - 500):end])
+        self.assertIn('if ("GET".equals(method) && itemName != null', block)
         self.assertNotIn("authRequired && !authOk", block)
         self.assertIn("serveFileDirectly(fullPath)", block)
         self.assertIn("serveFolderAsZip(fullPath)", block)

@@ -107,9 +107,7 @@ public class Server extends Thread {
                     ServerHandler handler = new ServerHandler(socket, this);
                     clientList.add(socket);
                     try {
-                        // Twelve requests run at once; up to twenty-four accepted requests wait
-                        // in FIFO order. This keeps simultaneous chunk uploads from
-                        // creating an unbounded number of memory-heavy handler threads.
+                        // Bound request workers and the FIFO queue to limit concurrent handler threads.
                         requestWorkers.execute(handler);
                     } catch (RejectedExecutionException full) {
                         clientList.remove(socket);
@@ -131,11 +129,7 @@ public class Server extends Thread {
                 consecutiveFailures++;
                 AppLogger.log("WebServer", "Accept failed (non-close, " + consecutiveFailures + " in a row)", e);
                 if (consecutiveFailures >= 10) {
-                    // A repeated run of failures on the exact same listening socket, with
-                    // isClosed() never actually reporting it closed, points to the socket
-                    // itself being invalid rather than a string of independently transient
-                    // per-connection errors - typically its network interface disappeared
-                    // out from under it. Stop rather than spin on a dead socket forever.
+                    // Stop the listener after repeated failures on the same apparently-open socket.
                     running = false;
                     AppLogger.log("WebServer", "Too many consecutive accept failures - stopping so the server can be restarted");
                     break;

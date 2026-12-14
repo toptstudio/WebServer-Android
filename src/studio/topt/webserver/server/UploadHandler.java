@@ -53,9 +53,7 @@ public class UploadHandler {
         }
     }
 
-    // Keep a per-token mutex in the map while any request is holding it OR waiting
-    // for it. Removing a ReentrantLock immediately after unlock lets a third request
-    // create a second mutex while another request is still queued on the first one.
+    // Keep one shared per-token lock until all active and waiting requests finish.
     private static final class TokenLockRef {
         final ReentrantLock lock = new ReentrantLock(true);
         int users;
@@ -637,14 +635,7 @@ public class UploadHandler {
         return persistent;
     }
 
-    /**
-     * Moves a SAF-backed chunk directory and its chunk_temp_location.json key
-     * when a legacy random-named upload folder is migrated to its stable
-     * content-derived folder name. The directory is renamed on the same temp
-     * volume; it is never copied or re-created, so completed chunks are retained.
-     * Legacy filesystem storage needs no separate mapping because its chunks
-     * move together with the manifest directory through StorageHelper.rename().
-     */
+    /** Renames SAF chunk storage during legacy upload-folder migration. */
     public static boolean migrateTempLocationMapping(String oldFolderRelPath,
                                                      String newFolderRelPath,
                                                      long totalFileSize) {
@@ -926,10 +917,7 @@ public class UploadHandler {
     }
 
     private static int indexOfBoundary(byte[] buf, int off, int len, byte[] boundary) {
-        // Do not accept a delimiter until its two-byte suffix is also available.
-        // For a closing part this is "--"; for another part it is CRLF. Without
-        // this check a socket read ending immediately after the boundary token can
-        // make the parser leave file-data state before the suffix arrives.
+        // Verify the multipart boundary suffix before leaving file-data state.
         for (int i = off; i <= len - boundary.length - 2; i++) {
             boolean match = true;
             for (int j = 0; j < boundary.length; j++) {

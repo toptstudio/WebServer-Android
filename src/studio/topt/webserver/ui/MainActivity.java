@@ -514,9 +514,7 @@ public class MainActivity extends Activity
 
     private void saveSettings() {
         try {
-            // Merge into the latest JSON snapshot so values written by other screens
-            // (notably the legacy picker's last-visited directory and SSH status) are
-            // not overwritten by this Activity's older in-memory settings object.
+            // Merge settings from the latest JSON snapshot to retain updates from other screens.
             settingsJson = SettingsManager.loadSettings(this);
             settingsJson.put("port", savedPort);
             settingsJson.put("ip", GlobalVars.ip != null ? GlobalVars.ip : "");
@@ -567,9 +565,7 @@ public class MainActivity extends Activity
     private void updateStatusBar() {
         Window window = getWindow();
         int surfaceColor = getResources().getColor(R.color.background);
-        // Use the app surface for both system bars. On Android 15+ these colors
-        // may be transparent by platform policy, so the content inset area below
-        // is kept on the same surface color as the rest of the screen.
+        // Keep system-bar insets on the app surface on Android 15+.
         window.setStatusBarColor(surfaceColor);
         window.setNavigationBarColor(surfaceColor);
         if (Build.VERSION.SDK_INT >= 29) {
@@ -627,9 +623,7 @@ public class MainActivity extends Activity
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
                     | WindowInsets.Type.displayCutout());
-            // Pad the complete scrolling content, not individual cards. This keeps
-            // the status icons, cutout and bottom navigation controls outside every
-            // tappable part of the home screen on Android 15+ as well as API 30+.
+            // Apply scrolling-content padding around system bars and display cutouts.
             v.setPadding(baseLeft + safe.left, baseTop + safe.top,
                     baseRight + safe.right, baseBottom + safe.bottom);
             return insets;

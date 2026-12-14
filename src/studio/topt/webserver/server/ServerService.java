@@ -499,9 +499,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
             return;
         }
 
-        // Always reconcile the local listeners before returning for an already-active SSH
-        // session. This is intentionally idempotent: healthy listeners are reused, while a
-        // listener that died independently is recreated on the same address/port.
+        // Reconcile listener state even when the SSH session is already active.
         try {
             ensureLocalServersStartedForTunnel();
         } catch (Exception e) {
@@ -526,10 +524,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
         attemptSshTunnelConnect();
     }
 
-    /**
-     * Starts the LAN-facing server and SSH loopback backend as one Go Online session.
-     * Existing live listeners are reused; only missing or dead listeners are started.
-     */
+    /** Starts the LAN server and SSH backend as one session. */
     private void ensureLocalServersStartedForTunnel() {
         stopped = false;
         loadData();
@@ -588,25 +583,14 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
         }
     }
 
-    /**
-     * Makes one connection attempt, trying every built-in candidate host in turn. On total
-     * failure this schedules a backed-off retry via scheduleSshTunnelRetry() rather than
-     * giving up outright: free relay hosts are known to have unannounced outages, and a
-     * person who switched the tunnel on almost always wants it to keep trying quietly
-     * rather than silently stop the first time one host doesn't answer.
-     */
+    /** Tries configured tunnel providers and schedules a retry after total failure. */
     private void attemptSshTunnelConnect() {
         if (!sshTunnelRetryActive || stopped || sshTunnelAttemptInFlight) return;
         ensureLocalhostServerRunning();
         List<SshTunnelManager.Config> candidates = new ArrayList<>();
-        // Pinggy's current free SSH endpoint is free.pinggy.io:443 and its documented
-        // HTTP-tunnel syntax uses remote port 0. JSch's string overload handles that
-        // allocation and returns the assigned port. The "qr" username requests its
-        // human-readable QR/banner output, which also includes the public URLs.
+        // Pinggy uses free.pinggy.io:443 and remote port 0 for automatic allocation.
         candidates.add(new SshTunnelManager.Config("free.pinggy.io", 443, "qr", 0, false));
-        // localhost.run uses an allocated HTTP hostname on remote port 80 and supports
-        // structured JSON status output. Use SSH port 22 as documented; failures fall
-        // through to the next provider rather than being treated as a ready tunnel.
+        // localhost.run uses SSH port 22 and structured JSON status events.
         candidates.add(new SshTunnelManager.Config("localhost.run", 22, "nokey", 80, true));
         // Serveo remains a final fallback; port 443 helps on networks that block port 22.
         candidates.add(new SshTunnelManager.Config("serveo.net", 443, "serveo", 80, false));
@@ -664,9 +648,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
                 launched = false;
             }
             if (!launched && !stoppedCallbackFired.get() && !sshTunnelStopRequested && !stopped) {
-                // A genuine unexpected failure (e.g. an exception startWithFallback didn't
-                // wrap itself) - not the same as being stopped mid-attempt, which
-                // handleStopSshTunnel() already reports with its own, correct reason.
+                // Report unexpected connection errors separately from an explicit stop request.
                 sshTunnelRetryActive = false;
                 persistSshTunnelState(false, "", "");
                 broadcastSshTunnelStopped("Could not start the SSH tunnel");
@@ -677,17 +659,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
         }, "SshTunnelStarter").start();
     }
 
-    /**
-     * Re-queues attemptSshTunnelConnect() with a capped, increasing delay (5s, 10s, then 20s)
-     * so a still-down relay isn't hammered, while recovery after a brief outage stays
-     * reasonably quick. After SSH_TUNNEL_MAX_RETRIES failures (roughly two minutes total,
-     * once the fallback candidates' own shorter per-host timeout is factored in) this stops
-     * and reports a clear, final failure instead of retrying forever in the background - a
-     * person watching the toggle deserves a definite answer, not indefinite silent spinning.
-     * A fresh tap of Start resets the count and tries again. Also cancelled outright by
-     * handleStopSshTunnel(), onDestroy(), and - early, once a network change looks promising -
-     * onNetworkAvailable().
-     */
+    /** Schedules capped retries while the tunnel remains enabled. */
     private void scheduleSshTunnelRetry(String lastReason) {
         if (!sshTunnelRetryActive || stopped) return;
         if (sshTunnelRetryAttempt >= SSH_TUNNEL_MAX_RETRIES) {
@@ -710,15 +682,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
         sshHandler.postDelayed(sshTunnelRetryRunnable, delay);
     }
 
-    /**
-     * Watches an already-established tunnel for the session silently dying - a dropped Wi-Fi
-     * connection or the relay closing things on its own end produces no exception anywhere,
-     * so nothing previously noticed when this happened; the tunnel just quietly stopped
-     * working until a person reopened the screen and restarted it by hand. Re-checks every
-     * SSH_TUNNEL_HEALTH_CHECK_INTERVAL_MS for as long as the tunnel is meant to be up, and
-     * reconnects from scratch (fresh backoff, same candidate order) the moment it notices a
-     * drop, rather than waiting for the person to notice first.
-     */
+    /** Reconnects when an established SSH tunnel becomes unhealthy. */
     private void scheduleSshTunnelHealthCheck() {
         if (!sshTunnelRetryActive || stopped) return;
         if (sshTunnelHealthCheckRunnable != null) sshHandler.removeCallbacks(sshTunnelHealthCheckRunnable);
@@ -757,9 +721,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
                 AppLogger.log(TAG, "Failed to stop SSH tunnel", e);
             }
 
-            // stopMainServer/stopLocalhostServer are idempotent and only close a
-            // listener thread that is actually alive. This keeps the paired Go Online
-            // lifecycle safe when one endpoint has already stopped unexpectedly.
+            // Stop only live listeners; both stop methods are idempotent.
             stopMainServer();
             stopLocalhostServer();
             teardownLocalDnsServer();
@@ -858,9 +820,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
                     return;
                 }
                 if (localhostServer != null) localhostServer = null;
-                // Public HTTP tunnel providers terminate HTTPS at their edge and forward
-                // plain HTTP through SSH to this loopback listener. The LAN-facing server
-                // may still use HTTPS; this dedicated backend must remain HTTP.
+                // The public relay terminates HTTPS and forwards HTTP to the loopback backend.
                 localhostServer = new Server("127.0.0.1", port, false);
                 localhostServer.start();
             } catch (Exception e) {
@@ -944,15 +904,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
         }).start();
     }
 
-    /**
-     * Watches the main server thread for having silently ended on its own - the broken-socket
-     * case Server.java now recognizes and exits from, rather than spinning on forever, plus
-     * any other way the thread could die without stopMainServer() having been called.
-     * onNetworkAvailable() already catches this reactively, but only if a network change
-     * happens to fire again afterward; without one, a dead server would otherwise just stay
-     * dead. Re-checks every MAIN_SERVER_HEALTH_CHECK_INTERVAL_MS for as long as the service
-     * itself is running - implicitly cancelled by onDestroy()'s removeCallbacksAndMessages().
-     */
+    /** Detects unexpected termination of the main server thread. */
     private void scheduleMainServerHealthCheck() {
         if (stopped) return;
         if (mainServerHealthCheckRunnable != null) retryHandler.removeCallbacks(mainServerHealthCheckRunnable);

@@ -19,25 +19,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * A tiny authoritative-for-our-own-names DNS server, reachable on the LAN once
- * RootHelper.setupDnsPortForwarding() redirects the real port 53 to
- * {@link #INTERNAL_PORT}. Binding UDP/53 directly is not possible for a normal
- * (non-root) app on Android - see RootHelper for the redirect this depends on.
- *
- * For a query matching a configured, enabled custom domain: answers with this
- * device's current LAN IP (A records only; other types get a NOERROR/no-answer
- * reply so the client doesn't hang waiting on a name that does exist).
- * For anything else: forwarded verbatim to a public resolver and the reply is
- * relayed back, so a guest that points its DNS at this device doesn't lose
- * ordinary internet name resolution (when this device has upstream access -
- * if it doesn't, the forward simply times out, same as querying any other
- * unreachable DNS server).
- *
- * Parsing is deliberately defensive: this reads raw bytes from other devices
- * on the network, so a malformed or hostile packet must never be able to
- * throw an uncaught exception out of the receive loop or read out of bounds.
- */
+/** Resolves configured custom domains locally and forwards other DNS queries upstream. */
 public class LocalDnsServer extends Thread {
     private static final String TAG = "LocalDnsServer";
     public static final int INTERNAL_PORT = 5353;
@@ -51,9 +33,7 @@ public class LocalDnsServer extends Thread {
     private final DatagramSocket socket;
     private volatile boolean running = true;
 
-    // DNS packets can arrive from every device on the LAN. An unbounded thread per
-    // packet lets one noisy client exhaust the phone's memory/thread limit. Keep a
-    // small bounded worker pool; when saturated, drop requests so clients retry.
+    // Bound DNS workers and drop packets when the queue is full.
     private final ThreadPoolExecutor packetWorkers = new ThreadPoolExecutor(
             2, 4, 30L, TimeUnit.SECONDS, new ArrayBlockingQueue<>(64),
             new ThreadFactory() {
@@ -83,9 +63,7 @@ public class LocalDnsServer extends Thread {
                 final byte[] data = Arrays.copyOf(packet.getData(), packet.getLength());
                 final InetAddress clientAddr = packet.getAddress();
                 final int clientPort = packet.getPort();
-                // Off the receive loop immediately so one slow upstream forward can't
-                // delay answering the next (possibly local, instant) query. A bounded
-                // pool prevents unbounded thread creation under packet floods.
+                // Handle upstream requests off the receive loop using the bounded worker pool.
                 try {
                     packetWorkers.execute(() -> handlePacket(data, clientAddr, clientPort));
                 } catch (RejectedExecutionException overloaded) {
@@ -151,11 +129,7 @@ public class LocalDnsServer extends Thread {
         } catch (IOException ignored) {}
     }
 
-    // Matches a dotted-decimal IPv4 literal. Upstream is deliberately restricted to IP
-    // literals (not hostnames): resolving a *hostname* for "the DNS server to use" would
-    // itself need a DNS lookup, and InetAddress.getByName() on a non-literal would silently
-    // fall through to the device's normal resolver - defeating the point of the setting and
-    // adding a blocking network hop to every forwarded query.
+    // Accept only IP-literal upstream resolvers to avoid recursive DNS lookup.
     private static final java.util.regex.Pattern IPV4_LITERAL = java.util.regex.Pattern.compile(
             "^(25[0-5]|2[0-4]\\d|1?\\d?\\d)(\\.(25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}$");
 
@@ -170,9 +144,7 @@ public class LocalDnsServer extends Thread {
             try {
                 return InetAddress.getByName(DEFAULT_UPSTREAM_DNS);
             } catch (Exception fallbackFailed) {
-                // getByName() on a hardcoded numeric literal only throws if something is
-                // deeply wrong with the platform's own address parsing; there's genuinely
-                // nothing more we can fall back to at that point.
+                // The configured numeric default resolver is parsed as an IPv4 literal.
                 throw new RuntimeException("Unable to resolve any upstream DNS address", fallbackFailed);
             }
         }
@@ -220,9 +192,7 @@ public class LocalDnsServer extends Thread {
                 break;
             }
             if ((len & 0xC0) == 0xC0) {
-                // Compression pointer in a question section is not something a normal
-                // client sends; stop rather than resolve it, and let the caller treat
-                // this query as unparseable.
+                // Reject compressed DNS question names.
                 return null;
             }
             pos++;
@@ -235,10 +205,7 @@ public class LocalDnsServer extends Thread {
         return name.toString();
     }
 
-    /**
-     * Builds a NOERROR response. If ipAddress is a valid dotted-quad, includes one A
-     * record; otherwise the response has zero answers (name exists, nothing of this type).
-     */
+    /** Builds a NOERROR response with an A record when the address is valid. */
     private static byte[] buildResponse(byte[] originalQuery, ParsedQuery q, String ipAddress) {
         byte[] ipBytes = null;
         if (ipAddress != null) {

@@ -10,13 +10,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-/**
- * Wi-Fi/router troubleshooting checklist shown from the "Server Unreachable" help
- * action. Was previously one big hand-built TextView with manual "\n\n\n\n" spacing
- * hacks holding the whole thing together; now inflates dialog_help.xml, with each
- * checklist line as its own row_help_item.xml instance so the visual structure
- * lives in layout, not in string concatenation.
- */
 public class HelpDialogHelper {
 
     public static void show(Activity activity) {

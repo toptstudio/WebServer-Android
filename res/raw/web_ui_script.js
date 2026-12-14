@@ -72,10 +72,6 @@
       return '<svg'+sizeAttr+' class="'+(cls||'icon')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[kind]||ICONS.file)+'</svg>';
     }
 
-    /* =========================================================
-       STATE (hydrated from server-rendered values, no extra
-       network round-trip needed for the very first paint)
-       ========================================================= */
     var navigationRequestId = 0;
     var activeNavigationXhr = null;
     var activeLoadMoreXhr = null;
@@ -120,12 +116,6 @@
     var richThumbCache = new Map();
     var richObserver = null;
 
-    /* =========================================================
-       STARRED (new, real feature: kept client-side in
-       localStorage since the server has no favorites concept -
-       stores enough of each item's own data to render the
-       Starred view without a network round-trip)
-       ========================================================= */
     function starKey(){ return 'ws_starred'; }
     function getStarred(){
       try{ return JSON.parse(storageGet(starKey(), '{}') || '{}'); }catch(e){ return {}; }
@@ -140,9 +130,6 @@
       return !!map[path];
     }
 
-    /* =========================================================
-       CONNECTION / SESSION
-       ========================================================= */
     function tickSession(){
       var s = Math.floor((Date.now()-state.startedAt)/1000);
       var m = String(Math.floor(s/60)).padStart(2,'0');
@@ -155,9 +142,6 @@
       var dot = $('#connDot'); if(dot) dot.classList.toggle('busy', !!isBusy);
     }
 
-    /* =========================================================
-       BREADCRUMBS
-       ========================================================= */
     function normalizePath(path){
       var rel = path || '/';
       var q = rel.indexOf('?');
@@ -203,9 +187,6 @@
       var mine = $('#sidebarMyDrive'); if(mine) mine.classList.add('active');
     }
 
-    /* =========================================================
-       DIRECTORY LOADING (unchanged wire format: GET ?json=1)
-       ========================================================= */
     function navigate(path, pushHistory, onSuccess){
       if(!path) return;
       closePreview();
@@ -343,9 +324,6 @@
       renderFiles();
     }
 
-    /* =========================================================
-       SORT / FILTER
-       ========================================================= */
     function getSortedFiltered(){
       var items = state.items.slice();
       if(state.query.trim()){
@@ -481,14 +459,6 @@
       '</div></div>';
     }
 
-    /* =========================================================
-       RICH THUMBNAILS (Drive-style) - ported verbatim from the
-       original implementation: images shown directly; video gets
-       a real frame grabbed client-side; apk/aab/apks/apkm/xapk get
-       a best-effort real launcher-icon pulled via HTTP Range
-       requests (central directory + one icon entry) using only
-       native browser APIs. Never blocks the listing.
-       ========================================================= */
     function enhanceThumb(slot, item, kind, isGrid){
       if(kind === 'image'){
         var img = document.createElement('img');
@@ -695,9 +665,6 @@
       }).catch(function(){ finish(null); });
     }
 
-    /* =========================================================
-       ITEM EVENTS / SELECTION
-       ========================================================= */
     function bindItemEvents(el, item){
       el.setAttribute('aria-label', (item.isDirectory ? 'Open folder: ' : 'Open file: ') + item.name);
       el.addEventListener('click', function(e){
@@ -722,12 +689,6 @@
       else openPreview(item);
     }
 
-    /* =========================================================
-       DETAILS PANEL (the mockup's single interaction model for
-       every action - info-btn on a card opens this instead of a
-       right-click menu; Star lives here as a real action since
-       grid/list cards themselves only carry the info button)
-       ========================================================= */
     var panelItem = null;
     function openPanel(item){
       panelItem = item;
@@ -780,9 +741,7 @@
       var po = $('#panelOverlay'); if(po) po.classList.remove('open');
       panelItem = null;
     }
-    /* =========================================================
-       WRITE GUARD / DOWNLOAD / RAW ACTION SENDER (unchanged)
-       ========================================================= */
+    
     var pendingSecureAction = null;
     var pendingSecureCancel = null;
     function requireSecure(afterUnlock){
@@ -838,9 +797,6 @@
       });
     }
 
-    /* =========================================================
-       DELETE / RENAME (modals replace native confirm()/prompt())
-       ========================================================= */
     function openDeleteModal(name, isDir){
       $('#deleteModalTitle').textContent = 'Delete "' + name + '"?';
       $('#deleteModalSub').textContent = isDir
@@ -884,9 +840,6 @@
       }).catch(function(e){ delete processingItems[name]; toast('Rename request failed', 'error'); });
     }
 
-    /* =========================================================
-       "+ NEW" DROPDOWN: folder / text file / upload / chunked
-       ========================================================= */
     function bindNewDropdown(){
       var newBtn = $('#newBtn'), newDropdown = $('#newDropdown');
       if(newBtn) newBtn.addEventListener('click', function(e){ e.stopPropagation(); newDropdown.classList.toggle('hidden'); });
@@ -1042,12 +995,6 @@
       });
     }
 
-    /* =========================================================
-       UPLOAD ENGINE (resumable, 10MB-chunked, sample-based dedup
-       preflight) - ported verbatim from the original implementation,
-       now driving the new bottom-right upload panel instead of the
-       old drawer.
-       ========================================================= */
     function uploadRow(file){
       var id = uid();
       var row = document.createElement('div');
@@ -1408,16 +1355,6 @@
       activeXHRs = [];
     });
 
-    /* =========================================================
-       PREVIEW / EDIT VIEWER
-       Image/video/audio/pdf preview kept as-is (native browser
-       rendering). Text gets a NEW capability the mockup only
-       faked with alert(): a real read/edit toggle that POSTs
-       back to a new server endpoint (action=savefile) - see
-       ServerHandler.java. Editing is disabled for files whose
-       preview had to be truncated (>2MB) since saving a partial
-       view back would silently corrupt the rest of the file.
-       ========================================================= */
     var previewItem = null, previewTruncated = false, previewEditing = false, previewObjectUrl = null;
     var archiveState = null;
     var previewRequestSeq = 0;
@@ -2054,9 +1991,6 @@
         .catch(function(){ cb(false, 'Network error'); });
     }
 
-    /* =========================================================
-       OVERLAY / MODAL HELPERS (mockup convention: hidden class)
-       ========================================================= */
     function closeAllOverlays(){
       $$('.modal-overlay').forEach(function(o){ if(!o.classList.contains('hidden')) o.classList.add('hidden'); });
       closePreview();
@@ -2072,9 +2006,6 @@
       });
     });
 
-    /* =========================================================
-       TOASTS
-       ========================================================= */
     function toast(msg, type){
       var t = document.createElement('div');
       t.className = 'toast' + (type==='error' ? ' error' : '');
@@ -2088,9 +2019,6 @@
       }, 3200);
     }
 
-    /* =========================================================
-       MODE / CONNECTION / STORAGE (sidebar footer)
-       ========================================================= */
     function updateModeUI(){
       var dot = $('#connDot');
       if(dot) dot.classList.toggle('public', !state.authRequired);
@@ -2212,11 +2140,6 @@
         }).catch(function(){ toast('Could not lock Secure Mode', 'error'); });
     }
 
-    /* =========================================================
-       STARRED VIEW (real, localStorage-backed - renders straight
-       from the cached metadata captured when each item was starred,
-       no cross-folder re-scan needed)
-       ========================================================= */
     function renderStarredView(area){
       var map = getStarred();
       var list = Object.keys(map).map(function(k){ return map[k]; });
@@ -2273,10 +2196,7 @@
       area.appendChild(wrap);
     }
 
-
-    /* =========================================================
-       TOP-LEVEL WIRING
-       ========================================================= */
+    
     function bindTopLevel(){
       var panelCloseBtn = $('#panelCloseBtn');
       if(panelCloseBtn) panelCloseBtn.addEventListener('click', closePanel);
@@ -2452,10 +2372,6 @@
       }
     }
 
-    /* =========================================================
-       INIT - uses the server-hydrated items, no extra round trip
-       for the first paint.
-       ========================================================= */
     document.addEventListener('DOMContentLoaded', function(){
       bindTopLevel();
       try { history.replaceState({ folder: normalizePath(state.cwd) }, '', normalizePath(state.cwd)); } catch(e) {}

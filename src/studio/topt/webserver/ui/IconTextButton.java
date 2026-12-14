@@ -7,10 +7,7 @@ import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.widget.Button;
 
-/**
- * A Button that draws its icon and label as one centered horizontal group.
- * The button's text remains unchanged for accessibility and existing Java logic.
- */
+/** Draws the icon and label as one centered group. */
 public class IconTextButton extends Button {
     private Drawable icon;
     private int iconSizePx;

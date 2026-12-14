@@ -17,20 +17,12 @@ import java.util.regex.Pattern;
 
 public class SshTunnelManager {
     private static final String TAG = "SshTunnel";
-    // The domain a relay is reached at over SSH and the domain its assigned tunnel URL
-    // actually lands on aren't the same thing. serveo.net's URLs do use serveo.net, but
-    // localhost.run's use lhr.life, and Pinggy's free tier has used both a.pinggy.link and
-    // run.pinggy-free.link across different versions - confirmed against real connection
-    // logs, not assumed from the SSH hostname.
+    // Match the announced tunnel URL host, not the SSH endpoint hostname.
     private static final Pattern URL_PATTERN = Pattern.compile(
             "https?://[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\\.(?:serveo\\.net|localhost\\.run|lhr\\.life|pinggy\\.link|pinggy-free\\.link)(?::[0-9]{1,5})?",
             Pattern.CASE_INSENSITIVE);
 
-    // These relays mention their own account/docs/status pages in the same banner text as
-    // the actual assigned tunnel address, and the pattern above can't tell them apart by
-    // shape alone - "admin.localhost.run" matches just as cleanly as the real, randomly
-    // generated subdomain does. Filtering by the subdomain label catches known cases like
-    // that; a real assigned subdomain is essentially never one of these plain words.
+    // Exclude relay account and status subdomains that resemble assigned tunnel hosts.
     private static final Set<String> NON_TUNNEL_SUBDOMAINS = new HashSet<>(Arrays.asList(
             "admin", "www", "help", "docs", "support", "status", "blog", "api", "app",
             "console", "dashboard", "account", "login", "signup", "pricing", "mail", "my"));
@@ -43,15 +35,7 @@ public class SshTunnelManager {
     private static final int BANNER_DISCOVERY_TIMEOUT_MS = 7000;
     private static final int BANNER_CHANNEL_CONNECT_TIMEOUT_MS = 4500;
 
-    /**
-     * Algorithms restricted to those implemented directly by this jar (no Bouncy Castle
-     * on the classpath). Ed25519/X25519/ChaCha20-Poly1305 support in the upstream library
-     * requires Bouncy Castle or a Java 11+/15+ runtime; neither is guaranteed on API 21+
-     * Android, so those are intentionally left out of the advertised list rather than risk
-     * a mid-handshake ClassNotFoundException if a server happens to prefer them. Everything
-     * kept here is post-2018, satisfies servers that disabled SHA-1 signatures and legacy KEX,
-     * and needs nothing beyond the standard JCE.
-     */
+    /** Advertises only SSH algorithms supported by the runtime JCE. */
     private static final String KEX_ALGORITHMS =
             "diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512," +
             "diffie-hellman-group-exchange-sha256,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521";
@@ -73,11 +57,7 @@ public class SshTunnelManager {
         public final int sshPort;
         public final String user;
         public final int remotePort;
-        // True only for relays confirmed to understand a "--output json" remote command,
-        // emitting structured status lines instead of free-form banner text (documented for
-        // localhost.run specifically: https://localhost.run/docs/cli). Not assumed for
-        // providers this hasn't been verified against - an unsupported command there would
-        // just be interpreted literally, which is its own failure mode worth avoiding.
+        // Use structured status output only for providers verified to support --output json.
         public final boolean supportsJsonStatus;
         public Config(String host, int sshPort, String user, int remotePort, boolean supportsJsonStatus) {
             this.host = host;
@@ -99,15 +79,6 @@ public class SshTunnelManager {
     private volatile String discoveredPublicUrl;
     private Listener listener;
 
-    /**
-     * Deliberately not synchronized: stop() below needs to be callable, and take effect,
-     * while startWithFallback() is still in progress on another thread - which it can be
-     * for several seconds while trying multiple hosts. Sharing a lock with that method
-     * would make an in-progress connection attempt un-interruptible, and worse, would risk
-     * blocking whichever thread calls this (the main thread does, on a re-tap of Connect)
-     * for as long as that attempt takes. session is volatile, so this stays a safe,
-     * consistent read without needing one.
-     */
     public boolean isRunning() {
         return session != null && session.isConnected();
     }
@@ -127,15 +98,7 @@ public class SshTunnelManager {
         priv.setWritable(true, true);
     }
 
-    /**
-     * Tries each candidate host in order, stopping at the first one that connects. Meant for
-     * the built-in quick-start providers: a person who just wants "a tunnel" shouldn't be
-     * stuck because the one free relay they happened to be pointed at is having a bad day.
-     * Only the final, exhausted-every-candidate failure is reported back through
-     * listener.onStopped(); a candidate that fails mid-list is reported via onStatus() so the
-     * UI can show progress ("serveo.net didn't respond - trying localhost.run...") without it
-     * reading as a terminal failure.
-     */
+    /** Tries tunnel providers in order and reports each attempt. */
     public synchronized boolean startWithFallback(List<Config> candidates, int localPort, File keyDir, Listener listener) {
         this.listener = listener;
         if (isRunning() && discoveredPublicUrl != null) return true;
@@ -168,12 +131,7 @@ public class SshTunnelManager {
         return false;
     }
 
-    /**
-     * A provider is only considered successful after it has both accepted the remote
-     * forwarding request and announced the public hostname. Merely completing SSH
-     * authentication is not enough: that was the previous bug which left the UI saying
-     * "finding your public link" forever and prevented the next provider from being tried.
-     */
+    /** A tunnel is ready only after forwarding and public-host announcement succeed. */
     private void connectOnce(Config config, int localPort, File keyDir) throws AttemptFailedException {
         Session s = null;
         try {
@@ -334,9 +292,6 @@ public class SshTunnelManager {
         return null;
     }
 
-    /** Reads pending bytes before testing channel closure, so a provider cannot close its
-     * banner channel and take the just-written URL with it. Prefer HTTPS when both schemes
-     * are announced together; retain HTTP only when no HTTPS address is supplied. */
     private String readChannelForUrl(Channel channel, Config config, Session forSession, int attempt) {
         StringBuilder buffer = new StringBuilder();
         byte[] buf = new byte[1024];

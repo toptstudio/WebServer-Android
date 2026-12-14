@@ -14,17 +14,7 @@ public class RootHelper {
         return RootChecker.isDeviceRooted();
     }
 
-    // NOTE: the old root+iptables TCP 80/443 -> app-port REDIRECT ("root mode" clean-URL
-    // forwarding) has been removed. It only ever helped rooted devices, it's the one thing
-    // in this class whose entire job was to shape the *shared* URL, and it's superseded by
-    // SshTunnelManager, which gets a clean public URL without needing root at all. DNS
-    // forwarding below is a distinct feature (local custom-domain resolution) and is kept.
-
-    // Same REDIRECT trick the old TCP forwarding used, but for UDP/53 -> LocalDnsServer's
-    // unprivileged internal port. DNS-over-TCP isn't handled by LocalDnsServer (plain
-    // A-record answers always fit in a single UDP packet), so only the UDP rule is
-    // added - redirecting TCP/53 as well would just point it at a port nothing is
-    // listening on.
+    // Redirect UDP/53 to the DNS server's unprivileged listening port.
     public static Future<Boolean> setupDnsPortForwarding(int targetPort) {
         return iptablesExecutor.submit(() -> {
             if (!isDeviceRooted()) return false;

@@ -43,11 +43,12 @@ class HostHtmlWriteAccessTests(unittest.TestCase):
         block = SERVER[download:host_html]
         self.assertIn('"file".equals(downloadType)', block)
         self.assertIn('"zip".equals(downloadType)', block)
-        self.assertIn('Intentional product behavior', SERVER[max(0, download - 500):host_html])
+        self.assertIn('if ("GET".equals(method) && itemName != null', block)
+        self.assertNotIn('authRequired && !authOk', block)
 
     def test_custom_domains_keep_their_isolated_static_site_behavior(self):
         start = SERVER.index('// Custom domains remain isolated static-site roots.')
-        end = SERVER.index('// Intentional product behavior: direct file/ZIP links', start)
+        end = SERVER.index('String downloadType = query.get("download");', start)
         self.assertIn('serveStaticSite(domainStorage', SERVER[start:end])
 
 

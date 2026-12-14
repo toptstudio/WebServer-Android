@@ -173,12 +173,7 @@ public class SshTunnelActivity extends Activity {
         }
     }
 
-    /** Reloads running/info/url from persisted settings and re-renders. Called from onResume,
-     *  which covers both a fresh launch (onResume always follows onCreate) and every return
-     *  to this screen - the tunnel can reconnect, find its URL, or drop entirely via the
-     *  background health check while this screen isn't open to receive the broadcasts for
-     *  any of that, so trusting whatever was last held in memory would show stale state
-     *  instead of what's actually true now. */
+    /** Reloads tunnel state from persisted settings when the screen resumes. */
     private void syncStateFromSettings() {
         JSONObject settings = SettingsManager.loadSettings(this);
         running = settings.optBoolean("ssh_tunnel_running", false);

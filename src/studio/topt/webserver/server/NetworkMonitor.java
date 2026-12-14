@@ -33,9 +33,7 @@ public class NetworkMonitor {
     private final AtomicBoolean currentNetworkAvailable = new AtomicBoolean(false);
     private final Set<Network> availableNetworks = new HashSet<>();
     private String lastKnownIp = null;
-    // Lower values are preferred. Remembering the priority alongside the address
-    // prevents interface-enumeration order from bouncing the server between Wi-Fi
-    // and cellular addresses while the preferred interface is still available.
+    // Prefer the highest-priority active network while retaining its address.
     private int lastKnownPriority = Integer.MAX_VALUE;
     private volatile boolean started = false;
     private Runnable pendingNetworkLost;
@@ -77,9 +75,7 @@ public class NetworkMonitor {
                     pendingNetworkLost = null;
                 }
 
-                // Record every matching network before debouncing notifications. A
-                // fast Wi-Fi/cellular handover must not make the first onAvailable
-                // callback hide the second transport from onLost bookkeeping.
+                // Track active networks before debouncing callbacks.
                 long now = System.currentTimeMillis();
                 if (now - lastAvailableTime >= DEBOUNCE_MS) {
                     lastAvailableTime = now;
@@ -101,9 +97,7 @@ public class NetworkMonitor {
                     return;
                 }
 
-                // Android may report the old network lost just before the new one
-                // becomes available. Delay the final loss notification briefly and
-                // re-check the set so a normal handover does not stop the server.
+                // Delay network-loss handling briefly to allow normal handovers.
                 if (pendingNetworkLost != null) handler.removeCallbacks(pendingNetworkLost);
                 pendingNetworkLost = () -> {
                     boolean stillDisconnected;
@@ -178,10 +172,7 @@ public class NetworkMonitor {
         if (!started) return;
 
         IpCandidate candidate = determineBestCandidate();
-        // onAvailable can arrive before DHCP/link properties settle, and some
-        // connections may expose only an address the current scan cannot use.
-        // Never tell the service to rebind to loopback in that case; keep the last
-        // working listener until a real interface address becomes available.
+        // Keep the last listener address until a usable interface address is available.
         if (candidate == null || candidate.ip == null || candidate.ip.isEmpty()
                 || "127.0.0.1".equals(candidate.ip)) return;
 
@@ -192,11 +183,7 @@ public class NetworkMonitor {
             return;
         }
 
-        // NetworkInterface enumeration is not guaranteed to return interfaces in a
-        // stable order. In particular, transient cellular addresses can appear in
-        // front of Wi-Fi addresses even while Wi-Fi remains configured. Do not tear
-        // down the active HTTP listener for a same/worse-priority candidate while
-        // its current address is still assigned to an active interface.
+        // Ignore same- or lower-priority addresses while the current interface remains active.
         boolean previousAddressStillAssigned = lastKnownIp != null && isAddressAssigned(lastKnownIp);
         if (previousAddressStillAssigned && candidate.priority >= lastKnownPriority) {
             AppLogger.log("NetworkMonitor", "Ignoring lower-priority IP candidate " + candidate.ip
@@ -334,7 +321,6 @@ public class NetworkMonitor {
         } catch (Exception ignored) {}
         return null;
     }
-
 
     private String getAnyIpv4() {
         try {

@@ -15,7 +15,7 @@ assert "SettingsManager.updateSetting(activity, LAST_PATH_KEY, normalizeDirector
 assert "persistCurrentPath();" in PICKER, "Path navigation, storage shortcut and selection must persist"
 assert "isUsableRememberedPath(lastVisited)" in PICKER, "The saved absolute path must be restored"
 assert "isUsableRememberedPath(selected)" in PICKER, "Selected storage path should be a fallback"
-assert "Do not use File.isDirectory() to reject a remembered path" in PICKER and "scoped-storage" in PICKER, "Remembered folders must survive Android visibility restrictions"
+assert 'return path != null && !path.isEmpty() && path.startsWith("/") && path.length() <= 4096;' in PICKER, "Remembered absolute paths must not be rejected by File.isDirectory() visibility checks"
 assert 'return path != null && !path.isEmpty() && path.startsWith("/")' in PICKER, "Remembered paths must be absolute"
 
 initial_path = PICKER.split("private String loadInitialPath()", 1)[1].split("private String normalizeDirectory", 1)[0]

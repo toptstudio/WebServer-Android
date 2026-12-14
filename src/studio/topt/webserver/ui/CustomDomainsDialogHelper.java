@@ -25,19 +25,7 @@ import org.json.JSONObject;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/**
- * "Manage Domains" dialog: the Local DNS toggle (plus its upstream-resolver
- * setting) and the list of configured custom domains (add / enable-disable /
- * remove). Inflates dialog_custom_domains.xml / row_custom_domain.xml /
- * dialog_add_domain.xml rather than building views by hand - was previously all
- * programmatic, which is what made it inconsistent with the rest of the app's
- * theming and hard to maintain.
- *
- * settingsJson is the SAME JSONObject instance MainActivity holds, passed in and
- * mutated in place - not a fresh read - so a change made here can't be silently
- * overwritten the next time MainActivity saves its own copy for an unrelated
- * toggle.
- */
+/** Builds the custom-domain management dialog. */
 public class CustomDomainsDialogHelper {
     private static final Pattern IPV4_LITERAL = Pattern.compile(
             "^(25[0-5]|2[0-4]\\d|1?\\d?\\d)(\\.(25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}$");
@@ -63,9 +51,7 @@ public class CustomDomainsDialogHelper {
         builder.setPositiveButton("Done", (DialogInterface.OnClickListener) null);
         AlertDialog dialog = builder.create();
 
-        // No explicit Save button for this field (the dialog only has Close), so the
-        // natural place to commit it is on dismiss - matches how the DNS switch above
-        // commits immediately on toggle, just deferred until the field stops being edited.
+        // Save the upstream resolver when the dialog closes.
         dialog.setOnDismissListener(d -> saveDnsUpstream(activity, settingsJson, dnsUpstreamInput));
 
         // Array-boxed so the refresh lambda can call itself indirectly from a

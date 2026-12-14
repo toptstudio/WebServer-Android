@@ -24,14 +24,6 @@ public class IdenticalFileChecker {
         this.directoryPath = directoryPath.endsWith("/") ? directoryPath : directoryPath + "/";
     }
 
-    /**
-     * New server‑side check using received sample bytes (or full file bytes).
-     *
-     * @param sampleBytes  the raw bytes received from the client
-     * @param totalSize    the total file size declared by the client
-     * @param isFullFile   true if sampleBytes is the entire file; false if it's a 3‑slice sample
-     * @return matching filename or null
-     */
     public String checkIdenticalBySamples(byte[] sampleBytes, long totalSize, boolean isFullFile) {
         if (sampleBytes == null || sampleBytes.length == 0 || totalSize <= 0) return null;
         String receivedHash = bytesToHex(hashBytes(sampleBytes));

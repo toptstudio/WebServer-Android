@@ -51,8 +51,7 @@ public class LegacyFolderPicker {
         showDialog();
     }
 
-    /** Reopens the last directory visited in this picker, independently of the
-     * currently selected storage root. The path is kept in the existing JSON file. */
+    /** Restores the last directory visited in the legacy picker. */
     private String loadInitialPath() {
         JSONObject settings = SettingsManager.loadSettings(activity);
         String lastVisited = normalizeDirectory(settings.optString(LAST_PATH_KEY, ""));
@@ -76,13 +75,7 @@ public class LegacyFolderPicker {
         return clean;
     }
 
-    /**
-     * Do not use File.isDirectory() to reject a remembered path. On Android, scoped-storage
-     * visibility can make that call return false for a folder the legacy picker successfully
-     * browsed previously. The picker can still display the path and let the user navigate up;
-     * its normal listing logic (including StaticTreeProvider/root fallback) decides what is
-     * visible. Settings are app-owned, so require a normalized absolute path only.
-     */
+    /** Retains remembered paths when scoped storage hides them from File.isDirectory(). */
     private boolean isUsableRememberedPath(String path) {
         return path != null && !path.isEmpty() && path.startsWith("/") && path.length() <= 4096;
     }
@@ -108,13 +101,7 @@ public class LegacyFolderPicker {
         ListView lv = (ListView) dialog.findViewById(R.id.folderListView);
         Button btnOK = (Button) dialog.findViewById(R.id.dialogButtonOK);
         Button btnStor = (Button) dialog.findViewById(R.id.dialogButtonStorage);
-        // bg_button_primary stays a saturated indigo gradient in both themes (it
-        // reuses header_background, not the M3 "primary" role, so it never flips
-        // to a light fill) - header_text is white in both palettes to match.
-        // bg_button_outline shows the dialog's card_background through it, which
-        // DOES flip dark, so its text needs the theme-aware accent_foreground
-        // rather than a fixed color - hardcoding black here left it unreadable
-        // against the dark-mode card.
+        
         btnOK.setTextColor(activity.getResources().getColor(R.color.header_text));
         btnStor.setTextColor(activity.getResources().getColor(R.color.accent_foreground));
         if (btnOK instanceof IconTextButton) {
@@ -128,9 +115,7 @@ public class LegacyFolderPicker {
         lv.setOnItemClickListener((parent, view, pos, id) -> {
             String name = ((TextView) view.findViewById(R.id.gridItemLabel)).getText().toString();
             if (!name.equals("..")) {
-                // The list may come from StaticTreeProvider for protected Android
-                // directories, so do not require File.isDirectory() here: the picker
-                // intentionally supports navigation where ordinary listFiles() is denied.
+                // Allow StaticTreeProvider navigation when listFiles() is restricted.
                 File child = new File(currentPath, name);
                 currentPath = normalizeDirectory(child.getAbsolutePath());
             } else {

@@ -167,9 +167,6 @@ public class ServerHandler implements Runnable {
         boolean authOk = !authRequired || sessionAuthenticated || basicAuthenticated;
         requestAuthenticated = authRequired && authOk;
 
-        // The favicon is decorative chrome the browser fetches automatically; serve it
-        // straight from the app's own launcher icon (res/mipmap) with no auth prompt and
-        // regardless of Host HTML mode, same as any other static site asset would be.
         if (method.equals("GET") && (requestedPath.equals("/favicon.ico") || requestedPath.startsWith("/favicon.ico?"))) {
             serveFavicon();
             return;
@@ -177,9 +174,7 @@ public class ServerHandler implements Runnable {
 
         Map<String,String> query = parseQueryParams(requestedPath);
 
-        // Browser unlock uses an HttpOnly, one-hour same-origin cookie. It is handled
-        // before Host HTML/static routing so the custom sign-in modal never triggers
-        // the browser's native HTTP Basic-auth popup.
+        // Validate the browser session before static and Host HTML routing.
         if ("POST".equals(method) && "auth-unlock".equals(query.get("action"))) {
             handleBrowserUnlock(rawIn, contentLength, contentType, authRequired);
             return;
@@ -202,10 +197,7 @@ public class ServerHandler implements Runnable {
             }
         }
 
-        // Intentional product behavior: direct file/ZIP links are public once their
-        // URL is known. Do not add a Basic-auth challenge on this fast path; the
-        // owner explicitly relies on this sharing behavior. Keep it ahead of Host HTML
-        // downloads continue to work when static website hosting is enabled.
+        // Keep direct file and ZIP links public when their URLs are known.
         String downloadType = query.get("download");
         String itemName = query.get("path");
         if ("GET".equals(method) && itemName != null
@@ -249,9 +241,6 @@ public class ServerHandler implements Runnable {
             return;
         }
 
-        // ==============================================================
-        //  SERVER-SIDE HASH PREFLIGHT (works on HTTP and HTTPS)
-        // ==============================================================
         if (method.equals("POST") && contentLength > 0
                 && !"chunk".equals(query.get("action"))
                 && contentType != null
@@ -311,9 +300,7 @@ public class ServerHandler implements Runnable {
                 return;
             }
 
-            // Do not delete an existing destination during preflight. Normal uploads
-            // are staged and committed only after the complete multipart body arrives;
-            // chunked uploads replace the destination only after successful finalization.
+            // Preserve the destination until the complete upload has been received.
             if (DuplicateDetector.nameExists(storage, relPath, fileName) && !overwrite) {
                 sendJsonDuplicate(fileName);
                 return;
@@ -326,10 +313,7 @@ public class ServerHandler implements Runnable {
             }
 
             int totalChunks = (int) ((totalSize + ChunkedUploadManager.CHUNK_SIZE - 1L) / ChunkedUploadManager.CHUNK_SIZE);
-            // bodyBytes is the original custom sample: for large files it is the
-            // concatenation of the first, middle and last 1 MiB slices; for small
-            // files it is the complete file. Keep this exact SHA-256 as the stable
-            // content identity used by identical-file detection and the chunk folder.
+            // Large-file identity uses first, middle and last 1 MiB slices; smaller files use all bytes.
             String fingerprint = UploadHandler.sha256Hex(bodyBytes);
             if (fingerprint.length() != 64) {
                 sendJsonError("Could not calculate the upload content fingerprint");
@@ -344,9 +328,7 @@ public class ServerHandler implements Runnable {
             boolean lockedByDifferentUpload = false;
             boolean identityFolderConflict = false;
 
-            // The folder name itself is deterministic: <sample SHA-256>_<file size>.
-            // The existing token query parameter is retained as a transport contract,
-            // but its value is this permanent content key, never a random session UUID.
+            // Use <sample SHA-256>_<file size> as the permanent content key, not a session UUID.
             synchronized (activeUploadLocks) {
                 String activeToken = activeUploadLocks.get(lockKey);
                 if (activeToken != null) {
@@ -375,9 +357,7 @@ public class ServerHandler implements Runnable {
                 }
 
                 if (!lockedByDifferentUpload && !identityFolderConflict && folder == null) {
-                    // Compatibility path: locate old UUID-named folders created by
-                    // previous builds. Match using only size, chunk count and the
-                    // same sample SHA-256; filename and lastModified are metadata only.
+                    // Recover legacy UUID folders by size, chunk count and content hash; ignore filename and mtime.
                     ChunkedUploadManager.TempUploadFolder legacy = findResumableUpload(
                             storage, relPath, totalSize, totalChunks, fingerprint);
                     if (legacy != null) {
@@ -607,10 +587,7 @@ public class ServerHandler implements Runnable {
                             if (count == 0) {
                                 errorMsg = "Nothing to extract";
                             } else if (lastExtractTruncated) {
-                                // success is deliberately left false here so the generic ok/error
-                                // dispatch below can't swallow this message - sendJsonStatus("ok", ...)
-                                // is called directly so the truncation warning actually reaches the
-                                // client instead of being silently replaced with a bare {"status":"ok"}.
+                                // Send truncation warnings directly instead of replacing them with a generic success response.
                                 sendJsonStatus("ok", "Extracted the first " + count + " files \u2014 this archive is larger than the " +
                                         count + "-file safety limit, so the rest were left in the zip");
                                 return;
@@ -758,10 +735,7 @@ public class ServerHandler implements Runnable {
     }
 
     static void removeUploadLockByToken(String token) {
-        // Snapshot the entries before searching: activeUploadLocks is a ConcurrentHashMap,
-        // shared with the upload handlers that put()/remove() from other threads while this
-        // runs. Copying first means the lookup below can never be affected by a concurrent
-        // structural change to the live map, regardless of map implementation.
+        // Snapshot the concurrent upload-lock map before iteration.
         for (Map.Entry<String, String> entry : new HashMap<>(activeUploadLocks).entrySet()) {
             if (entry.getValue().equals(token)) {
                 activeUploadLocks.remove(entry.getKey(), token);
@@ -1350,12 +1324,7 @@ public class ServerHandler implements Runnable {
         }
     }
 
-    /**
-     * Convert a legacy UUID-named upload folder to the permanent content key.
-     * For SAF, chunk bytes live in the separate physical temp root, so move that
-     * directory and its JSON mapping as well as renaming the manifest directory.
-     * If migration is not safe, return null and keep using the original folder.
-     */
+    /** Migrates a legacy upload folder to its stable content key. */
     private static ChunkedUploadManager.TempUploadFolder migrateLegacyUploadFolder(
             StorageHelper storage, String basePath,
             ChunkedUploadManager.TempUploadFolder legacy, String contentFolderName) {
@@ -1546,19 +1515,7 @@ public class ServerHandler implements Runnable {
         return base.isEmpty() ? "extracted" : base;
     }
 
-    /**
-     * Extracts every entry of the zip at archivePath into targetFolder (relative to
-     * the same storage root), recreating the directory structure. Reuses the same
-     * real-file-fast-path / streaming-fallback split as sendJsonArchive and
-     * sendJsonArchiveEntry above, and the same entry-name sanitizing used by the
-     * in-place archive editors so a crafted entry name (e.g. "../../etc") can't
-     * write outside targetFolder.
-     *
-     * Returns the number of entries written. A zip with more than MAX_EXTRACT_ENTRIES
-     * is only partially extracted (a safety cap, not an error) - callers should check
-     * wasTruncated() right after calling this to report that honestly rather than as
-     * a plain, silent success.
-     */
+    /** Extracts ZIP entries safely, subject to the configured entry limit. */
     private int extractArchiveToFolder(StorageHelper storage, String archivePath, String targetFolder) throws IOException {
         final int MAX_EXTRACT_ENTRIES = 5000;
         int extracted = 0;
@@ -1590,8 +1547,7 @@ public class ServerHandler implements Runnable {
             }
             return extracted;
         }
-        // Fallback for when no real filesystem path is resolvable (pure SAF, non-primary
-        // volume, no root): sequential streaming still works, just slower.
+        // Stream SAF entries when no real filesystem path is available.
         try (InputStream in = storage.openInputStream(archivePath);
              ZipInputStream zis = new ZipInputStream(new BufferedInputStream(in))) {
             ZipEntry entry;
@@ -1744,9 +1700,7 @@ public class ServerHandler implements Runnable {
                 return;
             }
         } else {
-            // Fallback for when no real filesystem path is resolvable (pure SAF,
-            // non-primary volume, no root): sequential streaming still works,
-            // just slower, and compressed entries may report size 0 until read.
+            // Stream SAF entries when no real filesystem path is available.
             try (InputStream in = storage.openInputStream(relPath);
                  ZipInputStream zis = new ZipInputStream(new BufferedInputStream(in))) {
                 ZipEntry entry;
@@ -1872,12 +1826,6 @@ public class ServerHandler implements Runnable {
         return map;
     }
 
-    /**
-     * Identifies the existing file-manager API surface when static Host HTML is enabled.
-     * Normal website paths continue to be served as static assets. The API supports the
-     * same requests as the built-in file manager: GET metadata/list/archive, POST form
-     * actions, octet-stream upload preflight, and multipart upload/chunk transfer.
-     */
     private static boolean isHostHtmlFileManagerApiRequest(String method,
                                                             Map<String, String> query,
                                                             String contentType) {
@@ -1886,9 +1834,7 @@ public class ServerHandler implements Runnable {
         }
         if (!"POST".equals(method)) return false;
 
-        // Finalize and chunk continuation requests identify themselves in the URL
-        // and may use text/plain or an empty body, so recognize their query markers
-        // before relying on Content-Type.
+        // Detect finalize and chunk-continuation requests from the URL before checking Content-Type.
         if (query.containsKey("action") || query.containsKey("token")) return true;
 
         String type = contentType != null ? contentType.toLowerCase(Locale.ROOT) : "";
@@ -1898,20 +1844,13 @@ public class ServerHandler implements Runnable {
                 || type.startsWith("multipart/form-data");
     }
 
-    /**
-     * Serves {@code storage}'s root as a plain static site: GET/HEAD-only, no file-manager
-     * JSON API, index.html resolution for directories. Shared by Host HTML mode
-     * (global root) and custom domains (per-domain root) so both modes behave
-     * identically other than which folder they read from.
-     */
+    /** Serves the storage root as a read-only static site (GET/HEAD). */
     private void serveStaticSite(StorageHelper storage, String requestedPath, String method,
                                   String rangeHeader, boolean authRequired, boolean authOk) throws IOException {
         // Static website reads are intentionally public even when Secure Mode is
         // configured. Authentication is enforced only by the storage mutation API.
 
-        // Host HTML and custom-domain mode are intentionally read-only. A write
-        // method is not an authentication failure: answering 401 here triggers a
-        // fresh browser Basic-auth prompt for every POST, even after a valid login.
+        // Host HTML and custom-domain roots are read-only; reject writes without an auth challenge.
         if (!method.equals("GET") && !method.equals("HEAD")) {
             sendJsonHttpError(405, "Method Not Allowed",
                     "This is a static website route. Use the Secure Mode-protected storage API to create or modify stored files.",
@@ -2016,9 +1955,6 @@ public class ServerHandler implements Runnable {
 
     private void serveError() { WebUiHtml.write404ErrorPage(rawOut); }
 
-    // Cached once per process: many connections may request /favicon.ico concurrently
-    // (browsers refetch it per tab/reload), and re-reading the resource stream each time
-    // would be wasted work for bytes that never change while the app is running.
     private static volatile byte[] faviconBytes;
 
     private static byte[] getFaviconBytes() {
@@ -2053,7 +1989,6 @@ public class ServerHandler implements Runnable {
         rawOut.write(data);
         rawOut.flush();
     }
-
 
     private String getMimeType(String fileName) {
         String name = fileName.toLowerCase();

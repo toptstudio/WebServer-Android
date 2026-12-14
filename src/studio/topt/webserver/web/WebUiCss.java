@@ -1026,7 +1026,6 @@ public class WebUiCss {
 + ".deb-viewer-notice{margin-top:.1rem;}\n"
 ;
 
-
     public static final String ERROR_404_CSS =
 "*{margin:0;padding:0;box-sizing:border-box}\n"
 + "body{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;background:#f8fafd;color:#18243a}\n"

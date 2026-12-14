@@ -9,13 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
-/**
- * SVG icon markup for the browser-served web UI, extracted out of hardcoded
- * Java string literals (WebUiHtml previously embedded ~24 raw <svg> blocks,
- * some of them repeated at multiple call sites) and into individual raw
- * resources under res/raw/. Each icon is loaded from res/raw once, on first
- * use, and cached for the lifetime of the process.
- */
+/** Loads and caches SVG icons from raw resources. */
 public final class WebIcons {
     private WebIcons() {}
 

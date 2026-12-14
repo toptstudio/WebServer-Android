@@ -51,11 +51,7 @@ public class ChunkedUploadManager {
         this.basePath = basePath;
     }
 
-    /**
-     * Creates the persistent upload folder using the deterministic content key
-     * <sample SHA-256>_<total file size>. The identifier is stable across devices,
-     * filenames, modification times, retries and application restarts.
-     */
+    /** Creates the upload folder from the stable content hash and file size. */
     public TempUploadFolder createTempFolder(String contentFolderName, String originalName,
                                              long totalSize, int totalChunks) throws IOException {
         return createTempFolder(contentFolderName, originalName, totalSize, totalChunks, 0L, null);

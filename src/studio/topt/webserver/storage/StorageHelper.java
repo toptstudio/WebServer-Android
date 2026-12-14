@@ -28,21 +28,12 @@ public class StorageHelper {
         this.useSaf = (GlobalVars.rootUri != null);
         this.realPath = null;
         if (useSaf) {
-            // Only map Android's external-storage provider IDs to a verified path.
-            // Other providers stay on DocumentFile; guessing by leaf folder name can
-            // silently expose a different folder with the same name.
+            // Resolve filesystem paths only for verified external-storage provider IDs.
             this.realPath = tryGetRealPath(GlobalVars.rootUri);
         }
     }
 
-    /**
-     * Scopes this instance to a fixed real filesystem path, bypassing
-     * GlobalVars.rootUri/legacyPath entirely. Every other method already
-     * branches on realPath first, so this makes the whole class usable for a
-     * secondary root - e.g. a custom domain's own folder - without touching
-     * the app-wide root at all. Used by virtual hosting (ServerHandler) and
-     * has no effect on the primary StorageHelper(Context) behavior above.
-     */
+    /** Creates a storage view rooted at a specific filesystem path. */
     public StorageHelper(Context context, String fixedRealPath) {
         this.context = context;
         this.useSaf = false;
@@ -151,15 +142,7 @@ public class StorageHelper {
             }
             if (RootChecker.isDeviceRooted()) {
                 String base = dir.getAbsolutePath();
-                // Two plain `find` passes instead of `ls -1p | while read ...`. Every flag
-                // used here (-mindepth/-maxdepth/-L/-exec/the default -print action) is
-                // supported by both toybox (AOSP's default root toolbox) and busybox; GNU
-                // find's -printf is deliberately avoided since busybox's find rejects it
-                // outright ("find: unrecognized: -printf"). -L makes a symlinked directory
-                // count as a directory, matching what `[ -d "$f" ]` would have reported.
-                // Parsing happens entirely in Java below rather than inside the shell
-                // script, so odd filenames (spaces, quotes, etc.) can't break a fragile
-                // pipe-delimited "d|$f" / "f|$f|$sz" format the way the old command could.
+                // Use toybox/busybox-compatible find commands and parse results in Java.
                 List<String> dirLines = runCommandWithTimeout(
                         "find -L " + escapeShellArg(base) + " -mindepth 1 -maxdepth 1 -type d 2>/dev/null", 10000);
                 if (dirLines != null) {
@@ -170,9 +153,7 @@ public class StorageHelper {
                         }
                     }
                 }
-                // Size comes from `stat -c` - the same format flavour already used by the
-                // root fallback in length() elsewhere in this class - paired with its
-                // filename in one call so the two can't come from mismatched find invocations.
+                // Read file size and path in one stat call.
                 List<String> fileLines = runCommandWithTimeout(
                         "find -L " + escapeShellArg(base) + " -mindepth 1 -maxdepth 1 -type f -exec stat -c '%s %n' {} \\; 2>/dev/null", 10000);
                 if (fileLines != null) {
@@ -244,9 +225,7 @@ public class StorageHelper {
             return new FileOutputStream(f);
         }
         if (useSaf) {
-            // Persisted SAF modes are granted by the picker and survive restarts.
-            // Re-requesting READ+WRITE here cannot elevate a read-only grant and
-            // can mask the real provider permission error.
+            // Reuse persisted SAF grants; do not request permissions again here.
             DocumentFile root = getSafRoot();
             String parent = "", name = relativePath;
             if (relativePath.contains("/")) {
@@ -631,13 +610,7 @@ public class StorageHelper {
         return resolveSafely(GlobalVars.legacyPath, relativePath);
     }
 
-    /**
-     * Resolves relativePath against root and verifies the canonical result is still
-     * inside root's canonical form, rejecting "../" traversal (including via symlinks).
-     * Public so other classes that join a root directory with a request-derived path
-     * (zip download, dedupe hashing, chunked-upload reassembly) can use the same check
-     * instead of constructing the File directly.
-     */
+    /** Resolves paths under the storage root and rejects traversal or symlink escape. */
     public static File resolveSafely(String root, String relativePath) throws IOException {
         if (root == null) throw new IOException("No root configured");
         File rootFile = new File(root).getCanonicalFile();

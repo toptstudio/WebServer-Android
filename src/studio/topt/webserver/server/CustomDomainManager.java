@@ -18,22 +18,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/**
- * Persists the list of custom domain -> folder mappings ("virtual hosts") and
- * provides lookup by hostname. Backed by a small JSON file, written atomically
- * the same way SettingsManager writes webserver_settings.json.
- *
- * The in-memory cache is read on every incoming HTTP request and every DNS
- * query, so lookups here must stay cheap and lock-free; mutations (add/remove/
- * setEnabled) are rare (user-initiated) and take a lock and rebuild the list.
- */
+/** Stores custom-domain mappings and resolves configured hostnames. */
 public class CustomDomainManager {
     private static final String TAG = "CustomDomainManager";
     private static final String DOMAINS_FILE = "custom_domains.json";
 
-    // A conservative hostname-label pattern: labels are alphanumeric (with
-    // internal hyphens allowed), separated by dots. Good enough to reject
-    // obviously-wrong input without being a full RFC 1035 validator.
+    // Accept DNS labels with alphanumerics and internal hyphens.
     private static final Pattern DOMAIN_PATTERN =
             Pattern.compile("[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*");
 
@@ -63,12 +53,6 @@ public class CustomDomainManager {
         }
     }
 
-    /**
-     * Looks up a Host header (e.g. "mywebsite.local" or "mywebsite.local:9999")
-     * or a bare DNS question name against the configured, enabled domains.
-     * Returns null if nothing matches - callers should fall back to normal
-     * behavior in that case, not treat it as an error.
-     */
     public static DomainEntry match(Context context, String hostOrHeader) {
         String name = normalizeHost(hostOrHeader);
         if (name == null || name.isEmpty()) return null;

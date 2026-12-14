@@ -25,10 +25,7 @@ import org.json.JSONObject;
 
 import java.util.List;
 
-/**
- * Dedicated settings screen. Preference values remain stored in the same
- * webserver_settings.json file, so this UI does not migrate or reset user data.
- */
+/** Stores preferences in the existing settings file. */
 public class SettingsActivity extends Activity {
     private JSONObject settingsJson;
     private TextView hostHtmlState;
@@ -80,8 +77,7 @@ public class SettingsActivity extends Activity {
         if (hostHtmlRow != null) refreshFromSavedSettings();
     }
 
-    /** Only the visible ON/OFF badge is an action. The surrounding preference row,
-     * icon, title and description remain informational and never toggle the setting. */
+    /** Only the ON/OFF badge toggles its setting. */
     private void bindPreferenceRow(View row, TextView state, String key) {
         if (row == null || state == null) return;
         row.setClickable(false);

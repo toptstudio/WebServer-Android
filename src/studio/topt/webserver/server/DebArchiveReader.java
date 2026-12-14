@@ -19,15 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 
-/**
- * Read-only Debian .deb package browser.
- *
- * Debian packages are ar containers. This reader exposes their top-level ar
- * members and expands uncompressed and gzip-compressed control/data tarballs.
- * XZ/Zstandard/BZip2 members remain visible and downloadable, but require a
- * decoder not bundled in this application before their inner tar tree can be
- * expanded.
- */
+/** Reads Debian packages and expands supported tar members. */
 public final class DebArchiveReader {
     private static final byte[] AR_MAGIC = new byte[]{'!','<','a','r','c','h','>','\n'};
     private static final int AR_HEADER_SIZE = 60;

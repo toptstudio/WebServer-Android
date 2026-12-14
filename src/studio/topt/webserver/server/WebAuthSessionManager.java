@@ -3,11 +3,7 @@ package studio.topt.webserver.server;
 import java.security.SecureRandom;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Short-lived browser sessions for WebServer Secure Mode.
- * The token is an authentication credential only; it is never used as an
- * upload identity, storage folder name, or content fingerprint.
- */
+/** Manages short-lived Secure Mode browser sessions. */
 public final class WebAuthSessionManager {
     public static final String COOKIE_NAME = "WS_AUTH";
     public static final long SESSION_TTL_MILLIS = 60L * 60L * 1000L;
