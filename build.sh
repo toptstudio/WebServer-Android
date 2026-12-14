@@ -2,10 +2,10 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-ANDROID_JAR="$PROJECT_DIR/android.jar"
-DOCUMENTFILE_JAR="$PROJECT_DIR/documentfile/classes.jar"
-R8_JAR="$PROJECT_DIR/r8.jar"
-JSCH_JAR="$PROJECT_DIR/jsch-2.28.2.jar"
+ANDROID_JAR="${ANDROID_JAR:-$PROJECT_DIR/android.jar}"
+DOCUMENTFILE_JAR="${DOCUMENTFILE_JAR:-$PROJECT_DIR/documentfile/classes.jar}"
+R8_JAR="${R8_JAR:-$PROJECT_DIR/r8.jar}"
+JSCH_JAR="${JSCH_JAR:-$PROJECT_DIR/jsch-2.28.2.jar}"
 RES_DIR="$PROJECT_DIR/res"
 MANIFEST="$PROJECT_DIR/AndroidManifest.xml"
 SRC_DIR="$PROJECT_DIR/src"
@@ -27,7 +27,7 @@ command -v unzip >/dev/null 2>&1 || missing_tool unzip "Install the unzip utilit
 for file in "$ANDROID_JAR" "$DOCUMENTFILE_JAR" "$R8_JAR" "$JSCH_JAR"; do
     if [ ! -f "$file" ]; then
         echo "ERROR: Required build dependency not found: $file" >&2
-        echo "See README.md for dependency setup instructions." >&2
+        echo "Set ANDROID_JAR, DOCUMENTFILE_JAR, R8_JAR, and JSCH_JAR to local dependency files or place them at the default project paths." >&2
         exit 1
     fi
 done

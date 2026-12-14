@@ -14,7 +14,6 @@
         android:orientation="vertical"
         android:paddingBottom="12dp">
 
-        <!-- Compact app header shared visually with the Go Online screen. -->
         <LinearLayout
             android:id="@+id/edgeHeader"
             android:layout_width="match_parent"
@@ -99,7 +98,6 @@
             android:clipChildren="false"
             android:clipToPadding="false">
 
-            <!-- Server address and port live on one calm, clearly grouped surface. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -224,7 +222,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Selected storage location. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -297,7 +294,6 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Settings live on their own screen so the dashboard stays focused. -->
             <LinearLayout
                 android:id="@+id/settingsEntryCard"
                 android:layout_width="match_parent"
@@ -366,7 +362,6 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- One dominant action; the rectangular radius matches the Go Online screen. -->
             <studio.topt.webserver.ui.IconTextButton
                 android:id="@id/startStopButton"
                 android:layout_width="match_parent"
@@ -446,7 +441,6 @@
                     android:visibility="visible" />
             </LinearLayout>
 
-            <!-- A compact Go Online entry, matching the redesigned tunnel screen. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -17,7 +17,6 @@
         android:paddingTop="24dp"
         android:paddingBottom="20dp">
 
-        <!-- Compact app-style heading; avoids the oversized promotional banner. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -60,7 +59,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- One focused connection surface containing both status and public URL. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -151,7 +149,6 @@
 
         </LinearLayout>
 
-        <!-- Primary and secondary actions have distinct visual priority. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -195,7 +192,6 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- Quiet guidance at the bottom replaces an unexplained empty page. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -1,7 +1,6 @@
 (function() {
     'use strict';
 
-    /* ---------- tiny helpers ---------- */
     function $(sel, el){ return (el||document).querySelector(sel); }
     function $$(sel, el){ return Array.prototype.slice.call((el||document).querySelectorAll(sel)); }
     function escapeHtml(text){ var d=document.createElement('div'); d.appendChild(document.createTextNode(text)); return d.innerHTML; }
@@ -19,8 +18,6 @@
     function extOf(name){ return name.indexOf('.')!==-1 ? name.split('.').pop().toLowerCase() : ''; }
     function uid(){ return Math.random().toString(36).slice(2,10); }
 
-    // localStorage can be unavailable in private/restricted browser contexts.
-    // Keep the file manager usable even when the browser blocks persistence.
     function storageGet(key, fallback){
       try {
         var value = window.localStorage.getItem(key);
@@ -96,7 +93,6 @@
       startedAt: Date.now()
     };
 
-    /* real upload engine state (kept from the original resumable/chunked/dedup implementation) */
     var pendingFiles = [];
     var currentFileIndex = 0;
     var currentUploadFile = null;
@@ -109,10 +105,9 @@
     var overwriteFlag = false;
     var processingItems = {};
     var activeXHRs = [];
-    var uploadTargetFolder = null; /* folder locked at the moment upload starts */
+    var uploadTargetFolder = null; 
     var currentRenameName = null, currentNewName = null;
 
-    /* rich thumbnail cache: absolute item URL -> dataURL/objectURL string, or null */
     var richThumbCache = new Map();
     var richObserver = null;
 
@@ -356,7 +351,6 @@
       return lastSlash > 0 ? noTrail.substring(0, lastSlash) : '/';
     }
 
-    /* RENDER */
     function infoButtonSvg(){
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
     }
@@ -392,7 +386,6 @@
       wrap.className = isGrid ? 'grid-view' : 'list-view';
 
       if(!isGrid){
-        // List rows now show only the item name and the info button.
       }
 
       if(relFromServer(state.cwd).length){
@@ -928,7 +921,6 @@
       if(authUsername) authUsername.addEventListener('keydown', function(e){ if(e.key === 'Enter' && $('#authPassword')) $('#authPassword').focus(); });
     }
 
-    /* duplicate-name conflict dialog (shared by rename + upload flows) */
     function openDuplicateModal(kind, name, onResolve){
       var overlay = document.createElement('div');
       overlay.className = 'modal-overlay';
@@ -1271,7 +1263,6 @@
         var idx = queue.shift();
         return uploadSingleChunk(row, file, idx).then(worker, function(err){
           if(!firstError) firstError = err;
-          // Let other in-flight chunks settle before returning the failure.
           return Promise.resolve();
         });
       }
@@ -1402,8 +1393,6 @@
     }
 
     function renderPdfPreview(url, body){
-      // Keep the PDF on its original same-origin URL. Android/Chrome's native
-      // PDF renderer does not reliably handle blob: URLs inside an iframe.
       body.innerHTML = '';
       var frame = document.createElement('iframe');
       frame.className = 'pdf-frame';
@@ -1687,8 +1676,6 @@
       wrap.className = 'archive-preview';
       wrap.appendChild(archiveRenderBreadcrumbs(body));
       if(archiveState.isDeb && archiveState.notices && archiveState.notices.length){
-        // Keep genuine safety/entry-limit notices, but do not repeat the
-        // unsupported-compression explanation in the package browser UI.
         var visibleDebNotices = archiveState.notices.filter(function(notice){
           return !/uses a compression format that this build can list and download but cannot expand internally/i.test(String(notice || ''));
         });
@@ -1737,7 +1724,6 @@
       body.innerHTML = ''; body.appendChild(wrap);
       searchInput.addEventListener('input', function(){ archiveState.search = searchInput.value; archiveRenderRows(list, resultLabel); });
       sort.addEventListener('change', function(){ archiveState.sortBy = sort.value; archiveRenderRows(list, resultLabel); });
-      // Keep an active row navigation target independent of list rendering.
       archiveRenderRows(list, resultLabel);
     }
 
@@ -1936,7 +1922,7 @@
 
     function renderTextPreview(item, url, body, onReady){
       var requestToken = previewRequestSeq;
-      var CAP = 2 * 1024 * 1024; // keep the browser responsive on huge files
+      var CAP = 2 * 1024 * 1024; 
       body.classList.add('text-preview-body');
       body.innerHTML = '<div class="no-preview">Loading preview\u2026</div>';
       var knownSize = item.size || 0;
@@ -2196,7 +2182,6 @@
       area.appendChild(wrap);
     }
 
-    
     function bindTopLevel(){
       var panelCloseBtn = $('#panelCloseBtn');
       if(panelCloseBtn) panelCloseBtn.addEventListener('click', closePanel);

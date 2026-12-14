@@ -27,7 +27,6 @@
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
 
-        <!-- Section 1 -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -42,7 +41,6 @@
         <include layout="@layout/row_help_item" android:id="@+id/helpItemIgmp" />
         <include layout="@layout/row_help_item" android:id="@+id/helpItemMulticast" />
 
-        <!-- Section 2 -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -57,7 +55,6 @@
         <include layout="@layout/row_help_item" android:id="@+id/helpItemMacFilter" />
         <include layout="@layout/row_help_item" android:id="@+id/helpItemUpnp" />
 
-        <!-- Section 3 -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -71,7 +68,6 @@
         <include layout="@layout/row_help_item" android:id="@+id/helpItemSubnet" />
         <include layout="@layout/row_help_item" android:id="@+id/helpItemIpPool" />
 
-        <!-- Section 4 -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
