@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:maxHeight="480dp"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Server unreachable from another device?"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Almost always a router setting blocking local traffic. Check these in order:"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <!-- Section 1 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="1. WIRELESS / WI-FI SETTINGS"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.08" />
+
+        <include layout="@layout/row_help_item" android:id="@+id/helpItemApIsolation" />
+        <include layout="@layout/row_help_item" android:id="@+id/helpItemIgmp" />
+        <include layout="@layout/row_help_item" android:id="@+id/helpItemMulticast" />
+
+        <!-- Section 2 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="2. FIREWALL &amp; SECURITY"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.08" />
+
+        <include layout="@layout/row_help_item" android:id="@+id/helpItemLanFirewall" />
+        <include layout="@layout/row_help_item" android:id="@+id/helpItemMacFilter" />
+        <include layout="@layout/row_help_item" android:id="@+id/helpItemUpnp" />
+
+        <!-- Section 3 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="3. LOCAL NETWORK (LAN / DHCP)"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.08" />
+
+        <include layout="@layout/row_help_item" android:id="@+id/helpItemSubnet" />
+        <include layout="@layout/row_help_item" android:id="@+id/helpItemIpPool" />
+
+        <!-- Section 4 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="4. ANDROID-SPECIFIC CHECKS"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.08" />
+
+        <include layout="@layout/row_help_item" android:id="@+id/helpItemLocationPerm" />
+        <include layout="@layout/row_help_item" android:id="@+id/helpItemBatteryOpt" />
+        <include layout="@layout/row_help_item" android:id="@+id/helpItemWifiBand" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="14dp"
+            android:background="@color/divider" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="After changing any setting: restart both devices, tap Stop Discovery, then Find Servers again."
+            android:textColor="@color/text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</ScrollView>

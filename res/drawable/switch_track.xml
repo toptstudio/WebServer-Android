@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- android:track drawable for the settings toggles in main.xml. Sized to the M3 switch
+     spec (52x32dp pill track); state order matters, since Android selectors resolve to
+     the FIRST matching item, so the more specific disabled states must come first. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:state_checked="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/outline_variant" />
+            <corners android:radius="100dp" />
+            <size android:width="52dp" android:height="32dp" />
+        </shape>
+    </item>
+    <item android:state_enabled="false">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="2dp" android:color="@color/outline_variant" />
+            <corners android:radius="100dp" />
+            <size android:width="52dp" android:height="32dp" />
+        </shape>
+    </item>
+    <item android:state_checked="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/primary" />
+            <corners android:radius="100dp" />
+            <size android:width="52dp" android:height="32dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface_container_highest" />
+            <stroke android:width="2dp" android:color="@color/outline" />
+            <corners android:radius="100dp" />
+            <size android:width="52dp" android:height="32dp" />
+        </shape>
+    </item>
+</selector>

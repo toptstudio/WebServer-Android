@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Standard power/standby glyph (IEC 60417-5009): a break-top circle with a vertical
+     stem, matching the line-icon style already used by ic_lock/ic_globe elsewhere in
+     this app. White since it sits on the primary button's colored gradient, same
+     convention ic_brand_bars.xml uses for icons on a colored surface. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,3 v8"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M7,5.5 A9,9 0 1,0 17,5.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+</vector>
