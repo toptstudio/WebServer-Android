@@ -66,8 +66,9 @@ javac -d "$OBJ_DIR" \
 
 echo "Dexing with R8/D8..."
 DEX_JAR="$GEN_DIR/classes.jar"
+D8_MAX_HEAP="${D8_MAX_HEAP:-2048m}"
 mapfile -d '' CLASS_FILES < <(find "$OBJ_DIR" -name '*.class' -print0)
-java -Xmx1024m -cp "$R8_JAR" com.android.tools.r8.D8 \
+java -Xmx"$D8_MAX_HEAP" -cp "$R8_JAR" com.android.tools.r8.D8 \
     --lib "$ANDROID_JAR" \
     --min-api 21 \
     --classpath "$ANDROID_JAR" \
