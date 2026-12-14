@@ -24,8 +24,8 @@ public class UploadHandler {
     private static final ConcurrentHashMap<String, TokenLockRef> tokenLocks = new ConcurrentHashMap<>();
     private static final Map<String, NormalUploadLockRef> normalUploadLocks = new HashMap<>();
 
-    // Normal uploads use deterministic staging names. Serialize requests for the
-    // same destination name so two requests can never write the same .part file.
+                                                                                 
+                                                                                 
     private static final class NormalUploadLockRef {
         final ReentrantLock lock = new ReentrantLock(true);
         int users;
@@ -53,7 +53,7 @@ public class UploadHandler {
         }
     }
 
-    // Keep one shared per-token lock until all active and waiting requests finish.
+                                                                                   
     private static final class TokenLockRef {
         final ReentrantLock lock = new ReentrantLock(true);
         int users;
@@ -196,12 +196,12 @@ public class UploadHandler {
                                         normalUploadLockKey = basePath + "|" + safeName;
                                         normalUploadLockRef = acquireNormalUploadLock(normalUploadLockKey);
                                         normalUploadLockRef.lock.lock();
-                                        // Resolve the final name only after acquiring the name lock;
-                                        // another upload may have completed while this request waited.
+                                                                                                     
+                                                                                                       
                                         finalName = resolveFileName(storage, basePath, safeName, overwrite);
                                         stagingPath = basePath + ".webserver-upload-" + safeName + ".part";
-                                        // A previous process may have left this deterministic staging
-                                        // file behind. It is never a resumable normal-upload payload.
+                                                                                                      
+                                                                                                      
                                         storage.deleteForced(stagingPath);
                                         fileOut = storage.openOutputStream(stagingPath, "application/octet-stream");
                                         bufferedOut = new BufferedOutputStream(fileOut, bufferSize);
@@ -273,8 +273,8 @@ public class UploadHandler {
                             inFileData = false;
                         } else {
                             int safeLen = chunkLen - pos;
-                            // Keep enough trailing bytes to recognize a delimiter and its
-                            // closing marker even when either is split across socket reads.
+                                                                                          
+                                                                                            
                             int keep = boundaryDelim.length + 4;
                             if (safeLen > keep) {
                                 bufferedOut.write(chunk, pos, safeLen - keep);
@@ -478,8 +478,8 @@ public class UploadHandler {
         int index = chunkIndexFromName(chunkFileName);
         if (index < 0 || index >= folder.getTotalChunks()) throw new IOException("Invalid chunk filename");
         String cleanName = String.format(Locale.US, "chunk_%05d.dat", index);
-        // Chunk requests for one content folder are serialized by the stable
-        // content-key lock in handlePost(), so a deterministic .part name is safe.
+                                                                             
+                                                                                   
         String partName = cleanName + ".part";
         String folderRelPath = folder.getFolderRelPath();
 
@@ -554,8 +554,8 @@ public class UploadHandler {
                     if (i > 0) needed.append(",");
                     needed.append(missing.get(i));
                 }
-                // Do not schedule deletion. The manifest and completed chunks remain
-                // available for a later retry, including after long pauses or reboots.
+                                                                                     
+                                                                                       
                 throw new IOException("MISSING:" + needed.toString());
             }
 
@@ -604,8 +604,8 @@ public class UploadHandler {
         return missing;
     }
 
-    // No automatic upload expiry is used. Partial manifests/chunks are retained until
-    // successful reassembly or explicit user/storage removal.
+                                                                                      
+                                                              
 
     public static void ensureTempLocationForFolder(String folderRelPath, long totalFileSize) throws IOException {
         ensureTempLocation(folderRelPath, totalFileSize);
@@ -635,7 +635,7 @@ public class UploadHandler {
         return persistent;
     }
 
-    /** Renames SAF chunk storage during legacy upload-folder migration. */
+                                                                           
     public static boolean migrateTempLocationMapping(String oldFolderRelPath,
                                                      String newFolderRelPath,
                                                      long totalFileSize) {
@@ -645,8 +645,8 @@ public class UploadHandler {
 
         File tempRoot = getTempChunkRootForFolder(oldFolderRelPath);
         if (tempRoot == null) {
-            // No prior SAF mapping means there is no known separate chunk root.
-            // The caller can still migrate the manifest folder safely.
+                                                                                
+                                                                       
             return true;
         }
 
@@ -663,8 +663,8 @@ public class UploadHandler {
         boolean movedChunkDirectory = false;
         if (oldChunkDir.exists()) {
             if (newChunkDir.exists()) {
-                // Do not merge two distinct content roots or overwrite any chunks.
-                // Keep the old path intact rather than risk losing resumable data.
+                                                                                   
+                                                                                   
                 AppLogger.log(TAG, "Stable chunk directory already exists; refusing unsafe migration");
                 return false;
             }
@@ -917,7 +917,7 @@ public class UploadHandler {
     }
 
     private static int indexOfBoundary(byte[] buf, int off, int len, byte[] boundary) {
-        // Verify the multipart boundary suffix before leaving file-data state.
+                                                                               
         for (int i = off; i <= len - boundary.length - 2; i++) {
             boolean match = true;
             for (int j = 0; j < boundary.length; j++) {

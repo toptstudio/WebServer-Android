@@ -140,7 +140,7 @@ public class MainActivity extends Activity
     private final BroadcastReceiver serverStopReceiver = new ServerStopReceiver();
     private final BroadcastReceiver bindResultReceiver = new BindResultReceiver();
 
-    // SSH tunnel entry on the home dashboard.
+                                              
     private Button sshTunnelInterfaceButton;
 
     private class IpUpdateReceiver extends BroadcastReceiver {
@@ -288,8 +288,8 @@ public class MainActivity extends Activity
             ((IconTextButton) this.findServersButton).setIconResource(R.drawable.ic_search, 16, 8);
         }
 
-        // Only the explicit Configure control opens Settings. The surrounding card is
-        // informational and must not intercept taps on its text or empty space.
+                                                                                      
+                                                                                
         View settingsConfigureButton = findViewById(R.id.settingsConfigureButton);
         if (settingsConfigureButton != null) {
             settingsConfigureButton.setOnClickListener(v ->
@@ -321,8 +321,8 @@ public class MainActivity extends Activity
                 GlobalVars.legacyPath = null;
             }
         } else {
-            // Do not silently select Internal Storage on a fresh install. Leave the
-            // serving root unset until the user explicitly chooses SAF or Legacy.
+                                                                                    
+                                                                                  
             GlobalVars.rootUri = null;
             GlobalVars.legacyPath = (savedLegacyPath != null && !savedLegacyPath.isEmpty())
                     ? savedLegacyPath : null;
@@ -331,8 +331,8 @@ public class MainActivity extends Activity
 
         loadData();
 
-        // Legacy all-files access is requested only after the user explicitly chooses
-        // the Legacy File Picker. SAF remains permission-free.
+                                                                                      
+                                                               
         serverStartedOnce = prefs.getBoolean("server_started_once", false);
         batteryOptimizationRequested = prefs.getBoolean("battery_optimization_requested", false);
         if (serverStartedOnce && !batteryOptimizationRequested && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
@@ -446,7 +446,7 @@ public class MainActivity extends Activity
 
     private void showLegacyPicker() {
         if (isFinishing() || isDestroyed()) return;
-        // Do not let an existing SAF tree grant masquerade as broad legacy File API access.
+                                                                                            
         if (!hasLegacyStoragePermission()) {
             pendingLegacyPickerAfterStoragePermission = true;
             requestStoragePermission();
@@ -514,7 +514,7 @@ public class MainActivity extends Activity
 
     private void saveSettings() {
         try {
-            // Merge settings from the latest JSON snapshot to retain updates from other screens.
+                                                                                                 
             settingsJson = SettingsManager.loadSettings(this);
             settingsJson.put("port", savedPort);
             settingsJson.put("ip", GlobalVars.ip != null ? GlobalVars.ip : "");
@@ -565,7 +565,7 @@ public class MainActivity extends Activity
     private void updateStatusBar() {
         Window window = getWindow();
         int surfaceColor = getResources().getColor(R.color.background);
-        // Keep system-bar insets on the app surface on Android 15+.
+                                                                    
         window.setStatusBarColor(surfaceColor);
         window.setNavigationBarColor(surfaceColor);
         if (Build.VERSION.SDK_INT >= 29) {
@@ -623,7 +623,7 @@ public class MainActivity extends Activity
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
                     | WindowInsets.Type.displayCutout());
-            // Apply scrolling-content padding around system bars and display cutouts.
+                                                                                      
             v.setPadding(baseLeft + safe.left, baseTop + safe.top,
                     baseRight + safe.right, baseBottom + safe.bottom);
             return insets;
@@ -632,8 +632,8 @@ public class MainActivity extends Activity
     }
 
     private void setupEdgeToEdgeLegacy() {
-        // Before Android 15, let the framework place the app between the system
-        // bars. Do not request layout under the clock or navigation controls.
+                                                                                
+                                                                              
         View decor = getWindow().getDecorView();
         int flags = decor.getSystemUiVisibility();
         flags &= ~(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
@@ -671,7 +671,7 @@ public class MainActivity extends Activity
     }
 
     private boolean hasStoragePermission() {
-        // SAF has its own persisted URI grant and must never require MANAGE_EXTERNAL_STORAGE.
+                                                                                              
         if (GlobalVars.rootUri != null) return true;
         return hasLegacyStoragePermission();
     }
@@ -978,8 +978,8 @@ public class MainActivity extends Activity
     public void saveAllSettings() { saveSettings(); }
 
     public void onChangePathClick(View view) {
-        // Let the user choose SAF or Legacy first. The Legacy-specific permission
-        // is requested only after they explicitly choose Legacy; SAF stays permission-free.
+                                                                                  
+                                                                                            
         showPickerChoiceDialog();
     }
 
@@ -992,8 +992,8 @@ public class MainActivity extends Activity
     }
 
     public void onSecureClick(View view) {
-        // Credentials and the HTTPS keystore are app-private; no shared-storage
-        // permission is needed to edit this dialog.
+                                                                                
+                                                    
         View layout = LayoutInflater.from(this).inflate(R.layout.dialog_credentials, null, false);
         EditText userEdit = layout.findViewById(R.id.credUsernameInput);
         EditText passEdit = layout.findViewById(R.id.credPasswordInput);

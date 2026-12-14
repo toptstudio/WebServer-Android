@@ -173,7 +173,7 @@ public class SshTunnelActivity extends Activity {
         }
     }
 
-    /** Reloads tunnel state from persisted settings when the screen resumes. */
+                                                                                
     private void syncStateFromSettings() {
         JSONObject settings = SettingsManager.loadSettings(this);
         running = settings.optBoolean("ssh_tunnel_running", false);
@@ -186,8 +186,8 @@ public class SshTunnelActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        // Register first, then read persisted state. This closes the race where a
-        // ready/failed broadcast could arrive between the initial read and registration.
+                                                                                  
+                                                                                         
         IntentFilter readyFilter = new IntentFilter(ServerService.ACTION_SSH_TUNNEL_READY);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(readyReceiver, readyFilter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(readyReceiver, readyFilter);

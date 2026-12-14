@@ -17,12 +17,12 @@ import java.util.regex.Pattern;
 
 public class SshTunnelManager {
     private static final String TAG = "SshTunnel";
-    // Match the announced tunnel URL host, not the SSH endpoint hostname.
+                                                                          
     private static final Pattern URL_PATTERN = Pattern.compile(
             "https?://[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?\\.(?:serveo\\.net|localhost\\.run|lhr\\.life|pinggy\\.link|pinggy-free\\.link)(?::[0-9]{1,5})?",
             Pattern.CASE_INSENSITIVE);
 
-    // Exclude relay account and status subdomains that resemble assigned tunnel hosts.
+                                                                                       
     private static final Set<String> NON_TUNNEL_SUBDOMAINS = new HashSet<>(Arrays.asList(
             "admin", "www", "help", "docs", "support", "status", "blog", "api", "app",
             "console", "dashboard", "account", "login", "signup", "pricing", "mail", "my"));
@@ -35,7 +35,7 @@ public class SshTunnelManager {
     private static final int BANNER_DISCOVERY_TIMEOUT_MS = 7000;
     private static final int BANNER_CHANNEL_CONNECT_TIMEOUT_MS = 4500;
 
-    /** Advertises only SSH algorithms supported by the runtime JCE. */
+                                                                       
     private static final String KEX_ALGORITHMS =
             "diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512," +
             "diffie-hellman-group-exchange-sha256,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521";
@@ -57,7 +57,7 @@ public class SshTunnelManager {
         public final int sshPort;
         public final String user;
         public final int remotePort;
-        // Use structured status output only for providers verified to support --output json.
+                                                                                             
         public final boolean supportsJsonStatus;
         public Config(String host, int sshPort, String user, int remotePort, boolean supportsJsonStatus) {
             this.host = host;
@@ -68,7 +68,7 @@ public class SshTunnelManager {
         }
     }
 
-    /** Carries an already-user-facing failure reason for a single candidate host. */
+                                                                                     
     private static final class AttemptFailedException extends Exception {
         AttemptFailedException(String friendlyReason) { super(friendlyReason); }
     }
@@ -98,7 +98,7 @@ public class SshTunnelManager {
         priv.setWritable(true, true);
     }
 
-    /** Tries tunnel providers in order and reports each attempt. */
+                                                                    
     public synchronized boolean startWithFallback(List<Config> candidates, int localPort, File keyDir, Listener listener) {
         this.listener = listener;
         if (isRunning() && discoveredPublicUrl != null) return true;
@@ -131,7 +131,7 @@ public class SshTunnelManager {
         return false;
     }
 
-    /** A tunnel is ready only after forwarding and public-host announcement succeed. */
+                                                                                        
     private void connectOnce(Config config, int localPort, File keyDir) throws AttemptFailedException {
         Session s = null;
         try {
@@ -172,8 +172,8 @@ public class SshTunnelManager {
 
             int remotePort;
             if (config.remotePort == 0) {
-                // JSch's string overload supports remote port 0 and returns the actual
-                // allocated port; the int overload silently has no way to report it.
+                                                                                       
+                                                                                     
                 remotePort = s.setPortForwardingR("0:127.0.0.1:" + localPort);
             } else {
                 s.setPortForwardingR(config.remotePort, "127.0.0.1", localPort);
@@ -217,7 +217,7 @@ public class SshTunnelManager {
         }
     }
 
-    /** OpenSSH-style login banner output for providers that print the assigned URL. */
+                                                                                       
     private Channel openBannerChannel(Session s) {
         try {
             ChannelShell shell = (ChannelShell) s.openChannel("shell");
@@ -231,8 +231,8 @@ public class SshTunnelManager {
         }
     }
 
-    /** Read structured localhost.run events. Channel output is drained even if the remote
-     * command closes immediately after writing its final event. */
+                                                                                          
+                                                                   
     private String tryJsonStatusChannel(Session s, Config config) {
         Channel channel = null;
         try {
@@ -286,7 +286,7 @@ public class SshTunnelManager {
                     }
                 }
             } catch (Exception incompleteOrNotJson) {
-                // Ignore partial lines until the rest of the JSON event arrives.
+                                                                                 
             }
         }
         return null;
@@ -367,7 +367,7 @@ public class SshTunnelManager {
         if (session == s) session = null;
     }
 
-    /** Turns common JSch failure messages into something a non-technical person can act on. */
+                                                                                               
     private static String explain(JSchException e) {
         String msg = e.getMessage() == null ? "" : e.getMessage();
         String lower = msg.toLowerCase(java.util.Locale.US);
@@ -383,7 +383,7 @@ public class SshTunnelManager {
         return msg;
     }
 
-    /** Captures the public URL directly from the SSH banner/message, for hosts that announce one. */
+                                                                                                     
     private class ServeoUserInfo implements UserInfo {
         private final Session forSession;
         ServeoUserInfo(Session forSession) { this.forSession = forSession; }

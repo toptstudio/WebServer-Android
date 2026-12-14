@@ -181,7 +181,7 @@ public class DiscoveryService extends Service {
         stopProbeThread();
         stopResolverThread();
 
-        // Cancel pending restart handler to avoid memory leak
+                                                              
         if (restartHandler != null) {
             restartHandler.removeCallbacksAndMessages(null);
         }
@@ -391,11 +391,11 @@ public class DiscoveryService extends Service {
                         try { Thread.sleep(100); } catch (InterruptedException ignored) {}
                         enqueueResolve(s);
                     } else {
-                        resolveRetryCounts.remove(name); // clean up after max retries
+                        resolveRetryCounts.remove(name);                              
                     }
                 }
             } else {
-                // For any other failure, remove the entry immediately.
+                                                                       
                 synchronized (resolveRetryCounts) {
                     resolveRetryCounts.remove(name);
                 }
@@ -405,7 +405,7 @@ public class DiscoveryService extends Service {
         @Override public void onServiceResolved(NsdServiceInfo s) {
             if (context == null || !sActive) return;
             String name = s.getServiceName();
-            // Clear retry state after a successful resolution.
+                                                               
             synchronized (resolveRetryCounts) {
                 resolveRetryCounts.remove(name);
             }

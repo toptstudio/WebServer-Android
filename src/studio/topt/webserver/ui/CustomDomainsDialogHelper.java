@@ -25,7 +25,7 @@ import org.json.JSONObject;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/** Builds the custom-domain management dialog. */
+                                                  
 public class CustomDomainsDialogHelper {
     private static final Pattern IPV4_LITERAL = Pattern.compile(
             "^(25[0-5]|2[0-4]\\d|1?\\d?\\d)(\\.(25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}$");
@@ -51,11 +51,11 @@ public class CustomDomainsDialogHelper {
         builder.setPositiveButton("Done", (DialogInterface.OnClickListener) null);
         AlertDialog dialog = builder.create();
 
-        // Save the upstream resolver when the dialog closes.
+                                                             
         dialog.setOnDismissListener(d -> saveDnsUpstream(activity, settingsJson, dnsUpstreamInput));
 
-        // Array-boxed so the refresh lambda can call itself indirectly from a
-        // per-row callback defined inside its own body.
+                                                                              
+                                                        
         Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> {
             listContainer.removeAllViews();
@@ -132,8 +132,8 @@ public class CustomDomainsDialogHelper {
             subtitle.setText("Lets guests type your domain names instead of an IP (needs root)");
         }
 
-        // setChecked() above runs before this listener is attached, so it can't
-        // fire from our own initial state - only real taps reach here.
+                                                                                
+                                                                       
         dnsSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             try { settingsJson.put("local_dns_enabled", isChecked); } catch (Exception ignored) {}
             GlobalVars.localDnsEnabled = isChecked;
@@ -209,8 +209,8 @@ public class CustomDomainsDialogHelper {
         dialog.show();
         applyDialogColors(activity, dialog, primaryColor);
 
-        // Overridden after show() so an invalid submission keeps the dialog open
-        // (the default positive-button behavior is to always dismiss).
+                                                                                 
+                                                                       
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String domain = domainInput != null ? domainInput.getText().toString().trim() : "";
             if (!CustomDomainManager.isValidDomainName(domain)) {

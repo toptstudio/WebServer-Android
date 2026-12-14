@@ -9,7 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Loads and caches the browser UI script from a raw resource. */
+                                                                  
 public final class WebUiJs {
     private WebUiJs() {}
 
@@ -23,7 +23,7 @@ public final class WebUiJs {
             while ((n = is.read(tmp)) != -1) buf.write(tmp, 0, n);
             return buf.toString(StandardCharsets.UTF_8.name());
         } catch (IOException | RuntimeException e) {
-            // Treat a missing script resource as unavailable UI, not a server crash.
+                                                                                     
             AppLogger.log("WebUiJs", "Failed to load web_ui_script.js resource", e);
             return "";
         }

@@ -10,10 +10,10 @@ import java.security.NoSuchAlgorithmException;
 
 public class IdenticalFileChecker {
 
-    // Public: this is the same 10 MB cutoff ServerHandler uses to bound the
-    // preflight request body it reads before calling checkIdenticalBySamples().
+                                                                            
+                                                                                
     public static final long SMALL_FILE_THRESHOLD = 10_485_760L;
-    private static final long FIXED_SLICE_SIZE       = 1_048_576L;    // 1 MB
+    private static final long FIXED_SLICE_SIZE       = 1_048_576L;           
     private static final String HASH_ALGORITHM = "SHA-256";
 
     private final StorageHelper storage;
@@ -62,10 +62,10 @@ public class IdenticalFileChecker {
         }
     }
 
-    /**
-     * Computes a SHA‑256 hash from three fixed 1 MB slices of the file.
-     * Used when the client sent a 3‑slice sample (files > 10 MB).
-     */
+       
+                                                                        
+                                                                  
+       
     private String computeFixedThreeSliceHash(String fileName) {
         long fileSize = storage.length(directoryPath + fileName);
         if (fileSize <= 0) return null;
@@ -79,17 +79,17 @@ public class IdenticalFileChecker {
 
         byte[] buf = new byte[Math.max(GlobalVars.bufferSizeKB * 1024, 4096)];
 
-        // Three fixed offsets: head, middle, tail
+                                                  
         long[] offsets = new long[3];
-        offsets[0] = 0;                                                          // head
-        offsets[1] = Math.max(0, fileSize / 2 - FIXED_SLICE_SIZE / 2);          // middle
-        offsets[2] = fileSize - FIXED_SLICE_SIZE;                               // tail
+        offsets[0] = 0;                                                                 
+        offsets[1] = Math.max(0, fileSize / 2 - FIXED_SLICE_SIZE / 2);                   
+        offsets[2] = fileSize - FIXED_SLICE_SIZE;                                      
 
         for (long offset : offsets) {
             if (offset < 0) offset = 0;
             if (offset + FIXED_SLICE_SIZE > fileSize) {
-                // read whatever remains (should only happen for very small files,
-                // but this function is only called for >10MB files, so not really)
+                                                                                  
+                                                                                   
                 continue;
             }
             readSliceAt(storage, directoryPath + fileName, offset, FIXED_SLICE_SIZE, digest, buf);

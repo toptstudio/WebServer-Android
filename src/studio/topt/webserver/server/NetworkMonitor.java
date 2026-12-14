@@ -33,7 +33,7 @@ public class NetworkMonitor {
     private final AtomicBoolean currentNetworkAvailable = new AtomicBoolean(false);
     private final Set<Network> availableNetworks = new HashSet<>();
     private String lastKnownIp = null;
-    // Prefer the highest-priority active network while retaining its address.
+                                                                              
     private int lastKnownPriority = Integer.MAX_VALUE;
     private volatile boolean started = false;
     private Runnable pendingNetworkLost;
@@ -75,7 +75,7 @@ public class NetworkMonitor {
                     pendingNetworkLost = null;
                 }
 
-                // Track active networks before debouncing callbacks.
+                                                                     
                 long now = System.currentTimeMillis();
                 if (now - lastAvailableTime >= DEBOUNCE_MS) {
                     lastAvailableTime = now;
@@ -97,7 +97,7 @@ public class NetworkMonitor {
                     return;
                 }
 
-                // Delay network-loss handling briefly to allow normal handovers.
+                                                                                 
                 if (pendingNetworkLost != null) handler.removeCallbacks(pendingNetworkLost);
                 pendingNetworkLost = () -> {
                     boolean stillDisconnected;
@@ -172,18 +172,18 @@ public class NetworkMonitor {
         if (!started) return;
 
         IpCandidate candidate = determineBestCandidate();
-        // Keep the last listener address until a usable interface address is available.
+                                                                                        
         if (candidate == null || candidate.ip == null || candidate.ip.isEmpty()
                 || "127.0.0.1".equals(candidate.ip)) return;
 
         if (candidate.ip.equals(lastKnownIp)) {
-            // Keep the best priority we've ever observed for this address. Interface
-            // enumeration can temporarily classify the same address less accurately.
+                                                                                     
+                                                                                     
             lastKnownPriority = Math.min(lastKnownPriority, candidate.priority);
             return;
         }
 
-        // Ignore same- or lower-priority addresses while the current interface remains active.
+                                                                                               
         boolean previousAddressStillAssigned = lastKnownIp != null && isAddressAssigned(lastKnownIp);
         if (previousAddressStillAssigned && candidate.priority >= lastKnownPriority) {
             AppLogger.log("NetworkMonitor", "Ignoring lower-priority IP candidate " + candidate.ip
@@ -194,8 +194,8 @@ public class NetworkMonitor {
         long now = System.currentTimeMillis();
         long elapsed = now - lastIpChangeTime;
         if (elapsed < DEBOUNCE_MS) {
-            // Do not lose a real change just because two Android callbacks arrived
-            // close together; re-evaluate after the remaining debounce interval.
+                                                                                   
+                                                                                 
             handler.postDelayed(this::checkIpChange, DEBOUNCE_MS - elapsed);
             return;
         }

@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 
-/** Reads Debian packages and expands supported tar members. */
+                                                               
 public final class DebArchiveReader {
     private static final byte[] AR_MAGIC = new byte[]{'!','<','a','r','c','h','>','\n'};
     private static final int AR_HEADER_SIZE = 60;
@@ -231,7 +231,7 @@ public final class DebArchiveReader {
                         pendingLongName = new String(longName, StandardCharsets.UTF_8).replace("\u0000", "").trim();
                     }
                 } else if (type == 'x' || type == 'g') {
-                    // PAX metadata records are intentionally skipped; following USTAR names remain browseable.
+                                                                                                               
                 } else {
                     if (pendingLongName != null && !pendingLongName.isEmpty()) { name = pendingLongName; pendingLongName = null; }
                     name = safeName(name);

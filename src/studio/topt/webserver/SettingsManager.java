@@ -60,7 +60,7 @@ public class SettingsManager {
         return json;
     }
 
-    /** Updates one JSON setting without losing concurrent changes to other settings. */
+                                                                                        
     public static synchronized void updateSetting(Context context, String key, Object value) {
         if (context == null || key == null || key.trim().isEmpty()) return;
         JSONObject settings = loadSettings(context);

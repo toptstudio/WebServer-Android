@@ -28,12 +28,12 @@ public class StorageHelper {
         this.useSaf = (GlobalVars.rootUri != null);
         this.realPath = null;
         if (useSaf) {
-            // Resolve filesystem paths only for verified external-storage provider IDs.
+                                                                                        
             this.realPath = tryGetRealPath(GlobalVars.rootUri);
         }
     }
 
-    /** Creates a storage view rooted at a specific filesystem path. */
+                                                                       
     public StorageHelper(Context context, String fixedRealPath) {
         this.context = context;
         this.useSaf = false;
@@ -142,7 +142,7 @@ public class StorageHelper {
             }
             if (RootChecker.isDeviceRooted()) {
                 String base = dir.getAbsolutePath();
-                // Use toybox/busybox-compatible find commands and parse results in Java.
+                                                                                         
                 List<String> dirLines = runCommandWithTimeout(
                         "find -L " + escapeShellArg(base) + " -mindepth 1 -maxdepth 1 -type d 2>/dev/null", 10000);
                 if (dirLines != null) {
@@ -153,7 +153,7 @@ public class StorageHelper {
                         }
                     }
                 }
-                // Read file size and path in one stat call.
+                                                            
                 List<String> fileLines = runCommandWithTimeout(
                         "find -L " + escapeShellArg(base) + " -mindepth 1 -maxdepth 1 -type f -exec stat -c '%s %n' {} \\; 2>/dev/null", 10000);
                 if (fileLines != null) {
@@ -225,7 +225,7 @@ public class StorageHelper {
             return new FileOutputStream(f);
         }
         if (useSaf) {
-            // Reuse persisted SAF grants; do not request permissions again here.
+                                                                                 
             DocumentFile root = getSafRoot();
             String parent = "", name = relativePath;
             if (relativePath.contains("/")) {
@@ -253,7 +253,7 @@ public class StorageHelper {
         throw new IOException("No storage configured");
     }
 
-    /** Returns source modification time for cache invalidation; does not alter storage state. */
+                                                                                                 
     public long lastModified(String relativePath) {
         try {
             if (realPath != null) return getSafeFile(relativePath).lastModified();
@@ -563,8 +563,8 @@ public class StorageHelper {
         for (String part : parts) {
             if (part.isEmpty()) continue;
             if (part.equals(".")) continue;
-            // The root is exactly the folder selected by the user. Never permit
-            // a request-relative path to navigate above that selected tree.
+                                                                                
+                                                                            
             if (part.equals("..")) return null;
             DocumentFile child = target.findFile(part);
             if (child == null) return null;
@@ -610,7 +610,7 @@ public class StorageHelper {
         return resolveSafely(GlobalVars.legacyPath, relativePath);
     }
 
-    /** Resolves paths under the storage root and rejects traversal or symlink escape. */
+                                                                                         
     public static File resolveSafely(String root, String relativePath) throws IOException {
         if (root == null) throw new IOException("No root configured");
         File rootFile = new File(root).getCanonicalFile();

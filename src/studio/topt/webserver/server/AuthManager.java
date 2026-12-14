@@ -9,7 +9,7 @@ public class AuthManager {
     public static void loadFromJson(JSONObject json) {
         String user = json.optString("username", "");
         String pass = json.optString("password", "");
-        credentials = new String[]{user, pass};   // optString never returns null, so no null check needed
+        credentials = new String[]{user, pass};                                                           
     }
 
     public static void saveToJson(JSONObject json) {
@@ -25,7 +25,7 @@ public class AuthManager {
 
     public static void saveCredentials(String user, String pass) {
         credentials = new String[]{user != null ? user : "", pass != null ? pass : ""};
-        // A credential change immediately invalidates every browser unlock session.
+                                                                                    
         WebAuthSessionManager.revokeAll();
     }
 
@@ -40,7 +40,7 @@ public class AuthManager {
     public static String getPassword() { return credentials[1]; }
 
     public static boolean checkAuthorization(String authHeader) {
-        // Snapshot the credentials array once to avoid a TOCTOU race condition
+                                                                               
         final String[] creds = credentials;
         if (creds[0].isEmpty() || creds[1].isEmpty()) return true;
 
@@ -48,13 +48,13 @@ public class AuthManager {
         String base64 = authHeader.substring(6).trim();
         String decoded;
         try {
-            // Use Base64.NO_WRAP instead of Base64.DEFAULT to prevent MIME line breaks
+                                                                                       
             decoded = new String(Base64.decode(base64, Base64.NO_WRAP), "UTF-8");
         } catch (Exception e) { return false; }
         int colon = decoded.indexOf(':');
         String reqUser = colon >= 0 ? decoded.substring(0, colon) : decoded;
         String reqPass = colon >= 0 ? decoded.substring(colon + 1) : "";
-        // Constant-time comparison to avoid leaking credential length/content via timing
+                                                                                         
         return constantTimeEquals(creds[0], reqUser) && constantTimeEquals(creds[1], reqPass);
     }
 

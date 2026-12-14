@@ -14,7 +14,7 @@ public class RootHelper {
         return RootChecker.isDeviceRooted();
     }
 
-    // Redirect UDP/53 to the DNS server's unprivileged listening port.
+                                                                       
     public static Future<Boolean> setupDnsPortForwarding(int targetPort) {
         return iptablesExecutor.submit(() -> {
             if (!isDeviceRooted()) return false;
@@ -60,8 +60,8 @@ public class RootHelper {
             return process.exitValue();
         } finally {
             if (!finished[0]) {
-                // Timed out (or watcher.join was interrupted): make sure the process
-                // and its pipes are torn down so we don't leak file descriptors.
+                                                                                     
+                                                                                 
                 process.destroyForcibly();
                 watcher.interrupt();
                 closeQuietly(process.getInputStream());
@@ -76,7 +76,7 @@ public class RootHelper {
         try {
             c.close();
         } catch (IOException ignored) {
-            // Best-effort cleanup only.
+                                        
         }
     }
 }

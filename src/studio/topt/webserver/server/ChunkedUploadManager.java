@@ -51,7 +51,7 @@ public class ChunkedUploadManager {
         this.basePath = basePath;
     }
 
-    /** Creates the upload folder from the stable content hash and file size. */
+                                                                                
     public TempUploadFolder createTempFolder(String contentFolderName, String originalName,
                                              long totalSize, int totalChunks) throws IOException {
         return createTempFolder(contentFolderName, originalName, totalSize, totalChunks, 0L, null);
@@ -104,8 +104,8 @@ public class ChunkedUploadManager {
                 finalName = UploadHandler.resolveFileName(storage, basePath, finalName, false);
                 finalRelPath = basePath + finalName;
             }
-            // For overwrite=true, do not remove the existing destination yet. The
-            // replacement is committed only after every saved chunk has been read.
+                                                                                  
+                                                                                   
         }
 
         File chunkSourceDir;
@@ -147,8 +147,8 @@ public class ChunkedUploadManager {
         String stableFolderName = folderPathForStage.substring(folderPathForStage.lastIndexOf('/') + 1);
         String stageName = ".webserver-assemble-" + stableFolderName + ".part";
         String stageRelPath = basePath + stageName;
-        // The per-content-folder reassembly lock makes this deterministic stage
-        // path safe. Remove an interrupted previous assembly before starting again.
+                                                                                
+                                                                                    
         storage.deleteForced(stageRelPath);
         boolean committed = false;
         int bufSize = Math.max(GlobalVars.bufferSizeKB * 1024, 4096);

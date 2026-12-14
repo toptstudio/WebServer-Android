@@ -34,7 +34,7 @@ public class ServerHandler implements Runnable {
 
     private static final int MAX_JSON_ITEMS = 1000;
 
-    // Upload lock: serializes transfers for the same stable content identity
+                                                                             
     private static final ConcurrentHashMap<String, String> activeUploadLocks = new ConcurrentHashMap<>();
     private static final Object ARCHIVE_PDF_CACHE_LOCK = new Object();
 
@@ -174,7 +174,7 @@ public class ServerHandler implements Runnable {
 
         Map<String,String> query = parseQueryParams(requestedPath);
 
-        // Validate the browser session before static and Host HTML routing.
+                                                                            
         if ("POST".equals(method) && "auth-unlock".equals(query.get("action"))) {
             handleBrowserUnlock(rawIn, contentLength, contentType, authRequired);
             return;
@@ -186,8 +186,8 @@ public class ServerHandler implements Runnable {
             return;
         }
 
-        // Custom domains remain isolated static-site roots. Their file-manager API
-        // is intentionally not redirected into the app's global storage directory.
+                                                                                   
+                                                                                   
         if (hostHeader != null) {
             CustomDomainManager.DomainEntry domainEntry = CustomDomainManager.match(GlobalVars.appContext, hostHeader);
             if (domainEntry != null) {
@@ -197,7 +197,7 @@ public class ServerHandler implements Runnable {
             }
         }
 
-        // Keep direct file and ZIP links public when their URLs are known.
+                                                                           
         String downloadType = query.get("download");
         String itemName = query.get("path");
         if ("GET".equals(method) && itemName != null
@@ -215,8 +215,8 @@ public class ServerHandler implements Runnable {
 
         if (GlobalVars.hostHtmlEnabled) {
             if (isHostHtmlFileManagerApiRequest(method, query, contentType)) {
-                // File-manager reads remain public. Only mutating methods require the
-                // Secure Mode password and a valid one-hour browser session.
+                                                                                      
+                                                                             
                 boolean hostApiWrite = !"GET".equals(method) && !"HEAD".equals(method);
                 if (hostApiWrite && !authRequired) {
                     sendJsonHttpError(403, "Forbidden",
@@ -227,8 +227,8 @@ public class ServerHandler implements Runnable {
                     send401Json("Unlock Secure Mode to modify stored files");
                     return;
                 }
-                // Read-only metadata/list/archive calls and authenticated mutations
-                // fall through to the shared API handlers.
+                                                                                    
+                                                           
             } else {
                 serveStaticSite(new StorageHelper(GlobalVars.appContext), requestedPath, method, rangeHeader, authRequired, authOk);
                 return;
@@ -300,7 +300,7 @@ public class ServerHandler implements Runnable {
                 return;
             }
 
-            // Preserve the destination until the complete upload has been received.
+                                                                                    
             if (DuplicateDetector.nameExists(storage, relPath, fileName) && !overwrite) {
                 sendJsonDuplicate(fileName);
                 return;
@@ -313,22 +313,22 @@ public class ServerHandler implements Runnable {
             }
 
             int totalChunks = (int) ((totalSize + ChunkedUploadManager.CHUNK_SIZE - 1L) / ChunkedUploadManager.CHUNK_SIZE);
-            // Large-file identity uses first, middle and last 1 MiB slices; smaller files use all bytes.
+                                                                                                         
             String fingerprint = UploadHandler.sha256Hex(bodyBytes);
             if (fingerprint.length() != 64) {
                 sendJsonError("Could not calculate the upload content fingerprint");
                 return;
             }
             String contentFolderName = buildContentFolderName(fingerprint, totalSize);
-            // Lock by content identity, not filename: identical content selected
-            // from another device or under another name addresses the same folder.
+                                                                                 
+                                                                                   
             String lockKey = relPath + contentFolderName;
             String token = null;
             ChunkedUploadManager.TempUploadFolder folder = null;
             boolean lockedByDifferentUpload = false;
             boolean identityFolderConflict = false;
 
-            // Use <sample SHA-256>_<file size> as the permanent content key, not a session UUID.
+                                                                                                 
             synchronized (activeUploadLocks) {
                 String activeToken = activeUploadLocks.get(lockKey);
                 if (activeToken != null) {
@@ -350,14 +350,14 @@ public class ServerHandler implements Runnable {
                     if (folder != null) {
                         token = contentFolderName;
                     } else if (storage.exists(stableFolderPath)) {
-                        // Never overwrite a folder if its manifest contradicts the
-                        // content-derived name. Preserve it for manual recovery.
+                                                                                   
+                                                                                 
                         identityFolderConflict = true;
                     }
                 }
 
                 if (!lockedByDifferentUpload && !identityFolderConflict && folder == null) {
-                    // Recover legacy UUID folders by size, chunk count and content hash; ignore filename and mtime.
+                                                                                                                    
                     ChunkedUploadManager.TempUploadFolder legacy = findResumableUpload(
                             storage, relPath, totalSize, totalChunks, fingerprint);
                     if (legacy != null) {
@@ -368,8 +368,8 @@ public class ServerHandler implements Runnable {
                     }
                 }
 
-                // Resume an existing content folder before applying the new-upload
-                // free-space reservation; completed chunks already occupy storage.
+                                                                                   
+                                                                                   
                 if (!lockedByDifferentUpload && !identityFolderConflict && folder == null) {
                     long freeSpace = getAvailableSpace(storage, relPath);
                     if (freeSpace >= 0 && freeSpace < (double) totalSize * 2.2d) {
@@ -385,8 +385,8 @@ public class ServerHandler implements Runnable {
                 }
 
                 if (!lockedByDifferentUpload && !identityFolderConflict && folder != null && token != null) {
-                    // The selected name is mutable metadata. Content identity remains
-                    // unchanged when an identical file is selected under a new name.
+                                                                                      
+                                                                                     
                     folder.setOriginalName(fileName);
                     folder.setSampleFingerprint(fingerprint);
                     if (fileLastModified > 0) folder.setLastModified(fileLastModified);
@@ -413,8 +413,8 @@ public class ServerHandler implements Runnable {
                 }
             }
 
-            // Existing sessions already consumed their temporary-storage allocation.
-            // Only ensure that the destination can hold the final reassembled file.
+                                                                                     
+                                                                                    
             long freeForFinalize = getAvailableSpace(storage, relPath);
             if (freeForFinalize >= 0 && freeForFinalize < (double) totalSize * 1.05d) {
                 sendJsonError("Not enough free space to assemble the completed file yet. Saved chunks are preserved; free space and retry.");
@@ -452,7 +452,7 @@ public class ServerHandler implements Runnable {
             return;
         }
 
-        // ---------- Finalize ----------
+                                         
         if (method.equals("POST") && "finalize".equals(query.get("action")) && query.get("token") != null) {
             if (authRequired && !authOk) { send401Json("Authentication required"); return; }
             String token = query.get("token");
@@ -463,7 +463,7 @@ public class ServerHandler implements Runnable {
             return;
         }
 
-        // ---------- Multipart / form actions ----------
+                                                         
         if (method.equals("POST") && contentLength > 0) {
             String ctLower = (contentType != null) ? contentType.toLowerCase() : "";
 
@@ -587,7 +587,7 @@ public class ServerHandler implements Runnable {
                             if (count == 0) {
                                 errorMsg = "Nothing to extract";
                             } else if (lastExtractTruncated) {
-                                // Send truncation warnings directly instead of replacing them with a generic success response.
+                                                                                                                               
                                 sendJsonStatus("ok", "Extracted the first " + count + " files \u2014 this archive is larger than the " +
                                         count + "-file safety limit, so the rest were left in the zip");
                                 return;
@@ -664,7 +664,7 @@ public class ServerHandler implements Runnable {
             return;
         }
 
-        // ---------- GET/HEAD requests: browsing and reading stay public ----------
+                                                                                    
         StorageHelper storage = new StorageHelper(GlobalVars.appContext);
         String relativePath = cleanPath(requestedPath);
 
@@ -735,7 +735,7 @@ public class ServerHandler implements Runnable {
     }
 
     static void removeUploadLockByToken(String token) {
-        // Snapshot the concurrent upload-lock map before iteration.
+                                                                    
         for (Map.Entry<String, String> entry : new HashMap<>(activeUploadLocks).entrySet()) {
             if (entry.getValue().equals(token)) {
                 activeUploadLocks.remove(entry.getKey(), token);
@@ -907,7 +907,7 @@ public class ServerHandler implements Runnable {
             return;
         }
 
-        // Existing streaming fallback for non-PDF SAF archive entries.
+                                                                       
         try (InputStream in = storage.openInputStream(archivePath);
              ZipInputStream zis = new ZipInputStream(new BufferedInputStream(in))) {
             ZipEntry entry;
@@ -1265,8 +1265,8 @@ public class ServerHandler implements Runnable {
     }
 
     private static String buildContentFolderName(String fingerprint, long totalSize) {
-        // Preserve the legacy folder convention supported by TempUploadFolder:
-        // SHA-256 sample fingerprint followed by an underscore and the full size.
+                                                                               
+                                                                                  
         return fingerprint.toLowerCase(Locale.US) + "_" + totalSize;
     }
 
@@ -1324,7 +1324,7 @@ public class ServerHandler implements Runnable {
         }
     }
 
-    /** Migrates a legacy upload folder to its stable content key. */
+                                                                     
     private static ChunkedUploadManager.TempUploadFolder migrateLegacyUploadFolder(
             StorageHelper storage, String basePath,
             ChunkedUploadManager.TempUploadFolder legacy, String contentFolderName) {
@@ -1355,7 +1355,7 @@ public class ServerHandler implements Runnable {
             AppLogger.log("UploadHandler", "Migrated legacy upload folder to stable content identity " + contentFolderName);
             return migrated;
         } catch (Exception e) {
-            // Roll back both metadata and SAF temp mapping if the new manifest cannot load.
+                                                                                            
             storage.rename(newPath, uploadTokenFromFolder(oldPath), false);
             if (GlobalVars.rootUri != null && tempMappingMoved) {
                 UploadHandler.migrateTempLocationMapping(newPath, oldPath, legacy.getTotalSize());
@@ -1459,8 +1459,8 @@ public class ServerHandler implements Runnable {
     }
 
     private void send401Json(String message) throws IOException {
-        // Deliberately omit WWW-Authenticate: the web UI has its own Unlock modal and
-        // must never cause a browser-native Basic-auth popup.
+                                                                                      
+                                                              
         sendJsonHttpError(401, "Unauthorized", message, null);
     }
 
@@ -1515,7 +1515,7 @@ public class ServerHandler implements Runnable {
         return base.isEmpty() ? "extracted" : base;
     }
 
-    /** Extracts ZIP entries safely, subject to the configured entry limit. */
+                                                                              
     private int extractArchiveToFolder(StorageHelper storage, String archivePath, String targetFolder) throws IOException {
         final int MAX_EXTRACT_ENTRIES = 5000;
         int extracted = 0;
@@ -1547,7 +1547,7 @@ public class ServerHandler implements Runnable {
             }
             return extracted;
         }
-        // Stream SAF entries when no real filesystem path is available.
+                                                                        
         try (InputStream in = storage.openInputStream(archivePath);
              ZipInputStream zis = new ZipInputStream(new BufferedInputStream(in))) {
             ZipEntry entry;
@@ -1700,7 +1700,7 @@ public class ServerHandler implements Runnable {
                 return;
             }
         } else {
-            // Stream SAF entries when no real filesystem path is available.
+                                                                            
             try (InputStream in = storage.openInputStream(relPath);
                  ZipInputStream zis = new ZipInputStream(new BufferedInputStream(in))) {
                 ZipEntry entry;
@@ -1834,7 +1834,7 @@ public class ServerHandler implements Runnable {
         }
         if (!"POST".equals(method)) return false;
 
-        // Detect finalize and chunk-continuation requests from the URL before checking Content-Type.
+                                                                                                     
         if (query.containsKey("action") || query.containsKey("token")) return true;
 
         String type = contentType != null ? contentType.toLowerCase(Locale.ROOT) : "";
@@ -1844,13 +1844,13 @@ public class ServerHandler implements Runnable {
                 || type.startsWith("multipart/form-data");
     }
 
-    /** Serves the storage root as a read-only static site (GET/HEAD). */
+                                                                         
     private void serveStaticSite(StorageHelper storage, String requestedPath, String method,
                                   String rangeHeader, boolean authRequired, boolean authOk) throws IOException {
-        // Static website reads are intentionally public even when Secure Mode is
-        // configured. Authentication is enforced only by the storage mutation API.
+                                                                                 
+                                                                                   
 
-        // Host HTML and custom-domain roots are read-only; reject writes without an auth challenge.
+                                                                                                    
         if (!method.equals("GET") && !method.equals("HEAD")) {
             sendJsonHttpError(405, "Method Not Allowed",
                     "This is a static website route. Use the Secure Mode-protected storage API to create or modify stored files.",
@@ -1877,8 +1877,8 @@ public class ServerHandler implements Runnable {
             }
         }
 
-        // PHP/Python files are not executed by this static server. Never expose their
-        // source as a web page while an actual, sandboxed interpreter is unavailable.
+                                                                                      
+                                                                                      
         if (isUnexecutedScriptFile(servePath)) {
             sendJsonHttpError(501, "Not Implemented",
                     "PHP/Python runtime is not installed. This server will not expose script source as plain text.", null);

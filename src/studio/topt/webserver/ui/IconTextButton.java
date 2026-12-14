@@ -7,7 +7,7 @@ import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.widget.Button;
 
-/** Draws the icon and label as one centered group. */
+                                                      
 public class IconTextButton extends Button {
     private Drawable icon;
     private int iconSizePx;
@@ -57,8 +57,8 @@ public class IconTextButton extends Button {
         float iconAndGap = iconSizePx + iconGapPx;
         boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
 
-        // Shift the centered label by half the icon group so icon + label as a
-        // whole remains centered, rather than pinning the icon to the button edge.
+                                                                               
+                                                                                   
         float labelShift = iconAndGap / 2f * (rtl ? -1f : 1f);
         canvas.save();
         canvas.translate(labelShift, 0f);

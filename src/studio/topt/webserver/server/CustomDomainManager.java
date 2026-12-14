@@ -18,18 +18,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Stores custom-domain mappings and resolves configured hostnames. */
+                                                                       
 public class CustomDomainManager {
     private static final String TAG = "CustomDomainManager";
     private static final String DOMAINS_FILE = "custom_domains.json";
 
-    // Accept DNS labels with alphanumerics and internal hyphens.
+                                                                 
     private static final Pattern DOMAIN_PATTERN =
             Pattern.compile("[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*");
 
     public static final class DomainEntry {
-        public final String domain; // normalized: lowercase, no port, no trailing dot
-        public final String path;   // absolute filesystem path
+        public final String domain;                                                   
+        public final String path;                              
         public final boolean enabled;
 
         public DomainEntry(String domain, String path, boolean enabled) {
@@ -91,7 +91,7 @@ public class CustomDomainManager {
         return norm != null && !norm.isEmpty() && norm.length() <= 253 && DOMAIN_PATTERN.matcher(norm).matches();
     }
 
-    /** Adds a new mapping, or replaces the path/enabled state of an existing one with the same name. */
+                                                                                                        
     public static boolean add(Context context, String domain, String path) {
         if (!isValidDomainName(domain) || path == null || path.isEmpty()) return false;
         String norm = normalizeHost(domain);
@@ -172,8 +172,8 @@ public class CustomDomainManager {
         return list;
     }
 
-    // Same atomic write-then-rename approach as SettingsManager, so a crash or
-    // kill mid-write can never leave custom_domains.json half-written.
+                                                                               
+                                                                       
     private static void save(Context context, List<DomainEntry> list) {
         JSONArray arr = new JSONArray();
         try {
@@ -212,8 +212,8 @@ public class CustomDomainManager {
                 return;
             }
         }
-        // Publish last: readers on other threads only ever see a fully-formed
-        // list, either the previous one or this one, never a partial mutation.
+                                                                              
+                                                                               
         cache = list;
     }
 }

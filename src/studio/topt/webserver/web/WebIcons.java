@@ -9,7 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Loads and caches SVG icons from raw resources. */
+                                                     
 public final class WebIcons {
     private WebIcons() {}
 
@@ -46,8 +46,8 @@ public final class WebIcons {
             while ((n = is.read(tmp)) != -1) buf.write(tmp, 0, n);
             return buf.toString(StandardCharsets.UTF_8.name()).trim();
         } catch (IOException | RuntimeException e) {
-            // Missing GlobalVars.appContext or a missing/renamed raw resource should
-            // degrade to a blank icon rather than crash the whole page.
+                                                                                     
+                                                                        
             AppLogger.log("WebIcons", "Failed to load icon resource id " + resId, e);
             return "";
         }

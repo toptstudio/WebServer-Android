@@ -23,8 +23,8 @@ public class RangeHelper {
             String startStr = rangeValue.substring(0, dash).trim();
             String endStr = rangeValue.substring(dash + 1).trim();
             if (startStr.isEmpty()) {
-                // Suffix-byte-range-spec, e.g. "bytes=-500" means the LAST 500 bytes
-                // (RFC 7233 §2.1), not bytes 0-500.
+                                                                                     
+                                                    
                 if (endStr.isEmpty()) return false;
                 long suffixLength = Long.parseLong(endStr);
                 if (suffixLength <= 0) return false;

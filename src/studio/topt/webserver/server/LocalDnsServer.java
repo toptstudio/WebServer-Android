@@ -19,7 +19,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Resolves configured custom domains locally and forwards other DNS queries upstream. */
+                                                                                          
 public class LocalDnsServer extends Thread {
     private static final String TAG = "LocalDnsServer";
     public static final int INTERNAL_PORT = 5353;
@@ -33,7 +33,7 @@ public class LocalDnsServer extends Thread {
     private final DatagramSocket socket;
     private volatile boolean running = true;
 
-    // Bound DNS workers and drop packets when the queue is full.
+                                                                 
     private final ThreadPoolExecutor packetWorkers = new ThreadPoolExecutor(
             2, 4, 30L, TimeUnit.SECONDS, new ArrayBlockingQueue<>(64),
             new ThreadFactory() {
@@ -45,7 +45,7 @@ public class LocalDnsServer extends Thread {
                 }
             }, new ThreadPoolExecutor.AbortPolicy());
 
-    /** Binds immediately so callers can catch a bind failure the same way they do for Server(). */
+                                                                                                   
     public LocalDnsServer(String bindIp) throws IOException {
         DatagramSocket s = new DatagramSocket(null);
         s.setReuseAddress(true);
@@ -63,17 +63,17 @@ public class LocalDnsServer extends Thread {
                 final byte[] data = Arrays.copyOf(packet.getData(), packet.getLength());
                 final InetAddress clientAddr = packet.getAddress();
                 final int clientPort = packet.getPort();
-                // Handle upstream requests off the receive loop using the bounded worker pool.
+                                                                                               
                 try {
                     packetWorkers.execute(() -> handlePacket(data, clientAddr, clientPort));
                 } catch (RejectedExecutionException overloaded) {
-                    // Drop on overload; clients normally retry DNS requests.
+                                                                             
                 }
             } catch (IOException e) {
                 if (!running) break;
                 AppLogger.log(TAG, "DNS receive failed", e);
             } catch (Exception e) {
-                // A single malformed packet must never kill the accept loop.
+                                                                             
                 AppLogger.log(TAG, "Unexpected DNS handling error", e);
             }
         }
@@ -92,7 +92,7 @@ public class LocalDnsServer extends Thread {
         } catch (Exception e) {
             q = null;
         }
-        if (q == null) return; // Not something we understand - drop it, client will retry or time out.
+        if (q == null) return;                                                                         
 
         CustomDomainManager.DomainEntry entry = CustomDomainManager.match(GlobalVars.appContext, q.qname);
         if (entry != null) {
@@ -117,8 +117,8 @@ public class LocalDnsServer extends Thread {
 
             sendResponse(Arrays.copyOf(respPacket.getData(), respPacket.getLength()), clientAddr, clientPort);
         } catch (Exception e) {
-            // Upstream unreachable/timed out (e.g. no mobile data right now) - nothing
-            // to relay back; the guest's own resolver handles the timeout normally.
+                                                                                       
+                                                                                    
         }
     }
 
@@ -129,7 +129,7 @@ public class LocalDnsServer extends Thread {
         } catch (IOException ignored) {}
     }
 
-    // Accept only IP-literal upstream resolvers to avoid recursive DNS lookup.
+                                                                               
     private static final java.util.regex.Pattern IPV4_LITERAL = java.util.regex.Pattern.compile(
             "^(25[0-5]|2[0-4]\\d|1?\\d?\\d)(\\.(25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}$");
 
@@ -144,19 +144,19 @@ public class LocalDnsServer extends Thread {
             try {
                 return InetAddress.getByName(DEFAULT_UPSTREAM_DNS);
             } catch (Exception fallbackFailed) {
-                // The configured numeric default resolver is parsed as an IPv4 literal.
+                                                                                        
                 throw new RuntimeException("Unable to resolve any upstream DNS address", fallbackFailed);
             }
         }
     }
 
-    // ---- Minimal DNS message parsing/building (RFC 1035), question-section only ----
+                                                                                       
 
     private static final class ParsedQuery {
         int id;
         String qname;
         int qtype;
-        int questionEnd; // byte offset immediately after QCLASS
+        int questionEnd;                                        
     }
 
     private static ParsedQuery parseQuery(byte[] data) {
@@ -175,11 +175,11 @@ public class LocalDnsServer extends Thread {
         q.id = ((data[0] & 0xFF) << 8) | (data[1] & 0xFF);
         q.qname = name.toLowerCase(Locale.ROOT);
         q.qtype = ((data[pos] & 0xFF) << 8) | (data[pos + 1] & 0xFF);
-        q.questionEnd = pos + 4; // qtype(2) + qclass(2)
+        q.questionEnd = pos + 4;                        
         return q;
     }
 
-    /** Reads a sequence of length-prefixed labels starting at offset. Bounded and never throws. */
+                                                                                                   
     private static String parseName(byte[] data, int offset, int[] endOffsetOut) {
         StringBuilder name = new StringBuilder();
         int pos = offset;
@@ -192,7 +192,7 @@ public class LocalDnsServer extends Thread {
                 break;
             }
             if ((len & 0xC0) == 0xC0) {
-                // Reject compressed DNS question names.
+                                                        
                 return null;
             }
             pos++;
@@ -205,7 +205,7 @@ public class LocalDnsServer extends Thread {
         return name.toString();
     }
 
-    /** Builds a NOERROR response with an A record when the address is valid. */
+                                                                                
     private static byte[] buildResponse(byte[] originalQuery, ParsedQuery q, String ipAddress) {
         byte[] ipBytes = null;
         if (ipAddress != null) {
@@ -233,25 +233,25 @@ public class LocalDnsServer extends Thread {
 
         int requestFlagsHigh = originalQuery[2] & 0xFF;
         int rd = requestFlagsHigh & 0x01;
-        out.write(0x80 | 0x04 | rd); // QR=1, AA=1, RD copied from request
-        out.write(0x80);             // RA=1, RCODE=0 (NOERROR)
+        out.write(0x80 | 0x04 | rd);                                      
+        out.write(0x80);                                       
 
-        out.write(0); out.write(1); // QDCOUNT=1
-        out.write(0); out.write(ipBytes != null ? 1 : 0); // ANCOUNT
-        out.write(0); out.write(0); // NSCOUNT
-        out.write(0); out.write(0); // ARCOUNT
+        out.write(0); out.write(1);             
+        out.write(0); out.write(ipBytes != null ? 1 : 0);           
+        out.write(0); out.write(0);           
+        out.write(0); out.write(0);           
 
-        out.write(originalQuery, 12, q.questionEnd - 12); // echo the question verbatim
+        out.write(originalQuery, 12, q.questionEnd - 12);                              
 
         if (ipBytes != null) {
-            out.write(0xC0); out.write(0x0C); // NAME = pointer to offset 12 (the question's QNAME)
-            out.write(0); out.write(1);       // TYPE = A
-            out.write(0); out.write(1);       // CLASS = IN
+            out.write(0xC0); out.write(0x0C);                                                      
+            out.write(0); out.write(1);                  
+            out.write(0); out.write(1);                    
             out.write((DEFAULT_TTL >> 24) & 0xFF);
             out.write((DEFAULT_TTL >> 16) & 0xFF);
             out.write((DEFAULT_TTL >> 8) & 0xFF);
             out.write(DEFAULT_TTL & 0xFF);
-            out.write(0); out.write(4); // RDLENGTH=4
+            out.write(0); out.write(4);              
             out.write(ipBytes, 0, 4);
         }
         return out.toByteArray();

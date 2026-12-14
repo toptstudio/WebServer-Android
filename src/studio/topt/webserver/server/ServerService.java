@@ -59,8 +59,8 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
     private PowerManager.WakeLock wakeLock;
     private WifiManager.WifiLock wifiLock;
     private final Object serverLock = new Object();
-    // Main-server/NSD callbacks and SSH tunnel retry/health callbacks must be
-    // isolated: restarting the LAN listener must not cancel tunnel monitoring.
+                                                                              
+                                                                               
     private final Handler retryHandler = new Handler(Looper.getMainLooper());
     private final Handler sshHandler = new Handler(Looper.getMainLooper());
     private static final int MAX_RETRIES = 3;
@@ -499,7 +499,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
             return;
         }
 
-        // Reconcile listener state even when the SSH session is already active.
+                                                                                
         try {
             ensureLocalServersStartedForTunnel();
         } catch (Exception e) {
@@ -524,7 +524,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
         attemptSshTunnelConnect();
     }
 
-    /** Starts the LAN server and SSH backend as one session. */
+                                                                
     private void ensureLocalServersStartedForTunnel() {
         stopped = false;
         loadData();
@@ -583,16 +583,16 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
         }
     }
 
-    /** Tries configured tunnel providers and schedules a retry after total failure. */
+                                                                                       
     private void attemptSshTunnelConnect() {
         if (!sshTunnelRetryActive || stopped || sshTunnelAttemptInFlight) return;
         ensureLocalhostServerRunning();
         List<SshTunnelManager.Config> candidates = new ArrayList<>();
-        // Pinggy uses free.pinggy.io:443 and remote port 0 for automatic allocation.
+                                                                                     
         candidates.add(new SshTunnelManager.Config("free.pinggy.io", 443, "qr", 0, false));
-        // localhost.run uses SSH port 22 and structured JSON status events.
+                                                                            
         candidates.add(new SshTunnelManager.Config("localhost.run", 22, "nokey", 80, true));
-        // Serveo remains a final fallback; port 443 helps on networks that block port 22.
+                                                                                          
         candidates.add(new SshTunnelManager.Config("serveo.net", 443, "serveo", 80, false));
         final int port = GlobalVars.port;
         final AtomicBoolean stoppedCallbackFired = new AtomicBoolean(false);
@@ -648,7 +648,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
                 launched = false;
             }
             if (!launched && !stoppedCallbackFired.get() && !sshTunnelStopRequested && !stopped) {
-                // Report unexpected connection errors separately from an explicit stop request.
+                                                                                                
                 sshTunnelRetryActive = false;
                 persistSshTunnelState(false, "", "");
                 broadcastSshTunnelStopped("Could not start the SSH tunnel");
@@ -659,7 +659,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
         }, "SshTunnelStarter").start();
     }
 
-    /** Schedules capped retries while the tunnel remains enabled. */
+                                                                     
     private void scheduleSshTunnelRetry(String lastReason) {
         if (!sshTunnelRetryActive || stopped) return;
         if (sshTunnelRetryAttempt >= SSH_TUNNEL_MAX_RETRIES) {
@@ -682,7 +682,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
         sshHandler.postDelayed(sshTunnelRetryRunnable, delay);
     }
 
-    /** Reconnects when an established SSH tunnel becomes unhealthy. */
+                                                                       
     private void scheduleSshTunnelHealthCheck() {
         if (!sshTunnelRetryActive || stopped) return;
         if (sshTunnelHealthCheckRunnable != null) sshHandler.removeCallbacks(sshTunnelHealthCheckRunnable);
@@ -721,7 +721,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
                 AppLogger.log(TAG, "Failed to stop SSH tunnel", e);
             }
 
-            // Stop only live listeners; both stop methods are idempotent.
+                                                                          
             stopMainServer();
             stopLocalhostServer();
             teardownLocalDnsServer();
@@ -820,7 +820,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
                     return;
                 }
                 if (localhostServer != null) localhostServer = null;
-                // The public relay terminates HTTPS and forwards HTTP to the loopback backend.
+                                                                                               
                 localhostServer = new Server("127.0.0.1", port, false);
                 localhostServer.start();
             } catch (Exception e) {
@@ -904,7 +904,7 @@ public class ServerService extends Service implements NetworkMonitor.Listener {
         }).start();
     }
 
-    /** Detects unexpected termination of the main server thread. */
+                                                                    
     private void scheduleMainServerHealthCheck() {
         if (stopped) return;
         if (mainServerHealthCheckRunnable != null) retryHandler.removeCallbacks(mainServerHealthCheckRunnable);

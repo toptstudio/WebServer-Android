@@ -17,8 +17,8 @@ public class GlobalVars extends Application {
     public static volatile boolean highSpeedMode = false;
     public static volatile boolean hostHtmlEnabled = false;
     public static volatile boolean localDnsEnabled = false;
-    // Upstream resolver LocalDnsServer forwards non-custom-domain queries to. Configurable
-    // because 8.8.8.8 isn't reachable/allowed in every region or network.
+                                                                                           
+                                                                          
     public static volatile String dnsUpstream = "8.8.8.8";
     public static volatile boolean localDnsActive = false;
 

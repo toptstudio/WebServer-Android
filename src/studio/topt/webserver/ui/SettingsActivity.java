@@ -25,7 +25,7 @@ import org.json.JSONObject;
 
 import java.util.List;
 
-/** Stores preferences in the existing settings file. */
+                                                        
 public class SettingsActivity extends Activity {
     private JSONObject settingsJson;
     private TextView hostHtmlState;
@@ -77,7 +77,7 @@ public class SettingsActivity extends Activity {
         if (hostHtmlRow != null) refreshFromSavedSettings();
     }
 
-    /** Only the ON/OFF badge toggles its setting. */
+                                                     
     private void bindPreferenceRow(View row, TextView state, String key) {
         if (row == null || state == null) return;
         row.setClickable(false);

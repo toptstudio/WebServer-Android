@@ -45,13 +45,13 @@ public class LegacyFolderPicker {
     public void show() {
         if (activity.isFinishing() || activity.isDestroyed()) return;
         currentPath = loadInitialPath();
-        // Seed the JSON key on the first open as well, so even opening and dismissing
-        // the picker preserves the actual directory displayed on screen.
+                                                                                      
+                                                                         
         persistCurrentPath();
         showDialog();
     }
 
-    /** Restores the last directory visited in the legacy picker. */
+                                                                    
     private String loadInitialPath() {
         JSONObject settings = SettingsManager.loadSettings(activity);
         String lastVisited = normalizeDirectory(settings.optString(LAST_PATH_KEY, ""));
@@ -60,8 +60,8 @@ public class LegacyFolderPicker {
         String selected = normalizeDirectory(settings.optString("storage_path", ""));
         if (isUsableRememberedPath(selected)) return selected;
 
-        // A fresh install has no user-selected root or previous browsing location.
-        // Start at filesystem root; the user can then navigate to /storage/emulated/0/.
+                                                                                   
+                                                                                        
         return "/";
     }
 
@@ -75,7 +75,7 @@ public class LegacyFolderPicker {
         return clean;
     }
 
-    /** Retains remembered paths when scoped storage hides them from File.isDirectory(). */
+                                                                                           
     private boolean isUsableRememberedPath(String path) {
         return path != null && !path.isEmpty() && path.startsWith("/") && path.length() <= 4096;
     }
@@ -115,7 +115,7 @@ public class LegacyFolderPicker {
         lv.setOnItemClickListener((parent, view, pos, id) -> {
             String name = ((TextView) view.findViewById(R.id.gridItemLabel)).getText().toString();
             if (!name.equals("..")) {
-                // Allow StaticTreeProvider navigation when listFiles() is restricted.
+                                                                                      
                 File child = new File(currentPath, name);
                 currentPath = normalizeDirectory(child.getAbsolutePath());
             } else {
@@ -173,13 +173,13 @@ public class LegacyFolderPicker {
                     }
                 }
             } catch (SecurityException ignored) {
-                // The static tree below still offers safe navigation from "/".
+                                                                               
             }
         }
 
         List<String> staticList = null;
         try { staticList = StaticTreeProvider.getChildren(lookupPath); }
-        catch (RuntimeException ignored) { /* Fall back to File listing below. */ }
+        catch (RuntimeException ignored) {                                        }
         if (staticList != null) {
             for (String s : staticList) {
                 if (!dirs.contains(s)) dirs.add(s);
@@ -194,7 +194,7 @@ public class LegacyFolderPicker {
                     }
                 }
             } catch (SecurityException ignored) {
-                // Keep the folder dialog usable even when this path is not visible.
+                                                                                    
             }
             if (dirs.isEmpty() && RootChecker.isDeviceRooted()) {
                 final WeakReference<Activity> activityRef = new WeakReference<>(activity);
