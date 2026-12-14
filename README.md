@@ -214,7 +214,7 @@ See [`BUILD.md`](BUILD.md) for detailed instructions. In short:
 
 1. Clone the repo: `git clone https://github.com/toptstudio/WebServer-Android.git`
 2. Place `android.jar` (from Android SDK) and `r8.jar` (R8 dexer) in the project root.
-3. Generate a keystore: `keytool -genkey -v -keystore webserver_signing.keystore -alias server -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android`
+3. Use the existing `webserver_signing.keystore` included in this branch (PKCS#12, alias `server`, password `android`). Do not generate a replacement when building updates that must retain this app's APK signing identity.
 4. Run `./build.sh`
 5. The APK will be at `bin/app-debug.apk`.
 
@@ -239,3 +239,6 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 ---
 
 *Built with ❤️ for the open source community. No cloud, no tracking, just pure local file sharing.*
+
+
+**Signing and HTTPS keys are separate:** `webserver_signing.keystore` is used by `build.sh` to sign the APK. The HTTPS server certificate/key pair is embedded separately in `src/studio/topt/webserver/KeystoreProvider.java`. Keep that provider unchanged to preserve the app's existing HTTPS server identity, including compatibility with older Android devices. The APK signing keystore is intentionally distributed with this public open-source branch.
