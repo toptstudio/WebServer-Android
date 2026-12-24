@@ -20,9 +20,7 @@ async function cacheExternalAsset(cache, url, mode) {
     if (response.ok || response.type === "opaque") {
       await cache.put(request, response);
     }
-  } catch {
-
-  }
+  } catch {}
 }
 
 function isApprovedStaticAsset(request, url) {
@@ -63,7 +61,8 @@ self.addEventListener("install", (event) => {
     const assetCache = await caches.open(ASSET_CACHE_NAME);
     await Promise.all([
       cacheExternalAsset(assetCache, BRAND_ICON_URL, "no-cors"),
-      cacheExternalAsset(assetCache, GOOGLE_FONTS_CSS_URL, "cors"),]);
+      cacheExternalAsset(assetCache, GOOGLE_FONTS_CSS_URL, "cors")
+    ]);
 
     await self.skipWaiting();
   })());
