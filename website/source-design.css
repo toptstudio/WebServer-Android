@@ -1490,6 +1490,7 @@ h1.font-serif.tracking-tighter, .font-serif h1.tracking-tighter { letter-spacing
 @property --tw-inset-ring-shadow {
   syntax: "*";
   inherits: false;
+  initial-value: 0 0 #0000;
 }
 @property --tw-ring-inset {
   syntax: "*";
