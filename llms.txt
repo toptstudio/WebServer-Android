@@ -1,0 +1,33 @@
+# WebServer by ToptStudio
+
+> Turn an Android phone into a local HTTP/HTTPS file server with WebServer. Download the free MIT-licensed APK from ToptStudio under 0.5 MB and follow the install, setup and troubleshooting guides.
+
+## Key facts
+
+- Product: WebServer by ToptStudio
+- Editions: Offline v1.0.0 and Online v9.9.9 beta
+- Size: under 0.5 MB
+- Requires: Android 5.0+
+- Licence: MIT
+- Price: free, no ads, no in-app purchases
+- Updated: 30 Jun 2026
+- Source: https://github.com/toptstudio/WebServer-Android
+- Releases: https://github.com/toptstudio/WebServer-Android/releases
+- Issues: https://github.com/toptstudio/WebServer-Android/issues
+- Contact: postmaster@toptstudio.xyz
+
+## Main page
+
+- [WebServer | Free Open-Source Android Web Server APK](https://www.toptstudio.xyz/) — Turn an Android phone into a local HTTP/HTTPS file server with WebServer. Free MIT-licensed APK under 0.5 MB, with install, setup and troubleshooting guides.
+
+## Download and guides
+
+- [Download the Offline or Online APK](https://www.toptstudio.xyz/#download) — Edition comparison, version details and direct GitHub Releases links.
+- [Install the APK](https://www.toptstudio.xyz/#install) — Six-step Android sideloading guide, including Android 13 to 16 notes and the Play Protect prompt.
+- [Start the server](https://www.toptstudio.xyz/#server-setup) — Choose a folder, set the port, start the server and open the address from another device.
+- [Network modes](https://www.toptstudio.xyz/#network-modes) — Wi-Fi, hotspot and USB tethering address guidance.
+- [Secure mode and HTTPS](https://www.toptstudio.xyz/#secure) — Read-only public mode, password-protected management and the built-in self-signed certificate.
+- [Permissions and privacy](https://www.toptstudio.xyz/#permissions) — Why each Android permission is requested and how traffic stays local by default.
+- [Compare Android server apps](https://www.toptstudio.xyz/#compare) — Sourced comparison with KSWEB, AWebServer and Localhost Lite.
+- [Troubleshooting](https://www.toptstudio.xyz/#troubleshooting) — Common fixes for access, mDNS discovery, large uploads, HTTPS warnings and background service stops.
+- [FAQ](https://www.toptstudio.xyz/#faq) — Answers about editions, installation, networking, files, privacy and features.
