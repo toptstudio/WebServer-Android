@@ -9,7 +9,26 @@ import {
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-const HERO_IMAGE = 'assets/hero-server-phone.avif';
+const HERO_IMAGE_DARK = 'https://material-image.website.xin/5327380653223963/WSG20261223212231000001/1cd7e814-8200-45a5-9bf4-d5b3cbf2c4d8.webp';
+const HERO_IMAGE_LIGHT = 'https://material-image.website.xin/5327380653223963/WSG20261223212231000001/950ca513-d0f5-467d-84ee-4caf581e1294.webp';
+function getThemeMode() {
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+}
+function getHeroImage(mode = getThemeMode()) {
+  return mode === 'light' ? HERO_IMAGE_LIGHT : HERO_IMAGE_DARK;
+}
+function getEditionCover(edition, mode = getThemeMode()) {
+  const fallback = edition.id === 'offline' ? 'assets/offline-mode-cover.webp' : 'assets/online-mode-cover.webp';
+  const dark = edition.coverUrl || fallback;
+  return mode === 'light' ? (edition.coverUrlLight || dark) : dark;
+}
+function syncThemeImages() {
+  const mode = getThemeMode();
+  $('[data-theme-image]').forEach((img) => {
+    const next = mode === 'light' ? img.dataset.themeLightSrc : img.dataset.themeDarkSrc;
+    if (next && img.getAttribute('src') !== next) img.setAttribute('src', next);
+  });
+}
 const offlineEdition = EDITIONS.find((item) => item.id === 'offline') || EDITIONS[0];
 const onlineEdition = EDITIONS.find((item) => item.id === 'online') || EDITIONS[1];
 
@@ -108,7 +127,7 @@ function renderHero() {
         <div aria-hidden="true" class="pointer-events-none absolute inset-[24%] rounded-full border border-dashed border-xray-mint/20"></div>
         <div id="hero-glow" aria-hidden="true" class="pointer-events-none absolute inset-0 transition-opacity duration-300" style="opacity:.25;background:radial-gradient(240px circle at 50% 50%,rgb(var(--xray-mint)/.2),rgb(var(--xray-green)/.08) 38%,transparent 70%);-webkit-mask-image:radial-gradient(circle at 50% 50%,black 34%,transparent 66%);mask-image:radial-gradient(circle at 50% 50%,black 34%,transparent 66%);mix-blend-mode:screen"></div>
         <div id="hero-artwork" class="relative w-full transition-transform duration-150 ease-out will-change-transform" style="transform:perspective(1050px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)">
-          <img id="hero-image" src="${HERO_IMAGE}" alt="Blue transparent smartphone revealing circuitry and camera components on a glowing circular platform" width="1024" height="1024" loading="eager" fetchpriority="high" decoding="async" class="aspect-square w-full select-none object-contain" style="filter:none;-webkit-mask-image:radial-gradient(closest-side,#000 72%,rgba(0,0,0,.88) 85%,transparent 100%);mask-image:radial-gradient(closest-side,#000 72%,rgba(0,0,0,.88) 85%,transparent 100%)">
+          <img id="hero-image" data-theme-image="hero" data-theme-dark-src="${HERO_IMAGE_DARK}" data-theme-light-src="${HERO_IMAGE_LIGHT}" src="${getHeroImage()}" alt="X-ray style cover of an upright Android smartphone revealing PC server racks and circuit traces inside" width="1024" height="1024" loading="eager" fetchpriority="high" decoding="async" class="aspect-square w-full select-none object-contain" style="filter:none;-webkit-mask-image:radial-gradient(closest-side,#000 72%,rgba(0,0,0,.88) 85%,transparent 100%);mask-image:radial-gradient(closest-side,#000 72%,rgba(0,0,0,.88) 85%,transparent 100%)">
           <div aria-hidden="true" class="xray-sweep pointer-events-none absolute inset-x-[16%] top-0 h-[2px] bg-gradient-to-r from-transparent via-xray-mint/70 to-transparent"></div>
         </div>
         <span aria-hidden="true" class="absolute left-1 top-1 font-mono text-[10px] text-xray-mint/60">MIN SDK 21</span><span aria-hidden="true" class="absolute right-1 top-1 font-mono text-[10px] text-xray-mint/60">HTTP/1.1</span><span aria-hidden="true" class="absolute bottom-1 left-1 font-mono text-[10px] text-xray-mint/60">mDNS / 9999</span><span aria-hidden="true" class="absolute bottom-1 right-1 font-mono text-[10px] text-xray-mint/60">TARGET SDK 36</span>
@@ -117,14 +136,14 @@ function renderHero() {
   </section>`;
 }
 function renderTrust() {
-  return `<section class="border-b border-xray-soft/[0.07] py-8 md:py-16"><div class="mx-auto max-w-[1120px] px-5 md:px-10"><p id="trust-reading" class="font-mono text-[20px] font-medium leading-snug tracking-tight text-xray-bone sm:text-[26px] md:text-[34px]"><span data-read-phrase>No account.</span> <span data-read-phrase>No cloud.</span> <span data-read-phrase>No tracking.</span> <span data-read-phrase>Your files stay on the local network unless you open a tunnel.</span></p></div></section>`;
+  return `<section class="border-b border-xray-soft/[0.07] py-8 md:py-16"><div class="mx-auto max-w-[1120px] px-5 md:px-10"><p id="trust-reading" aria-label="No account. No cloud. No tracking. Your files stay on the local network unless you open a tunnel." class="font-mono text-[20px] font-medium leading-snug tracking-tight text-xray-bone sm:text-[26px] md:text-[34px]"><span aria-hidden="true"><span data-read-phrase>No account.</span> <span data-read-phrase>No cloud.</span> <span data-read-phrase>No tracking.</span> <span data-read-phrase>Your files stay on the local network unless you open a tunnel.</span></span></p></div></section>`;
 }
 function renderEditions() {
   return `<section id="download" class="py-10 sm:py-14 md:py-24"><div class="mx-auto max-w-[1220px] px-5 md:px-10">
     <div class="max-w-2xl"><h2 class="text-balance font-mono text-[26px] font-semibold leading-tight tracking-tight text-xray-bone sm:text-[32px] md:text-[44px]">Pick your build.</h2><p class="mt-3 text-pretty text-[14px] leading-relaxed text-xray-dim sm:mt-4 sm:text-[15px]">Both editions serve files from the phone. Offline stays on the local network; Online adds an optional tunnel for remote access.</p></div>
     <div class="mt-6 grid gap-5 sm:mt-8 md:grid-cols-2">
       ${EDITIONS.map((edition) => `<article data-spotlight class="v4-spotlight xray-panel xray-edge group flex flex-col overflow-hidden rounded-2xl border border-xray-line/70">
-        <div class="scroll-image-reveal aspect-[16/9] overflow-hidden"><img src="${esc(edition.coverUrl || (edition.id === 'offline' ? 'assets/offline-mode-cover.webp' : 'assets/online-mode-cover.webp'))}" alt="${esc(edition.mediaAlt)}" loading="lazy" decoding="async" class="h-full w-full object-cover"></div>
+        <div class="scroll-image-reveal aspect-[16/9] overflow-hidden"><img data-theme-image="edition" data-theme-dark-src="${esc(getEditionCover(edition, 'dark'))}" data-theme-light-src="${esc(getEditionCover(edition, 'light'))}" src="${esc(getEditionCover(edition))}" alt="${esc(edition.mediaAlt)}" loading="lazy" decoding="async" class="h-full w-full object-cover"></div>
         <div class="flex flex-1 flex-col p-5 sm:p-6 md:p-7">
           <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-mono text-xl font-semibold text-xray-bone sm:text-2xl">${esc(edition.name)}</h3><span class="rounded-md border border-xray-mint/30 bg-xray-mint/10 px-3 py-1 font-mono text-[11px] text-xray-mint">${esc(edition.version)}</span></div>
           <p class="mt-1 font-mono text-[12px] text-xray-mint">${esc(edition.tagline)}</p><p class="mt-3 text-[14px] leading-relaxed text-xray-dim">${esc(edition.description)}</p><p class="mt-3 text-[13px] leading-relaxed text-xray-dim/90">${esc(edition.fit)}</p>
@@ -203,7 +222,7 @@ function renderPost(post) {
 function renderFeed() {
   const posts = activeFilter === 'All' ? FEED_POSTS : FEED_POSTS.filter((post)=>post.tags.includes(activeFilter));
   return `<section id="feed" class="py-10 sm:py-14 md:py-20"><div class="mx-auto max-w-[1220px] px-5 md:px-10"><div class="max-w-2xl"><h2 class="text-balance font-mono text-[26px] font-semibold leading-tight tracking-tight text-xray-bone sm:text-[32px] md:text-[44px]">The ToptStudio feed.</h2><p class="mt-3 text-pretty text-[14px] leading-relaxed text-xray-dim sm:mt-4 sm:text-[15px]">Install notes, setup posts and release details. Filter by topic, or start with the pinned install guide.</p></div>
-    <div class="mt-6 grid gap-8 sm:mt-8 lg:grid-cols-[minmax(0,1fr)_300px]"><div class="min-w-0"><div class="no-scrollbar sticky top-0 z-30 flex gap-1 overflow-x-auto overflow-y-hidden bg-xray-dark/85 py-2 backdrop-blur-lg sm:py-3 md:top-16 md:flex-wrap md:overflow-visible">${FEED_FILTERS.map((item)=>{const active=activeFilter===item;return `<button type="button" data-feed-filter="${esc(item)}" aria-pressed="${active}" aria-label="Filter feed: ${esc(item)}" class="relative isolate inline-flex min-h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 py-2 font-mono text-[11.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xray-mint sm:px-3.5 sm:text-[12px] ${active?'text-xray-accent-ink':'text-xray-dim hover:text-xray-bone'}">${active?'<span aria-hidden="true" class="feed-pill absolute inset-0 -z-10 rounded-full bg-xray-mint"></span>':''}<span class="relative">${esc(item)}</span></button>`}).join('')}</div>
+    <div class="mt-6 grid gap-8 sm:mt-8 lg:grid-cols-[minmax(0,1fr)_300px]"><div class="min-w-0"><div data-feed-tabs class="feed-tabs no-scrollbar sticky top-0 z-30 flex gap-1 overflow-x-auto overflow-y-hidden bg-xray-dark/85 py-2 backdrop-blur-lg sm:py-3 md:top-16 md:flex-wrap md:overflow-visible"><span data-feed-pill class="feed-pill" aria-hidden="true"></span>${FEED_FILTERS.map((item)=>{const active=activeFilter===item;return `<button type="button" data-feed-filter="${esc(item)}" aria-pressed="${active}" aria-label="Filter feed: ${esc(item)}" class="relative isolate inline-flex min-h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 py-2 font-mono text-[11.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xray-mint sm:px-3.5 sm:text-[12px] ${active?'text-xray-accent-ink':'text-xray-dim hover:text-xray-bone'}"><span class="relative">${esc(item)}</span></button>`}).join('')}</div>
     <div id="feed-post-list" class="space-y-5">${posts.map(renderPost).join('')}</div></div>
     <aside class="hidden lg:block"><div class="sticky top-24 space-y-4"><div class="xray-panel xray-edge rounded-2xl border border-xray-soft/[0.09] p-5"><div class="flex items-center gap-3"><img src="${esc(SITE.iconUrl)}" alt="" width="40" height="40" loading="lazy" decoding="async" class="h-10 w-10 rounded-[5px] bg-xray-dark object-contain ring-1 ring-inset ring-xray-mint/30"><div class="min-w-0"><p class="font-mono text-[13px] font-semibold text-xray-bone">WebServer-Android</p><p class="text-[11.5px] text-xray-dim">by ToptStudio</p></div></div><p class="mt-3 text-[12.5px] leading-relaxed text-xray-dim">A pocket HTTP/HTTPS server for local files, media and static sites.</p><dl class="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-xray-soft/[0.07] pt-4">${PRODUCT_FACTS.slice(0,4).map((fact)=>`<div class="min-w-0"><dt class="font-mono text-[10px] text-xray-dim">${esc(fact.label)}</dt><dd class="mt-0.5 font-mono text-[12px] text-xray-bone">${esc(fact.value)}</dd></div>`).join('')}</dl><a href="#download" class="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-xray-mint font-mono text-[12.5px] font-semibold text-xray-accent-ink transition-colors hover:bg-xray-bone active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-xray-bone focus-visible:ring-offset-2 focus-visible:ring-offset-xray-dark">Get the APK ${icon('download','h-3.5 w-3.5')}</a></div>
     <div class="rounded-2xl border border-xray-soft/[0.09] p-5"><p class="font-mono text-[12px] text-xray-bone">Project links</p><ul class="mt-3 space-y-2.5 text-[12.5px]"><li>${externalLink(SITE.repoUrl,'Source on GitHub')}</li><li>${externalLink(SITE.releasesUrl,'All releases')}</li><li>${externalLink(SITE.issuesUrl,'Report an issue')}</li></ul></div></div></aside></div>
@@ -279,6 +298,24 @@ function applyActiveNav() {
     }
   }
 }
+function positionFeedPill() {
+  const nav = $('[data-feed-tabs]');
+  const pill = $('[data-feed-pill]', nav || document);
+  const active = nav?.querySelector('[data-feed-filter][aria-pressed="true"]');
+  if (!nav || !pill || !active) return;
+  const navRect = nav.getBoundingClientRect();
+  const activeRect = active.getBoundingClientRect();
+  const x = activeRect.left - navRect.left + nav.scrollLeft;
+  const y = activeRect.top - navRect.top + nav.scrollTop;
+  pill.style.width = `${activeRect.width}px`;
+  pill.style.height = `${activeRect.height}px`;
+  pill.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+}
+function setupFeedTabIndicator() {
+  positionFeedPill();
+  window.addEventListener('resize', positionFeedPill, { passive: true });
+  window.addEventListener('orientationchange', () => requestAnimationFrame(positionFeedPill), { passive: true });
+}
 function renderFeedList() {
   const el=$('#feed-post-list');
   if(!el) return;
@@ -290,10 +327,8 @@ function renderFeedList() {
     btn.classList.toggle('text-xray-accent-ink',active);
     btn.classList.toggle('text-xray-dim',!active);
     btn.classList.toggle('hover:text-xray-bone',!active);
-    const pill=$('.feed-pill',btn);
-    if(active&&!pill) btn.insertAdjacentHTML('afterbegin','<span aria-hidden="true" class="feed-pill absolute inset-0 -z-10 rounded-full bg-xray-mint"></span>');
-    if(!active&&pill) pill.remove();
   });
+  positionFeedPill();
 }
 function renderHelpResults() {
   const fixes=$('#fix-grid'); if(fixes) fixes.innerHTML=renderFixes();
@@ -409,34 +444,189 @@ function setupSpotlights() {
   }));
 }
 function setupScrollEffects() {
-  const motionOK=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if('IntersectionObserver' in window){
-    const revealObserver=new IntersectionObserver((entries)=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');revealObserver.unobserve(entry.target);}}),{threshold:.12});
-    $$('.scroll-image-reveal').forEach(el=>revealObserver.observe(el));
-  } else $$('.scroll-image-reveal').forEach(el=>el.classList.add('is-visible'));
-  const phrases=$$('#trust-reading [data-read-phrase]');
-  if(motionOK&&phrases.length){
-    const update=()=>{const top=$('#trust-reading').getBoundingClientRect().top;const progress=Math.max(0,Math.min(1,(window.innerHeight*.85-top)/(window.innerHeight*.65)));const active=Math.min(phrases.length-1,Math.floor(progress*phrases.length));phrases.forEach((item,index)=>{item.style.color=index<=active?'rgb(var(--xray-bone))':'rgb(var(--xray-dim) / .45)';});};
-    window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);update();
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const imageReveals = $$('.scroll-image-reveal');
+  if (!reduced && 'IntersectionObserver' in window) {
+    const revealObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        revealObserver.unobserve(entry.target);
+      }
+    }), { threshold: 0.12 });
+    imageReveals.forEach((el) => revealObserver.observe(el));
+  } else {
+    imageReveals.forEach((el) => el.classList.add('is-visible'));
   }
-  const sectionIds=[...new Set([...NAV_LINKS,...MOBILE_TABS].map(item=>item.href.slice(1)))];
-  const updateNav=()=>{if(scrollFrame)return;scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;applyActiveNav();});};
-  window.addEventListener('scroll',updateNav,{passive:true});window.addEventListener('resize',updateNav);updateNav();
+
+  const reading = $('#trust-reading');
+  const phrases = $$('#trust-reading [data-read-phrase]');
+  if (phrases.length) {
+    if (reduced || !reading) {
+      phrases.forEach((phrase) => { phrase.style.opacity = '1'; });
+    } else {
+      let frame = 0;
+      const update = () => {
+        frame = 0;
+        const rect = reading.getBoundingClientRect();
+        const start = window.scrollY + rect.top - window.innerHeight * 0.88;
+        const end = window.scrollY + rect.bottom - window.innerHeight * 0.45;
+        const progress = Math.max(0, Math.min(1, (window.scrollY - start) / Math.max(1, end - start)));
+        const count = phrases.length;
+        phrases.forEach((phrase, index) => {
+          const phraseStart = index / count;
+          const phraseEnd = (index + 1) / count;
+          const local = Math.max(0, Math.min(1, (progress - phraseStart) / (phraseEnd - phraseStart)));
+          phrase.style.opacity = String(0.24 + 0.76 * local);
+        });
+      };
+      const schedule = () => {
+        if (!frame) frame = requestAnimationFrame(update);
+      };
+      window.addEventListener('scroll', schedule, { passive: true });
+      window.addEventListener('resize', schedule, { passive: true });
+      update();
+    }
+  }
+
+  const updateNav = () => {
+    if (scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; applyActiveNav(); });
+  };
+  window.addEventListener('scroll', updateNav, { passive: true });
+  window.addEventListener('resize', updateNav);
+  updateNav();
+}
+
+function setupMediaSkeletonRuntime() {
+  const states = new WeakMap();
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const cleanup = (img, state) => {
+    if (state.resizeObserver) state.resizeObserver.disconnect();
+    if (state.timer) clearTimeout(state.timer);
+    if (state.overlay?.isConnected) state.overlay.remove();
+    if (img.dataset.lkMediaState) delete img.dataset.lkMediaState;
+    states.delete(img);
+  };
+
+  const manage = (img) => {
+    if (!(img instanceof HTMLImageElement)) return;
+    const src = (img.getAttribute('src') || '').trim();
+    const width = Number(img.getAttribute('width'));
+    const height = Number(img.getAttribute('height'));
+    if (!src || /^(data:|blob:|javascript:)/i.test(src) || /\.svg(?:[?#]|$)/i.test(src) ||
+        (width > 0 && width <= 44 && height > 0 && height <= 44) ||
+        img.hasAttribute('data-no-skeleton')) return;
+
+    const old = states.get(img);
+    if (old?.src === src) return;
+    if (old) cleanup(img, old);
+
+    const host = img.parentElement;
+    if (!host) return;
+    if (img.complete && img.naturalWidth > 0) return;
+
+    const hostStyle = getComputedStyle(host);
+    if (hostStyle.position === 'static') host.setAttribute('data-lk-media-host', '');
+    const overlay = document.createElement('div');
+    overlay.className = 'lk-media-skeleton';
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.dataset.mediaSkeleton = getThemeMode() === 'dark' ? 'shimmer-dark' : 'shimmer-light';
+    img.insertAdjacentElement('afterend', overlay);
+    img.dataset.lkMediaState = 'loading';
+
+    const state = { src, overlay, resizeObserver: null, timer: null, finished: false };
+    states.set(img, state);
+
+    const syncGeometry = () => {
+      if (!img.isConnected || !overlay.isConnected) return;
+      const imageRect = img.getBoundingClientRect();
+      const hostRect = host.getBoundingClientRect();
+      const soleChild = host.children.length === 2 && host.children[1] === overlay;
+      if (soleChild) {
+        overlay.style.top = '0';
+        overlay.style.left = '0';
+        overlay.style.right = '0';
+        overlay.style.bottom = '0';
+        overlay.style.width = '';
+        overlay.style.height = '';
+      } else {
+        overlay.style.top = `${imageRect.top - hostRect.top + host.scrollTop - host.clientTop}px`;
+        overlay.style.left = `${imageRect.left - hostRect.left + host.scrollLeft - host.clientLeft}px`;
+        overlay.style.right = 'auto';
+        overlay.style.bottom = 'auto';
+        overlay.style.width = `${imageRect.width}px`;
+        overlay.style.height = `${imageRect.height}px`;
+      }
+      overlay.style.borderRadius = getComputedStyle(img).borderRadius || '0px';
+    };
+    syncGeometry();
+    if ('ResizeObserver' in window) {
+      state.resizeObserver = new ResizeObserver(syncGeometry);
+      state.resizeObserver.observe(img);
+      state.resizeObserver.observe(host);
+    }
+
+    const finish = () => {
+      if (state.finished || states.get(img) !== state) return;
+      state.finished = true;
+      delete img.dataset.lkMediaState;
+      if (!reduced) {
+        img.dataset.lkMediaState = 'loaded';
+        overlay.classList.add('is-fading');
+      } else {
+        overlay.remove();
+      }
+      state.timer = window.setTimeout(() => {
+        if (state.resizeObserver) state.resizeObserver.disconnect();
+        overlay.remove();
+        if (img.dataset.lkMediaState === 'loaded') delete img.dataset.lkMediaState;
+        states.delete(img);
+      }, reduced ? 0 : 380);
+    };
+    img.addEventListener('load', finish, { once: true });
+    img.addEventListener('error', finish, { once: true });
+    if (img.complete && img.naturalWidth > 0) finish();
+    else if (img.complete) state.timer = window.setTimeout(finish, 1400);
+  };
+
+  const scan = (node) => {
+    if (node instanceof HTMLImageElement) { manage(node); return; }
+    if (node?.querySelectorAll) node.querySelectorAll('img').forEach(manage);
+  };
+  scan(document);
+  const observer = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      if (mutation.type === 'attributes' && mutation.target instanceof HTMLImageElement) {
+        manage(mutation.target);
+      }
+      if (mutation.type === 'childList') mutation.addedNodes.forEach(scan);
+    }
+  });
+  observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
 }
 
 // The original React theme hook follows the explicit URL override, then the OS preference.
 function setupTheme() {
-  const forced=document.documentElement.dataset.theme;
-  const media=window.matchMedia('(prefers-color-scheme: light)');
-  const update=()=>{
-    if(forced==='light'||forced==='dark') return;
-    document.documentElement.dataset.theme=media.matches?'light':'dark';
+  const forcedTheme = document.documentElement.dataset.theme;
+  const media = window.matchMedia('(prefers-color-scheme: light)');
+  const update = () => {
+    if (forcedTheme !== 'light' && forcedTheme !== 'dark') {
+      document.documentElement.dataset.theme = media.matches ? 'light' : 'dark';
+    }
+    syncThemeImages();
   };
-  update();media.addEventListener?.('change',update);
+  const themeObserver = new MutationObserver(syncThemeImages);
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  media.addEventListener?.('change', update);
+  update();
 }
 
-renderApp();
 setupTheme();
+renderApp();
+syncThemeImages();
+setupMediaSkeletonRuntime();
+setupFeedTabIndicator();
 setupHeroPointer();
 setupSpotlights();
 setupScrollEffects();
