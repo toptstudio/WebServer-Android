@@ -30,3 +30,39 @@
     transition: none;
   }
 }
+
+
+/* Original TSX: scroll-linked phrase illumination and Framer Motion shared feed pill. */
+#trust-reading [data-read-phrase] {
+  opacity: 0.24;
+  transition: opacity 60ms linear;
+}
+.feed-tabs [data-feed-filter] {
+  position: relative;
+  z-index: 1;
+}
+.feed-tabs .feed-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  display: block;
+  pointer-events: none;
+  border-radius: 999px;
+  background: rgb(var(--xray-mint));
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, width, height;
+}
+@media (prefers-reduced-motion: reduce) {
+  #trust-reading [data-read-phrase] {
+    opacity: 1 !important;
+    transition: none !important;
+  }
+  .feed-tabs .feed-pill {
+    transition: none !important;
+  }
+}
