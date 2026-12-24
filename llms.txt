@@ -10,7 +10,7 @@
 - Requires: Android 5.0+
 - Licence: MIT
 - Price: free, no ads, no in-app purchases
-- Updated: 30 Jun 2026
+- Updated: 24 Dec 2026
 - Source: https://github.com/toptstudio/WebServer-Android
 - Releases: https://github.com/toptstudio/WebServer-Android/releases
 - Issues: https://github.com/toptstudio/WebServer-Android/issues
