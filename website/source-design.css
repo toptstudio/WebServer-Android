@@ -1593,3 +1593,12 @@ img,svg,video,canvas,audio,iframe,embed,object { display:block; vertical-align:m
 img,video { max-width:100%; height:auto; }
 table { text-indent:0; border-color:inherit; border-collapse:collapse; }
 summary { display:list-item; }
+
+/* Safe-area spacing for the fixed mobile section rail. */
+@media (max-width: 767px) {
+  #app > div:first-child { padding-bottom: calc(3rem + env(safe-area-inset-bottom)); }
+  #app nav[aria-label="Quick sections"] { padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (min-width: 768px) {
+  #app > div:first-child { padding-bottom: 0; }
+}
