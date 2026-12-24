@@ -24,7 +24,7 @@ function getEditionCover(edition, mode = getThemeMode()) {
 }
 function syncThemeImages() {
   const mode = getThemeMode();
-  $('[data-theme-image]').forEach((img) => {
+  $$('[data-theme-image]').forEach((img) => {
     const next = mode === 'light' ? img.dataset.themeLightSrc : img.dataset.themeDarkSrc;
     if (next && img.getAttribute('src') !== next) img.setAttribute('src', next);
   });
