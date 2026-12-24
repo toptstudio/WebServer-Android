@@ -1,10 +1,3 @@
-/*
- * Topt Studio WebServer site shell and static-asset cache.
- *
- * The HTML shell and approved static assets are cache-first for repeat visits.
- * Query-string navigations, app actions, downloads, uploads and API requests
- * are never intercepted.
- */
 const SHELL_CACHE_PREFIX = "toptstudio-webserver-shell-";
 const SHELL_CACHE_NAME = `${SHELL_CACHE_PREFIX}v2`;
 const ASSET_CACHE_PREFIX = "toptstudio-webserver-assets-";
@@ -18,21 +11,16 @@ const BRAND_ICON_URL =
   "https://raw.githubusercontent.com/toptstudio/WebServer-Android/Offline-Mode/res/mipmap-xxxhdpi/ic_launcher.png";
 const GOOGLE_FONTS_CSS_URL =
   "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,400&display=swap";
-const HERO_IMAGE_URL =
-  "https://material-image.website.xin/5327380653223963/WSG20261223212231000001/553ee920-c7fc-4bba-bae2-b04502d30f5c.webp";
 
 async function cacheExternalAsset(cache, url, mode) {
   try {
     const request = new Request(url, { mode, cache: "reload" });
     const response = await fetch(request);
 
-    // Opaque responses are expected for the cross-origin image assets.
     if (response.ok || response.type === "opaque") {
       await cache.put(request, response);
     }
-  } catch {
-    // Third-party assets are best-effort; they must not prevent SW install.
-  }
+  } catch {}
 }
 
 function isApprovedStaticAsset(request, url) {
@@ -54,10 +42,7 @@ function isApprovedStaticAsset(request, url) {
     return true;
   }
 
-  return (
-    request.destination === "image" &&
-    url.href === HERO_IMAGE_URL
-  );
+  return false;
 }
 
 self.addEventListener("install", (event) => {
@@ -76,8 +61,7 @@ self.addEventListener("install", (event) => {
     const assetCache = await caches.open(ASSET_CACHE_NAME);
     await Promise.all([
       cacheExternalAsset(assetCache, BRAND_ICON_URL, "no-cors"),
-      cacheExternalAsset(assetCache, GOOGLE_FONTS_CSS_URL, "cors"),
-      cacheExternalAsset(assetCache, HERO_IMAGE_URL, "no-cors")
+      cacheExternalAsset(assetCache, GOOGLE_FONTS_CSS_URL, "cors")
     ]);
 
     await self.skipWaiting();
@@ -105,8 +89,6 @@ self.addEventListener("fetch", (event) => {
 
   const requestUrl = new URL(request.url);
 
-  // Cache only the exact static root navigations, without query parameters.
-  // Downloads and application actions commonly use query strings.
   if (request.mode === "navigate") {
     if (
       requestUrl.origin !== self.location.origin ||
@@ -140,8 +122,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Keep only a small allowlist of static, public assets for offline rendering.
-  // Never cache arbitrary third-party requests or private application data.
   if (!isApprovedStaticAsset(request, requestUrl)) return;
 
   event.respondWith((async () => {
