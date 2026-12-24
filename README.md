@@ -23,7 +23,6 @@ WebServer turns an Android phone into a lightweight HTTP/HTTPS file server. Choo
 
 ## Links
 
-- Website: https://www.toptstudio.xyz/
-- Free Workers.dev address: https://webserver.toptstudio.workers.dev/
+- Website: https://webserver.toptstudio.xyz/
 - Releases: https://github.com/toptstudio/WebServer-Android/releases
 - Source: https://github.com/toptstudio/WebServer-Android
