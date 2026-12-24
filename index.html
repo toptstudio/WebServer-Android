@@ -1,6 +1,50 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8" /><link rel="icon" type="image/png" href="https://raw.githubusercontent.com/toptstudio/WebServer-Android/Offline-Mode/res/mipmap-xxxhdpi/ic_launcher.png" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>WebServer | Free Open-Source Android Web Server APK</title><meta name="description" content="Turn an Android phone into a local HTTP/HTTPS file server with WebServer. Free MIT-licensed APK under 0.5 MB, with install, setup and troubleshooting guides." /><meta name="author" content="ToptStudio" /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://www.toptstudio.xyz/" /><meta name="theme-color" content="#020806" media="(prefers-color-scheme: dark)" /><meta name="theme-color" content="#F5FAF7" media="(prefers-color-scheme: light)" /><meta name="application-name" content="WebServer" />
-    <script>try{var t=new URLSearchParams(location.search).get("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
-    <meta property="og:site_name" content="WebServer" /><meta property="og:title" content="WebServer | Free Open-Source Android Web Server APK" /><meta property="og:description" content="Turn an Android phone into a local HTTP/HTTPS file server with WebServer. Free MIT-licensed APK under 0.5 MB, with install, setup and troubleshooting guides." /><meta property="og:type" content="website" /><meta property="og:url" content="https://www.toptstudio.xyz/" /><meta property="og:locale" content="en_US" /><meta property="og:image" content="https://material-image.website.xin/5327380653223963/WSG20261223212231000001/553ee920-c7fc-4bba-bae2-b04502d30f5c.webp" /><meta property="og:image:alt" content="X-ray style cover of an upright Android phone connected by cable to a compact PC server tower" /><meta property="og:image:width" content="1792" /><meta property="og:image:height" content="1024" /><meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content="WebServer | Free Open-Source Android Web Server APK" /><meta name="twitter:description" content="Turn an Android phone into a local HTTP/HTTPS file server with WebServer. Free MIT-licensed APK under 0.5 MB, with install, setup and troubleshooting guides." /><meta name="twitter:image" content="https://material-image.website.xin/5327380653223963/WSG20261223212231000001/553ee920-c7fc-4bba-bae2-b04502d30f5c.webp" /><meta name="twitter:image:alt" content="X-ray style cover of an upright Android phone connected by cable to a compact PC server tower" /><meta name="color-scheme" content="light dark" /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,400&display=swap" /><link rel="preconnect" href="https://material-image.website.xin" /><link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
+    <script>try{var t=new URLSearchParams(location.search).get("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script><script>
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", function () {
+    var appBase = new URL("./", document.baseURI);
+    navigator.serviceWorker
+      .register(new URL("sw.js", appBase), { scope: appBase.pathname })
+      .catch(function () {});
+
+    // Remove the invalid paragraph name while keeping its text exposed to AT.
+    var readingTextSelector = 'p[data-linkraft-motion="reading-text"][aria-label]';
+
+    function repairReadingText(node) {
+      if (!node || node.nodeType !== 1) return;
+      var paragraphs = [];
+      if (node.matches && node.matches(readingTextSelector)) paragraphs.push(node);
+      if (node.querySelectorAll) {
+        node.querySelectorAll(readingTextSelector).forEach(function (paragraph) {
+          paragraphs.push(paragraph);
+        });
+      }
+      paragraphs.forEach(function (paragraph) {
+        paragraph.removeAttribute("aria-label");
+        var animatedText = paragraph.querySelector('span[aria-hidden="true"]');
+        if (animatedText) animatedText.removeAttribute("aria-hidden");
+      });
+    }
+
+    repairReadingText(document.documentElement);
+    if ("MutationObserver" in window) {
+      var observer = new MutationObserver(function (mutations) {
+        mutations.forEach(function (mutation) {
+          if (mutation.type === "attributes") repairReadingText(mutation.target);
+          else mutation.addedNodes.forEach(repairReadingText);
+        });
+      });
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["aria-label"],
+        childList: true,
+        subtree: true
+      });
+    }
+  }, { once: true });
+}
+</script>
+    <meta property="og:site_name" content="WebServer" /><meta property="og:title" content="WebServer | Free Open-Source Android Web Server APK" /><meta property="og:description" content="Turn an Android phone into a local HTTP/HTTPS file server with WebServer. Free MIT-licensed APK under 0.5 MB, with install, setup and troubleshooting guides." /><meta property="og:type" content="website" /><meta property="og:url" content="https://www.toptstudio.xyz/" /><meta property="og:locale" content="en_US" /><meta property="og:image" content="https://material-image.website.xin/5327380653223963/WSG20261223212231000001/553ee920-c7fc-4bba-bae2-b04502d30f5c.webp" /><meta property="og:image:alt" content="X-ray style cover of an upright Android phone connected by cable to a compact PC server tower" /><meta property="og:image:width" content="1792" /><meta property="og:image:height" content="1024" /><meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content="WebServer | Free Open-Source Android Web Server APK" /><meta name="twitter:description" content="Turn an Android phone into a local HTTP/HTTPS file server with WebServer. Free MIT-licensed APK under 0.5 MB, with install, setup and troubleshooting guides." /><meta name="twitter:image" content="https://material-image.website.xin/5327380653223963/WSG20261223212231000001/553ee920-c7fc-4bba-bae2-b04502d30f5c.webp" /><meta name="twitter:image:alt" content="X-ray style cover of an upright Android phone connected by cable to a compact PC server tower" /><meta name="color-scheme" content="light dark" /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,400&display=swap" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,400&display=swap" media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,400&display=swap" /></noscript><link rel="preconnect" href="https://material-image.website.xin" /><link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
     
   <script id="linkraft-site-schema" type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://www.toptstudio.xyz/#website","name":"WebServer","url":"https://www.toptstudio.xyz/","description":"Turn an Android phone into a local HTTP/HTTPS file server with WebServer. Free MIT-licensed APK under 0.5 MB, with install, setup and troubleshooting guides.","inLanguage":"en","publisher":{"@id":"https://www.toptstudio.xyz/#organization"}}</script>
   <script id="toptstudio-organization-schema" type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://www.toptstudio.xyz/#organization","name":"ToptStudio","url":"https://www.toptstudio.xyz/","email":"postmaster@toptstudio.xyz","sameAs":["https://github.com/toptstudio"]}</script>
