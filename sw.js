@@ -45,8 +45,10 @@ self.addEventListener("fetch", (event) => {
   const requestUrl = new URL(request.url);
   if (
     requestUrl.origin !== self.location.origin ||
+    requestUrl.search !== "" ||
     (requestUrl.pathname !== APP_SHELL_PATH && requestUrl.pathname !== INDEX_PATH)
   ) {
+    // Preserve dynamic/query-driven routes such as download and app actions.
     return;
   }
 
