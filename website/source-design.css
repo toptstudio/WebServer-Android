@@ -1068,3 +1068,391 @@ h1.font-serif.tracking-tighter, .font-serif h1.tracking-tighter { letter-spacing
 .ring-inset {
   --tw-ring-inset: inset;
 }
+.group-open\:rotate-45 {
+  &:is(:where(.group):is([open], :popover-open, :open) *) {
+    rotate: 45deg;
+  }
+}
+.group-hover\:scale-\[1\.03\] {
+  &:is(:where(.group):hover *) {
+    @media (hover: hover) {
+      scale: 1.03;
+    }
+  }
+}
+.group-hover\:border-xray-mint\/70 {
+  &:is(:where(.group):hover *) {
+    @media (hover: hover) {
+      border-color: color-mix(in srgb, rgb(var(--xray-mint)) 70%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        border-color: color-mix(in oklab, var(--color-xray-mint) 70%, transparent);
+      }
+    }
+  }
+}
+.group-hover\:text-xray-bone {
+  &:is(:where(.group):hover *) {
+    @media (hover: hover) {
+      color: var(--color-xray-bone);
+    }
+  }
+}
+.group-hover\:opacity-100 {
+  &:is(:where(.group):hover *) {
+    @media (hover: hover) {
+      opacity: 100%;
+    }
+  }
+}
+.group-data-\[state\=open\]\:rotate-180 {
+  &:is(:where(.group)[data-state="open"] *) {
+    rotate: 180deg;
+  }
+}
+.group-data-\[variant\=floating\]\:border {
+  &:is(:where(.group)[data-variant="floating"] *) {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+  }
+}
+.placeholder\:text-xray-dim\/75 {
+  &::placeholder {
+    color: color-mix(in srgb, rgb(var(--xray-dim)) 75%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--color-xray-dim) 75%, transparent);
+    }
+  }
+}
+.last\:border-b-0 {
+  &:last-child {
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: 0px;
+  }
+}
+.hover\:border-xray-mint {
+  &:hover {
+    @media (hover: hover) {
+      border-color: var(--color-xray-mint);
+    }
+  }
+}
+.hover\:border-xray-mint\/40 {
+  &:hover {
+    @media (hover: hover) {
+      border-color: color-mix(in srgb, rgb(var(--xray-mint)) 40%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        border-color: color-mix(in oklab, var(--color-xray-mint) 40%, transparent);
+      }
+    }
+  }
+}
+.hover\:border-xray-mint\/45 {
+  &:hover {
+    @media (hover: hover) {
+      border-color: color-mix(in srgb, rgb(var(--xray-mint)) 45%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        border-color: color-mix(in oklab, var(--color-xray-mint) 45%, transparent);
+      }
+    }
+  }
+}
+.hover\:border-xray-mint\/50 {
+  &:hover {
+    @media (hover: hover) {
+      border-color: color-mix(in srgb, rgb(var(--xray-mint)) 50%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        border-color: color-mix(in oklab, var(--color-xray-mint) 50%, transparent);
+      }
+    }
+  }
+}
+.hover\:border-xray-mint\/60 {
+  &:hover {
+    @media (hover: hover) {
+      border-color: color-mix(in srgb, rgb(var(--xray-mint)) 60%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        border-color: color-mix(in oklab, var(--color-xray-mint) 60%, transparent);
+      }
+    }
+  }
+}
+.hover\:border-xray-mint\/70 {
+  &:hover {
+    @media (hover: hover) {
+      border-color: color-mix(in srgb, rgb(var(--xray-mint)) 70%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        border-color: color-mix(in oklab, var(--color-xray-mint) 70%, transparent);
+      }
+    }
+  }
+}
+.hover\:bg-xray-bone {
+  &:hover {
+    @media (hover: hover) {
+      background-color: var(--color-xray-bone);
+    }
+  }
+}
+.hover\:text-xray-bone {
+  &:hover {
+    @media (hover: hover) {
+      color: var(--color-xray-bone);
+    }
+  }
+}
+.hover\:text-xray-mint {
+  &:hover {
+    @media (hover: hover) {
+      color: var(--color-xray-mint);
+    }
+  }
+}
+.hover\:opacity-100 {
+  &:hover {
+    @media (hover: hover) {
+      opacity: 100%;
+    }
+  }
+}
+.focus\:ring-2 {
+  &:focus {
+    --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+}
+.focus\:ring-offset-2 {
+  &:focus {
+    --tw-ring-offset-width: 2px;
+    --tw-ring-offset-shadow: var(--tw-ring-inset,) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  }
+}
+.focus\:outline-none {
+  &:focus {
+    --tw-outline-style: none;
+    outline-style: none;
+  }
+}
+.focus-visible\:border-xray-mint\/60 {
+  &:focus-visible {
+    border-color: color-mix(in srgb, rgb(var(--xray-mint)) 60%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-xray-mint) 60%, transparent);
+    }
+  }
+}
+.focus-visible\:ring-2 {
+  &:focus-visible {
+    --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
+}
+.focus-visible\:ring-xray-bone {
+  &:focus-visible {
+    --tw-ring-color: var(--color-xray-bone);
+  }
+}
+.focus-visible\:ring-xray-mint {
+  &:focus-visible {
+    --tw-ring-color: var(--color-xray-mint);
+  }
+}
+.focus-visible\:ring-xray-mint\/40 {
+  &:focus-visible {
+    --tw-ring-color: color-mix(in srgb, rgb(var(--xray-mint)) 40%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      --tw-ring-color: color-mix(in oklab, var(--color-xray-mint) 40%, transparent);
+    }
+  }
+}
+.focus-visible\:ring-offset-2 {
+  &:focus-visible {
+    --tw-ring-offset-width: 2px;
+    --tw-ring-offset-shadow: var(--tw-ring-inset,) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  }
+}
+.focus-visible\:ring-offset-xray-dark {
+  &:focus-visible {
+    --tw-ring-offset-color: var(--color-xray-dark);
+  }
+}
+.focus-visible\:outline-none {
+  &:focus-visible {
+    --tw-outline-style: none;
+    outline-style: none;
+  }
+}
+.focus-visible\:ring-inset {
+  &:focus-visible {
+    --tw-ring-inset: inset;
+  }
+}
+.active\:scale-\[0\.96\] {
+  &:active {
+    scale: 0.96;
+  }
+}
+.disabled\:pointer-events-none {
+  &:disabled {
+    pointer-events: none;
+  }
+}
+.disabled\:opacity-50 {
+  &:disabled {
+    opacity: 50%;
+  }
+}
+.\[\&_img\]\:transition-transform {
+  & img {
+    transition-property: transform, translate, scale, rotate;
+    transition-timing-function: var(--tw-ease, ease);
+    transition-duration: var(--tw-duration, 0s);
+  }
+}
+.\[\&_img\]\:duration-500 {
+  & img {
+    --tw-duration: 500ms;
+    transition-duration: 500ms;
+  }
+}
+.\[\&_img\]\:ease-\[cubic-bezier\(0\.22\,1\,0\.36\,1\)\] {
+  & img {
+    --tw-ease: cubic-bezier(0.22,1,0.36,1);
+    transition-timing-function: cubic-bezier(0.22,1,0.36,1);
+  }
+}
+.hover\:\[\&_img\]\:scale-\[1\.045\] {
+  &:hover {
+    @media (hover: hover) {
+      & img {
+        scale: 1.045;
+      }
+    }
+  }
+}
+.\[\&\:\:-webkit-details-marker\]\:hidden {
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+.\[\&\>button\]\:hidden {
+  &>button {
+    display: none;
+  }
+}
+:root, :host {
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "JetBrains Mono", ui-monospace, monospace;
+  --color-xray-bone: rgb(var(--xray-bone));
+  --color-xray-mint: rgb(var(--xray-mint));
+  --color-xray-dark: rgb(var(--xray-dark));
+  --color-xray-panel: rgb(var(--xray-panel));
+  --color-xray-dim: rgb(var(--xray-dim));
+  --color-xray-line: rgb(var(--xray-line));
+  --color-xray-soft: rgb(var(--xray-soft));
+  --color-xray-accent-ink: rgb(var(--xray-accent-ink));
+}
+@property --tw-translate-x {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-translate-y {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-translate-z {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-divide-y-reverse {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-gradient-position {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-gradient-from {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #0000;
+}
+@property --tw-gradient-via {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #0000;
+}
+@property --tw-gradient-to {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #0000;
+}
+@property --tw-gradient-stops {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-gradient-via-stops {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-gradient-from-position {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@property --tw-gradient-via-position {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+@property --tw-gradient-to-position {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-leading {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-tracking {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ordinal {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-slashed-zero {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-figure {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-spacing {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-numeric-fraction {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw
