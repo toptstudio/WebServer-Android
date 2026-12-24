@@ -57,7 +57,7 @@ site.innerHTML = `
         <div class="hero-visual" id="hero-visual" aria-label="X-ray style Android phone server illustration">
           <span class="ring-glow"></span><span class="ring"></span><span class="ring dashed"></span>
           <span class="hero-tag tl">MIN SDK 21</span><span class="hero-tag tr">HTTP/1.1</span><span class="hero-tag bl">mDNS / 9999</span><span class="hero-tag br">TARGET SDK 36</span>
-          ${image('assets/hero-server-phone.webp', 'Cyberpunk server illustration', 'id="hero-image" loading="eager"')}
+          ${image('assets/hero-server-phone.avif', 'Blue transparent circuit smartphone', 'id="hero-image" loading="eager"')}
           <span class="sweep"></span>
         </div>
       </div>
