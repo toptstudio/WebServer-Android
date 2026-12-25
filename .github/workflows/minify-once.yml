@@ -28,8 +28,8 @@ jobs:
           const cp = require('node:child_process');
           const { minify: minifyHTML } = require('html-minifier-terser');
           const { minify: minifyJS } = require('terser');
-          const files = cp.execFileSync('git', ['ls-files', '-z', '--', '*.html', '*.js'], { encoding: 'utf8' }).split('\\0').filter(Boolean);
-          const keep = /@license|@preserve|@cc_on|SPDX-License-Identifier|Copyright \\(c\\)/i;
+          const files = cp.execFileSync('git', ['ls-files', '-z', '--', '*.html', '*.js'], { encoding: 'buffer' }).toString('utf8').split(String.fromCharCode(0)).filter(Boolean);
+          const keep = /@license|@preserve|@cc_on|SPDX-License-Identifier|Copyright/i;
           (async () => {
             let changed = 0;
             for (const file of files) {
@@ -54,7 +54,7 @@ jobs:
                   format: { comments: keep }
                 });
                 output = result.code;
-                if (output && input.endsWith('\\n')) output += '\\n';
+                if (output && input.endsWith(String.fromCharCode(10))) output += String.fromCharCode(10);
               }
               if (output !== input) {
                 fs.writeFileSync(file, output);
