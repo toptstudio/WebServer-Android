@@ -28,7 +28,7 @@ jobs:
           const cp = require('node:child_process');
           const { minify: minifyHTML } = require('html-minifier-terser');
           const { minify: minifyJS } = require('terser');
-          const files = cp.execFileSync('git', ['ls-files', '-z', '--', '*.html', '*.js'], { encoding: 'utf8' }).split(String.fromCharCode(0)).filter(Boolean);
+          const files = cp.execFileSync('git', ['ls-files', '-z', '--', '*.html', '*.js'], { encoding: 'utf8' }).split(String.fromCharCode(0)).filter(file => file && !file.startsWith('node_modules/'));
           const keep = /@license|@preserve|@cc_on|SPDX-License-Identifier|Copyright \(c\)/i;
           (async () => {
             let changed = 0;
@@ -36,7 +36,7 @@ jobs:
               const input = fs.readFileSync(file, 'utf8');
               let output;
               if (file.endsWith('.html')) {
-                const withoutNonLicenseComments = input.replace(/<!--[\\s\\S]*?-->/g, comment => keep.test(comment) ? comment : '');
+                const withoutNonLicenseComments = input.replace(/<!--[\s\S]*?-->/g, comment => keep.test(comment) ? comment : '');
                 output = await minifyHTML(withoutNonLicenseComments, {
                   collapseWhitespace: true,
                   conservativeCollapse: true,
