@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://webserver.toptstudio.xyz/sitemap.xml
 Sitemap: https://webserver.toptstudio.xyz/sitemap.txt
+Sitemap: https://webserver.toptstudio.xyz/sitemap.xml
