@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-[[ -z "\${JAVA_HOME:-}" ]] || PATH="$JAVA_HOME/bin:$PATH"
+[[ -z "${JAVA_HOME:-}" ]] || PATH="$JAVA_HOME/bin:$PATH"
 export PATH
 
 fail() { printf 'ERROR: %s\n' "$1" >&2; exit 1; }
@@ -29,8 +29,8 @@ KEYSTORE="$SCRIPT_DIR/debug.keystore"
 KEY_ALIAS="androiddebugkey"
 KEY_PASS="android"
 
-AAPT2_BIN="$(tool_path "\${AAPT2:-aapt2}" || true)"
-APKSIGNER_BIN="$(tool_path "\${APKSIGNER:-apksigner}" || true)"
+AAPT2_BIN="$(tool_path "${AAPT2:-aapt2}" || true)"
+APKSIGNER_BIN="$(tool_path "${APKSIGNER:-apksigner}" || true)"
 MISSING=0
 
 for tool in javac java keytool zip unzip find; do
@@ -74,7 +74,7 @@ require_dir "$SRC_DIR"
 keytool -list -storetype JKS -keystore "$KEYSTORE" -storepass "$KEY_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1 ||
     fail "Invalid debug keystore or missing alias '$KEY_ALIAS': $KEYSTORE. Run ./gen-debug-key.sh."
 
-APK_NAME="\${APK_NAME:-WebServer-Android}"
+APK_NAME="${APK_NAME:-WebServer-Android}"
 [[ "$APK_NAME" =~ ^[A-Za-z0-9._-]+$ ]] || fail "Invalid APK_NAME: use letters, numbers, dots, underscores, or hyphens."
 
 rm -rf "$GEN_DIR" "$OBJ_DIR" "$BIN_DIR"
@@ -90,18 +90,18 @@ OLD_R="$(find "$SRC_DIR" -type f -name R.java -print -quit || true)"
 printf '[2/5] Compiling Java sources...\n'
 JAVA_SOURCES=()
 while IFS= read -r -d '' file; do JAVA_SOURCES+=("$file"); done < <(find "$SRC_DIR" "$GEN_DIR" -type f -name '*.java' -print0)
-(( \${#JAVA_SOURCES[@]} > 0 )) || fail "No Java source files found."
-javac -d "$OBJ_DIR" -classpath "$ANDROID_JAR:$DOCUMENTFILE_JAR" -source 1.8 -target 1.8 -Xlint:-options -encoding UTF-8 "\${JAVA_SOURCES[@]}"
+(( ${#JAVA_SOURCES[@]} > 0 )) || fail "No Java source files found."
+javac -d "$OBJ_DIR" -classpath "$ANDROID_JAR:$DOCUMENTFILE_JAR" -source 1.8 -target 1.8 -Xlint:-options -encoding UTF-8 "${JAVA_SOURCES[@]}"
 
 printf '[3/5] Converting classes to DEX...\n'
 CLASS_FILES=()
 while IFS= read -r -d '' file; do CLASS_FILES+=("$file"); done < <(find "$OBJ_DIR" -type f -name '*.class' -print0)
-(( \${#CLASS_FILES[@]} > 0 )) || fail "Java compilation produced no class files."
+(( ${#CLASS_FILES[@]} > 0 )) || fail "Java compilation produced no class files."
 DEX_JAR="$GEN_DIR/classes.jar"
-java -Xmx"\${D8_MAX_HEAP:-1024m}" -cp "$R8_JAR" com.android.tools.r8.D8 \
+java -Xmx"${D8_MAX_HEAP:-1024m}" -cp "$R8_JAR" com.android.tools.r8.D8 \
     --lib "$ANDROID_JAR" --min-api 21 --classpath "$ANDROID_JAR" \
     --classpath "$DOCUMENTFILE_JAR" --output "$DEX_JAR" \
-    "\${CLASS_FILES[@]}" "$DOCUMENTFILE_JAR"
+    "${CLASS_FILES[@]}" "$DOCUMENTFILE_JAR"
 
 printf '[4/5] Packaging unsigned APK...\n'
 UNSIGNED_APK="$BIN_DIR/$APK_NAME-unsigned.apk"
@@ -110,9 +110,9 @@ unzip -o "$DEX_JAR" '*.dex' -d "$BIN_DIR" >/dev/null
 shopt -s nullglob
 DEX_FILES=("$BIN_DIR"/*.dex)
 shopt -u nullglob
-(( \${#DEX_FILES[@]} > 0 )) || fail "No DEX files were produced."
-for file in "\${DEX_FILES[@]}"; do
-    (cd "$BIN_DIR" && zip -q "$UNSIGNED_APK" "\${file##*/}")
+(( ${#DEX_FILES[@]} > 0 )) || fail "No DEX files were produced."
+for file in "${DEX_FILES[@]}"; do
+    (cd "$BIN_DIR" && zip -q "$UNSIGNED_APK" "${file##*/}")
 done
 
 printf '[5/5] Signing APK...\n'
