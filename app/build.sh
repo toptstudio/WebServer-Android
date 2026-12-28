@@ -39,6 +39,8 @@ done
 for dir in "$ROOT/res" "$ROOT/src"; do
     [[ -d "$dir" ]] || fail "Required project directory not found: $dir"
 done
+keytool -list -storetype JKS -keystore "$KEYSTORE" -storepass android -alias androiddebugkey >/dev/null 2>&1 ||
+    fail "Invalid debug keystore or missing alias 'androiddebugkey': $KEYSTORE. Run ./gen-debug-key.sh."
 
 APK_NAME="${APK_NAME:-WebServer-Android}"
 [[ "$APK_NAME" =~ ^[A-Za-z0-9._-]+$ ]] || fail "Invalid APK_NAME: use letters, numbers, dots, underscores, or hyphens."
