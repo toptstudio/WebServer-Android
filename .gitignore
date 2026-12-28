@@ -1,26 +1,37 @@
+# Generated build outputs (root and Android app module)
 /bin/
 /gen/
 /obj/
+/app/bin/
+/app/gen/
+/app/obj/
+
+# Compiled Java and Android bytecode
 *.class
 *.dex
 /compiled.zip
 
-# Android SDK platform files must be obtained locally from the official SDK.
+# Android SDK platform files are installed locally by CI.
 android.jar
 
-# The build uses the bundled R8 optimizer and this exact file is a project input.
+# The R8 optimizer is a required, checked-in build input.
 r8.jar
 !/app/r8.jar
 
-# Do not ignore the repository's explicit debug signing input.
+# Keep the repository's explicit debug-only signing input tracked.
 *.keystore
 !app/debug.keystore
 
-# Other private signing material remains local.
+# Other private signing material must remain local.
 *.jks
 *.p12
 *.pfx
 *.key
+
+# Worker sources and the mirrored Android resource are required app inputs.
+!app/worker/
+!app/worker/**
+!app/res/raw/cloudflare_worker_mjs.js
 
 # Local secrets and machine-generated files.
 .env
