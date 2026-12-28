@@ -154,6 +154,7 @@ jobs:
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "versionCode='1000' versionName='9.9.9'"
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "sdkVersion:'21'"
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "targetSdkVersion:'37'"
+
           unzip -p "$APK_PATH" AndroidManifest.xml | strings -a > app/bin/manifest-strings.txt
           grep -Fq 'studio.topt.webserver.cloudflare.CloudflareSetupActivity' app/bin/manifest-strings.txt || {
             echo "CloudflareSetupActivity is missing from the packaged manifest string table." >&2
@@ -167,7 +168,13 @@ jobs:
               DEX_ACTIVITY_FOUND=1
               break
             fi
-          done < <(unzip -Z1 "$APK_PATH" | grep -E '^classes([0-9]+)?[.]dex          unzip -t "$APK_PATH" >/dev/null
+          done < <(unzip -Z1 "$APK_PATH" | grep -E "^classes([0-9]+)?[.]dex$")
+          if [[ "$DEX_ACTIVITY_FOUND" -ne 1 ]]; then
+            echo "CloudflareSetupActivity bytecode is missing from the packaged DEX files." >&2
+            exit 1
+          fi
+
+          unzip -t "$APK_PATH" >/dev/null
           unzip -Z1 "$APK_PATH" | grep -Eq 'classes[0-9]*[.]dex'
           test -f app/gen/removed-code.txt
           if [[ ! -s app/gen/removed-code.txt ]]; then
@@ -244,7 +251,7 @@ jobs:
             app/bin/${{ env.APK_NAME }}-signed.apk
             app/bin/apk-badging.txt
             app/bin/build-info.txt
-            app/bin/manifest.xml
+            app/bin/manifest-strings.txt
             app/reports/code-review.md
             app/reports/ai-comments-removed.md
             app/gen/removed-code.txt
