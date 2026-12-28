@@ -12,6 +12,7 @@
 -keep class studio.topt.webserver.ui.SingleLineTextView { *; }
 -keep class studio.topt.webserver.ui.SingleLineTextView2 { *; }
 -keep class androidx.documentfile.provider.** { *; }
+-dontwarn androidx.annotation.**
 
 -keepclassmembers class * extends android.app.Activity { public void *(android.view.View); }
 -keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
