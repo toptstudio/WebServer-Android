@@ -15,7 +15,7 @@ REPORT=app/reports/code-review.md
  echo '## Web asset minification'
 } > "$REPORT"
 minify_script(){
- INPUT="$1"; MODE="$2"; TEMP="$INPUT.min.tmp"
+ INPUT="$1"; MODE="$2"; EXT="${INPUT##*.}"; TEMP="${INPUT%.*}.quality-temp.${EXT}"
  if [[ "$MODE" == module ]]; then npx --yes terser@5.43.1 "$INPUT" --module --compress --mangle --keep-fnames --output "$TEMP"; else npx --yes terser@5.43.1 "$INPUT" --compress --mangle --keep-fnames --output "$TEMP"; fi
  node --check "$TEMP"
  BEFORE=$(wc -c < "$INPUT"); AFTER=$(wc -c < "$TEMP")
