@@ -9,7 +9,6 @@ on:
       - "app/src/**"
       - "app/res/**"
       - "app/AndroidManifest.xml"
-      - "AndroidManifest.xml"
       - "app/build.sh"
       - "app/gen-debug-key.sh"
       - "app/r8.jar"
