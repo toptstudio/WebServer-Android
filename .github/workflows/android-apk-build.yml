@@ -155,8 +155,12 @@ jobs:
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "sdkVersion:'21'"
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "targetSdkVersion:'37'"
 
-          unzip -p "$APK_PATH" AndroidManifest.xml | strings -a > app/bin/manifest-strings.txt
-          grep -Fq 'studio.topt.webserver.cloudflare.CloudflareSetupActivity' app/bin/manifest-strings.txt || {
+          "$AAPT2" dump xmlstrings "$APK_PATH" --file AndroidManifest.xml > app/bin/manifest-strings.txt
+          test -s app/bin/manifest-strings.txt || {
+            echo "AAPT2 could not read strings from the packaged Android manifest." >&2
+            exit 1
+          }
+          grep -Fq 'CloudflareSetupActivity' app/bin/manifest-strings.txt || {
             echo "CloudflareSetupActivity is missing from the packaged manifest string table." >&2
             cat app/bin/manifest-strings.txt >&2
             exit 1
