@@ -6,7 +6,7 @@ Treat `app` as the project root:
 
 all source directories, project JARs, the debug keystore, and generated output paths are relative to this directory.
 
-The build compiles Android resources, compiles Java source, converts compiled classes to DEX using R8/D8, packages the APK, and signs it.
+The build compiles Android resources, compiles Java source, converts compiled classes to DEX using R8/D8, packages the APK, and signs it. The build script normalizes its working directory to `app/`, so R8 reports are always written to `app/gen/removed-code.txt` and `app/gen/mapping.txt`, regardless of the directory from which the script is launched. The removed-code report is created before R8 so a valid empty report is retained when no code is removed.
 
 ## Requirements
 
