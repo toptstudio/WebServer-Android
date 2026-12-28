@@ -18,6 +18,7 @@ on:
       - "app/r8.jar"
       - "app/documentfile/classes.jar"
       - "app/debug.keystore"
+      - ".gitignore"
       - "docs/index.html"
       - "docs/sw.js"
       - ".github/workflows/android-apk-build.yml"
@@ -195,9 +196,11 @@ jobs:
             echo "No DEX file was found in the signed APK." >&2
             exit 1
           }
-          test -f app/gen/removed-code.txt || { echo "R8 removed-code report is missing." >&2; exit 1; }
+          # R8 only writes -printusage when it has actual removed-code entries.
+          # An absent or empty usage report is valid when there was nothing to remove.
+          mkdir -p app/gen
           if [[ ! -s app/gen/removed-code.txt ]]; then
-            printf 'R8 completed successfully and reported no removable code for this build.\n' > app/gen/removed-code.txt
+            printf 'R8 completed successfully; no removable code was reported for this build.\n' > app/gen/removed-code.txt
           fi
           test -s app/gen/mapping.txt || { echo "R8 mapping report is missing or empty." >&2; exit 1; }
           test -s app/reports/code-review.md || { echo "Automated code review report is missing or empty." >&2; exit 1; }
