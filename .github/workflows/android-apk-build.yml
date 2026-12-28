@@ -123,7 +123,7 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
           "$AAPT2" dump badging "$APK_PATH" | tee app/bin/apk-badging.txt
           unzip -t "$APK_PATH" >/dev/null
-          unzip -Z1 "$APK_PATH" | grep -Eq '^classes[0-9]*[.]dex
+          unzip -Z1 "$APK_PATH" | grep -Eq 'classes[0-9]*[.]dex'
 
           {
             printf 'Branch: %s\n' "${GITHUB_REF_NAME}"
