@@ -5,24 +5,40 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 export PATH
 
 fail() { printf 'ERROR: %s\n' "$1" >&2; exit 1; }
-missing() { printf 'ERROR: Missing %s: %s\n' "$1" "$2" >&2; MISSING=1; }
-tool() { [[ "$1" == */* ]] && { [[ -x "$1" ]] && printf '%s\n' "$1"; } || command -v "$1" 2>/dev/null; }
+missing_tool() { printf "ERROR: '%s' was not found on PATH. %s\n" "$1" "$2" >&2; exit 1; }
 
-ANDROID_JAR="$ROOT/android.jar"; R8_JAR="$ROOT/r8.jar"
-DOCUMENTFILE_JAR="$ROOT/documentfile/classes.jar"; KEYSTORE="$ROOT/debug.keystore"
-AAPT2_BIN="$(tool "${AAPT2:-aapt2}" || true)"
-APKSIGNER_BIN="$(tool "${APKSIGNER:-apksigner}" || true)"
-MISSING=0
+ANDROID_JAR="${ANDROID_JAR:-$ROOT/android.jar}"
+R8_JAR="${R8_JAR:-$ROOT/r8.jar}"
+DOCUMENTFILE_JAR="${DOCUMENTFILE_JAR:-$ROOT/documentfile/classes.jar}"
+KEYSTORE="$ROOT/debug.keystore"
+AAPT2_CMD="${AAPT2:-aapt2}"
+APKSIGNER_CMD="${APKSIGNER:-apksigner}"
 
-for t in javac java keytool; do command -v "$t" >/dev/null 2>&1 || missing 'JDK tool' "$t"; done
-for t in zip unzip find; do command -v "$t" >/dev/null 2>&1 || missing 'utility' "$t"; done
-[[ -n "$AAPT2_BIN" ]] || missing 'APK tool' aapt2
-[[ -n "$APKSIGNER_BIN" ]] || missing 'APK tool' apksigner
-for f in "$ANDROID_JAR" "$R8_JAR" "$DOCUMENTFILE_JAR" "$ROOT/AndroidManifest.xml"; do [[ -s "$f" ]] || missing 'required file' "$f"; done
-for d in "$ROOT/res" "$ROOT/src"; do [[ -d "$d" ]] || missing 'required directory' "$d"; done
-(( MISSING == 0 )) || exit 1
-keytool -list -storetype JKS -keystore "$KEYSTORE" -storepass android -alias androiddebugkey >/dev/null 2>&1 ||
-    fail "Invalid debug keystore or missing alias 'androiddebugkey': $KEYSTORE. Run ./gen-debug-key.sh."
+command -v "$AAPT2_CMD" >/dev/null 2>&1 || missing_tool "$AAPT2_CMD" "Install the aapt2 build tool or set AAPT2 to its executable path."
+command -v "$APKSIGNER_CMD" >/dev/null 2>&1 || missing_tool "$APKSIGNER_CMD" "Install the apksigner build tool or set APKSIGNER to its executable path."
+command -v javac >/dev/null 2>&1 || missing_tool javac "Install a Java JDK."
+command -v java >/dev/null 2>&1 || missing_tool java "Install a Java runtime."
+command -v keytool >/dev/null 2>&1 || missing_tool keytool "Install a Java JDK."
+command -v zip >/dev/null 2>&1 || missing_tool zip "Install the zip utility."
+command -v unzip >/dev/null 2>&1 || missing_tool unzip "Install the unzip utility."
+command -v find >/dev/null 2>&1 || missing_tool find "Install the find utility."
+
+AAPT2_BIN="$(command -v "$AAPT2_CMD")"
+APKSIGNER_BIN="$(command -v "$APKSIGNER_CMD")"
+
+for file in "$ANDROID_JAR" "$DOCUMENTFILE_JAR" "$R8_JAR"; do
+    if [[ ! -s "$file" ]]; then
+        printf 'ERROR: Required build dependency not found or empty: %s\n' "$file" >&2
+        printf 'Set ANDROID_JAR, DOCUMENTFILE_JAR, and R8_JAR to local dependency files, or place them at their default paths inside %s.\n' "$ROOT" >&2
+        exit 1
+    fi
+done
+for file in "$ROOT/AndroidManifest.xml"; do
+    [[ -s "$file" ]] || fail "Required project file not found or empty: $file"
+done
+for dir in "$ROOT/res" "$ROOT/src"; do
+    [[ -d "$dir" ]] || fail "Required project directory not found: $dir"
+done
 
 APK_NAME="${APK_NAME:-WebServer-Android}"
 [[ "$APK_NAME" =~ ^[A-Za-z0-9._-]+$ ]] || fail "Invalid APK_NAME: use letters, numbers, dots, underscores, or hyphens."
