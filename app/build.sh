@@ -5,14 +5,16 @@ fail() { printf 'ERROR: %s\n' "$1" >&2; exit 1; }
 missing_tool() { printf "ERROR: '%s' was not found on PATH. %s\n" "$1" "$2" >&2; exit 1; }
 ANDROID_JAR="${ANDROID_JAR:-$ROOT/android.jar}"; DOCUMENTFILE_JAR="${DOCUMENTFILE_JAR:-$ROOT/documentfile/classes.jar}"; R8_JAR="${R8_JAR:-$ROOT/r8.jar}"; KEYSTORE="$ROOT/debug.keystore"
 AAPT2_CMD="${AAPT2:-aapt2}"; APKSIGNER_CMD="${APKSIGNER:-apksigner}"
-command -v "$AAPT2_CMD" >/dev/null 2>&1 || missing_tool "$AAPT2_CMD" "Install aapt2 or set AAPT2 to its executable path."
-command -v "$APKSIGNER_CMD" >/dev/null 2>&1 || missing_tool "$APKSIGNER_CMD" "Install apksigner or set APKSIGNER to its executable path."
-command -v javac >/dev/null 2>&1 || missing_tool javac "Install a Java JDK."; command -v java >/dev/null 2>&1 || missing_tool java "Install a Java runtime."; command -v keytool >/dev/null 2>&1 || missing_tool keytool "Install a Java JDK."
-command -v zip >/dev/null 2>&1 || missing_tool zip "Install the zip utility."; command -v unzip >/dev/null 2>&1 || missing_tool unzip "Install the unzip utility."; command -v find >/dev/null 2>&1 || missing_tool find "Install the find utility."
+command -v "$AAPT2_CMD" >/dev/null 2>&1 || missing_tool "$AAPT2_CMD" "Install aapt2 or set AAPT2."
+command -v "$APKSIGNER_CMD" >/dev/null 2>&1 || missing_tool "$APKSIGNER_CMD" "Install apksigner or set APKSIGNER."
+command -v javac >/dev/null 2>&1 || missing_tool javac "Install a JDK."; command -v java >/dev/null 2>&1 || missing_tool java "Install a Java runtime."; command -v keytool >/dev/null 2>&1 || missing_tool keytool "Install a JDK."
+command -v zip >/dev/null 2>&1 || missing_tool zip "Install zip."; command -v unzip >/dev/null 2>&1 || missing_tool unzip "Install unzip."; command -v find >/dev/null 2>&1 || missing_tool find "Install find."
 AAPT2_BIN="$(command -v "$AAPT2_CMD")"; APKSIGNER_BIN="$(command -v "$APKSIGNER_CMD")"
-for file in "$ANDROID_JAR" "$DOCUMENTFILE_JAR" "$R8_JAR"; do [[ -s "$file" ]] || { printf 'ERROR: Required build dependency not found or empty: %s\n' "$file" >&2; printf 'Set ANDROID_JAR, DOCUMENTFILE_JAR, and R8_JAR to local JAR files, or place them at their default paths inside %s.\n' "$ROOT" >&2; exit 1; }; done
-[[ -s "$ROOT/AndroidManifest.xml" ]] || fail "Required project file not found or empty: $ROOT/AndroidManifest.xml"
-for dir in "$ROOT/res" "$ROOT/src"; do [[ -d "$dir" ]] || fail "Required project directory not found: $dir"; done
+for file in "$ANDROID_JAR" "$DOCUMENTFILE_JAR" "$R8_JAR"; do
+    [[ -s "$file" ]] || { printf 'ERROR: Required JAR missing or empty: %s\n' "$file" >&2; printf 'Set ANDROID_JAR, DOCUMENTFILE_JAR, and R8_JAR or put the JARs at their default paths under %s.\n' "$ROOT" >&2; exit 1; }
+done
+[[ -s "$ROOT/AndroidManifest.xml" ]] || fail "Required project file missing or empty: $ROOT/AndroidManifest.xml"
+for dir in "$ROOT/res" "$ROOT/src"; do [[ -d "$dir" ]] || fail "Required project directory missing: $dir"; done
 keytool -list -storetype JKS -keystore "$KEYSTORE" -storepass android -alias androiddebugkey >/dev/null 2>&1 || fail "Invalid debug keystore or missing alias 'androiddebugkey': $KEYSTORE. Run ./gen-debug-key.sh."
 APK_NAME="${APK_NAME:-WebServer-Android}"; [[ "$APK_NAME" =~ ^[A-Za-z0-9._-]+$ ]] || fail "Invalid APK_NAME: use letters, numbers, dots, underscores, or hyphens."
 GEN="$ROOT/gen"; OBJ="$ROOT/obj"; BIN="$ROOT/bin"; rm -rf "$GEN" "$OBJ" "$BIN"; mkdir -p "$GEN" "$OBJ" "$BIN"
