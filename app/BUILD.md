@@ -11,13 +11,16 @@ The build compiles Android resources, compiles Java source, converts compiled cl
 ## Requirements
 
 - **APK tools:** `aapt2`, `apksigner`
-- **JDK:** `javac`, `java`, `keytool`
-- **Utilities:** `zip`, `unzip`, `find`
+- **JDK 17:** `javac`, `java`, `keytool`. The JDK is required to compile Java source and run D8; `android.jar` does not replace it.
+- **Android SDK Build Tools 36.0.0:** `aapt2` and `apksigner`.
+- **Utilities:** `zip`, `unzip`, `find`.
 - **Project JARs:**
 
-  - `android.jar` — install Android SDK Platform 36 separately; this SDK component is not redistributed in this repository.
+  - `android.jar` — Android Platform 36 API stubs used by `javac` and D8. It is not a JDK and does not include `aapt2` or `apksigner`.
   - `r8.jar`
   - `documentfile/classes.jar`
+
+Do not commit or publicly redistribute the Android SDK platform JAR. Google's SDK terms restrict redistribution of the SDK and its parts except where a component is governed by a separate open-source license. The GitHub Actions workflow downloads Platform 36 with Google's `sdkmanager` on every fresh runner, so no checked-in `android.jar` is needed.
 
 The root `.gitignore` intentionally ignores `android.jar`, including `app/android.jar`. Keep this SDK file local and do not force-add it to Git. Obtain it through the official Android SDK package and accept Google's SDK license when prompted. See [Android SDK terms](https://developer.android.com/studio/terms) and [SDK Manager instructions](https://developer.android.com/tools/sdkmanager).
 
@@ -34,7 +37,7 @@ Then copy the local platform JAR into this project's `app/` directory:
 cp "$HOME/android-sdk/platforms/android-36/android.jar" ./android.jar
 ```
 
-Alternatively, set `ANDROID_JAR` to the SDK platform JAR's full path when running `build.sh`; the file does not need to be copied into the project.
+Alternatively, set `ANDROID_JAR` to the SDK platform JAR's full path when running `build.sh`; the file does not need to be copied into the project. This changes only the Android API JAR location; a JDK and Android Build Tools are still required.
 
 Bash is required to run the scripts. Each command-line tool must be available in the current environment. When a tool is missing, the build reports the exact command and what to install. Use binaries compatible with the host, such as Termux-compatible tools on Android or Termux APK or Linux binaries on a Linux machine.
 
