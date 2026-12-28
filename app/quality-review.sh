@@ -20,7 +20,7 @@ minify_script(){
  node --check "$TEMP"
  BEFORE=$(wc -c < "$INPUT"); AFTER=$(wc -c < "$TEMP")
  if (( AFTER < BEFORE )); then mv "$TEMP" "$INPUT"; else rm -f "$TEMP"; AFTER="$BEFORE"; fi
- printf -- '- %s: %s -> %s bytes.\\n' "$INPUT" "$BEFORE" "$AFTER" | tee -a "$REPORT"
+ printf -- '- %s: %s -> %s bytes.\n' "$INPUT" "$BEFORE" "$AFTER" | tee -a "$REPORT"
 }
 minify_script app/res/raw/web_ui_script.js script
 if ! cmp -s app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js; then echo 'Cloudflare Worker source/resource are out of sync.' >&2; exit 1; fi
