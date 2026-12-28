@@ -3,14 +3,26 @@
 /obj/
 *.class
 *.dex
-compiled.zip
+/compiled.zip
+
+# Android SDK platform files must be obtained locally from the official SDK.
 android.jar
+
+# The build uses the bundled R8 optimizer and this exact file is a project input.
 r8.jar
+!/app/r8.jar
+
+# Do not ignore the repository's explicit debug signing input.
 *.keystore
+!app/debug.keystore
+
+# Other private signing material remains local.
 *.jks
 *.p12
 *.pfx
 *.key
+
+# Local secrets and machine-generated files.
 .env
 .env.*
 local.properties
