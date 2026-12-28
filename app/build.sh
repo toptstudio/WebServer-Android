@@ -10,7 +10,7 @@ command -v "$AS" >/dev/null 2>&1 || missing_tool "$AS" "Install apksigner or set
 command -v javac >/dev/null 2>&1 || missing_tool javac "Install a JDK."; command -v java >/dev/null 2>&1 || missing_tool java "Install a Java runtime."; command -v keytool >/dev/null 2>&1 || missing_tool keytool "Install a JDK."
 command -v zip >/dev/null 2>&1 || missing_tool zip "Install zip."; command -v unzip >/dev/null 2>&1 || missing_tool unzip "Install unzip."; command -v find >/dev/null 2>&1 || missing_tool find "Install find."
 A2="$(command -v "$A2")"; AS="$(command -v "$AS")"
-for f in "$ANDROID_JAR" "$DOCUMENTFILE_JAR" "$R8_JAR"; do [[ -s "$f" ]] || { printf 'ERROR: Required JAR missing or empty: %s\n' "$f" >&2; printf 'Set ANDROID_JAR, DOCUMENTFILE_JAR, and R8_JAR or put the JARs at their default paths under %s.\n' "$ROOT" >&2; exit 1; }; done
+for f in "$ANDROID_JAR" "$DOCUMENTFILE_JAR" "$R8_JAR" "$ROOT/proguard-rules.pro"; do [[ -s "$f" ]] || { printf 'ERROR: Required JAR missing or empty: %s\n' "$f" >&2; printf 'Set ANDROID_JAR, DOCUMENTFILE_JAR, and R8_JAR or put the JARs at their default paths under %s.\n' "$ROOT" >&2; exit 1; }; done
 [[ -s "$ROOT/AndroidManifest.xml" ]] || fail "Required project file missing or empty: $ROOT/AndroidManifest.xml"
 for d in "$ROOT/res" "$ROOT/src"; do [[ -d "$d" ]] || fail "Required project directory missing: $d"; done
 keytool -list -storetype JKS -keystore "$KEY" -storepass android -alias androiddebugkey >/dev/null 2>&1 || fail "Invalid debug keystore or missing alias 'androiddebugkey': $KEY. Run ./gen-debug-key.sh."
