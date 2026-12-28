@@ -2,15 +2,15 @@
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+PROJECT_DIR="$SCRIPT_DIR"
 [[ -z "${JAVA_HOME:-}" ]] || PATH="$JAVA_HOME/bin:$PATH"
 export PATH
 
-fail() { printf 'ERROR: %s\\n' "$1" >&2; exit 1; }
-missing() { printf 'ERROR: Missing %s: %s\\n' "$1" "$2" >&2; MISSING=1; }
+fail() { printf 'ERROR: %s\n' "$1" >&2; exit 1; }
+missing() { printf 'ERROR: Missing %s: %s\n' "$1" "$2" >&2; MISSING=1; }
 tool_path() {
     if [[ "$1" == */* ]]; then
-        [[ -x "$1" ]] && printf '%s\\n' "$1"
+        [[ -x "$1" ]] && printf '%s\n' "$1"
     else
         command -v "$1" 2>/dev/null
     fi
@@ -51,20 +51,20 @@ APK_NAME="${APK_NAME:-WebServer-Android}"
 rm -rf "$GEN_DIR" "$OBJ_DIR" "$BIN_DIR"
 mkdir -p "$GEN_DIR" "$OBJ_DIR" "$BIN_DIR"
 
-printf '[1/5] Compiling resources...\\n'
+printf '[1/5] Compiling resources...\n'
 "$AAPT2_BIN" compile -o "$GEN_DIR/compiled.zip" --dir "$RES_DIR"
 "$AAPT2_BIN" link -I "$ANDROID_JAR" --manifest "$MANIFEST" --java "$GEN_DIR" -o "$BIN_DIR/resources.apk" "$GEN_DIR/compiled.zip"
 
 OLD_R="$(find "$SRC_DIR" -type f -name R.java -print -quit || true)"
 [[ -z "$OLD_R" ]] || rm -f "$OLD_R"
 
-printf '[2/5] Compiling Java sources...\\n'
+printf '[2/5] Compiling Java sources...\n'
 JAVA_SOURCES=()
 while IFS= read -r -d '' file; do JAVA_SOURCES+=("$file"); done < <(find "$SRC_DIR" "$GEN_DIR" -type f -name '*.java' -print0)
 (( ${#JAVA_SOURCES[@]} > 0 )) || fail "No Java source files found."
 javac -d "$OBJ_DIR" -classpath "$ANDROID_JAR:$DOCUMENTFILE_JAR" -source 1.8 -target 1.8 -Xlint:-options -encoding UTF-8 "${JAVA_SOURCES[@]}"
 
-printf '[3/5] Converting classes to DEX...\\n'
+printf '[3/5] Converting classes to DEX...\n'
 CLASS_FILES=()
 while IFS= read -r -d '' file; do CLASS_FILES+=("$file"); done < <(find "$OBJ_DIR" -type f -name '*.class' -print0)
 (( ${#CLASS_FILES[@]} > 0 )) || fail "Java compilation produced no class files."
@@ -73,7 +73,7 @@ java -Xmx"${D8_MAX_HEAP:-1024m}" -cp "$R8_JAR" com.android.tools.r8.D8 \
     --lib "$ANDROID_JAR" --min-api 21 --classpath "$ANDROID_JAR" \
     --classpath "$DOCUMENTFILE_JAR" --output "$DEX_JAR" "${CLASS_FILES[@]}" "$DOCUMENTFILE_JAR"
 
-printf '[4/5] Packaging unsigned APK...\\n'
+printf '[4/5] Packaging unsigned APK...\n'
 UNSIGNED_APK="$BIN_DIR/$APK_NAME-unsigned.apk"
 cp "$BIN_DIR/resources.apk" "$UNSIGNED_APK"
 unzip -o "$DEX_JAR" '*.dex' -d "$BIN_DIR" >/dev/null
@@ -83,11 +83,11 @@ shopt -u nullglob
 (( ${#DEX_FILES[@]} > 0 )) || fail "No DEX files were produced."
 for file in "${DEX_FILES[@]}"; do (cd "$BIN_DIR" && zip -q "$UNSIGNED_APK" "${file##*/}"); done
 
-printf '[5/5] Signing APK...\\n'
+printf '[5/5] Signing APK...\n'
 SIGNED_APK="$BIN_DIR/$APK_NAME-signed.apk"
 "$APKSIGNER_BIN" sign --ks "$KEYSTORE" --ks-type JKS \
     --ks-pass "pass:$KEY_PASS" --key-pass "pass:$KEY_PASS" \
     --ks-key-alias "$KEY_ALIAS" -out "$SIGNED_APK" "$UNSIGNED_APK"
 "$APKSIGNER_BIN" verify --verbose --print-certs "$SIGNED_APK" || fail "APK signature verification failed."
 
-printf '\\nBUILD SUCCESS\\nUnsigned APK: %s\\nSigned APK: %s\\n' "$UNSIGNED_APK" "$SIGNED_APK"
+printf '\nBUILD SUCCESS\nUnsigned APK: %s\nSigned APK: %s\n' "$UNSIGNED_APK" "$SIGNED_APK"
