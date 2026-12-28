@@ -1,11 +1,19 @@
 # WebServer Android
 
-WebServer turns an Android phone into a lightweight HTTP/HTTPS file server. Choose a folder, start the server, and access files from another device using a web browser.
+WebServer turns an Android phone into a lightweight HTTP/HTTPS file server.
+
+Choose a folder, start the server, and access files from another device using a web browser.
 
 ## Editions
 
-- **Offline** — Share files over Wi-Fi, hotspot, or USB tethering without an internet connection.
-- **Online** — Includes the Offline features, with an optional Cloudflare Tunnel for remote access.
+**Offline**
+- Share files over Wi-Fi, hotspot, or USB tethering without an internet connection.
+
+
+
+**Online**
+- Includes the Offline features, with an optional Cloudflare Tunnel for remote access.
+
 
 ## Features
 
@@ -23,6 +31,4 @@ WebServer turns an Android phone into a lightweight HTTP/HTTPS file server. Choo
 
 ## Links
 
-- Website: https://webserver.toptstudio.xyz/
-- Releases: https://github.com/toptstudio/WebServer-Android/releases
-- Source: https://github.com/toptstudio/WebServer-Android
+- Website: https://webserver.toptstudio.xyz
