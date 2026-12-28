@@ -25,6 +25,8 @@ The DocumentFile JAR is redistributed under the Apache License 2.0. The accompan
 
 The distributed `app/r8.jar` also contains an embedded `LICENSE` archive entry. Retain that entry when redistributing the JAR; it carries the license information bundled with that R8 distribution.
 
+The upstream R8 8.1.56 source also provides a `LIBRARY-LICENSE` inventory. A copy is included at `app/R8-LIBRARY-LICENSE`. It records the bundled third-party components and their license families: Guava, FailureAccess, ListenableFuture, Gson, fastutil, Kotlin standard libraries, kotlinx-metadata-jvm, and JetBrains annotations (Apache 2.0); JOpt Simple and Checker Qual (MIT); and ASM Core, Commons, Tree, Util, and Analysis (BSD). Preserve that inventory when redistributing the R8 JAR.
+
 ### R8 BSD 3-Clause License Notice
 
 Copyright (c) 2016, the R8 project authors.
