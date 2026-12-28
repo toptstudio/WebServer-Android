@@ -89,4 +89,4 @@ keytool -list -storetype JKS -keystore "$DEBUG_KEYSTORE" -storepass "$DEBUG_KEYS
 SIGNED_APK="$BIN_DIR/${APK_NAME}-signed.apk"
 apksigner sign --ks "$DEBUG_KEYSTORE" --ks-type JKS --ks-pass "pass:$DEBUG_KEYSTORE_PASS" --key-pass "pass:$DEBUG_KEY_PASS" --ks-key-alias "$DEBUG_KEY_ALIAS" -out "$SIGNED_APK" "$UNSIGNED_APK"
 apksigner verify --verbose --print-certs "$SIGNED_APK" || fail 'APK signature verification failed.'
-printf '\nBUILD SUCCESS\nUnsigned APKW: %s\nSigned APK: %s\nDebug keystore: %s\n' "$UNSIGNED_APK" "$SIGNED_APK" "$DEBUG_KEYSTORE"
+printf '\nBUILD SUCCESS\nUnsigned APK: %s\nSigned APK: %s\nDebug keystore: %s\n' "$UNSIGNED_APK" "$SIGNED_APK" "$DEBUG_KEYSTORE"
