@@ -1,5 +1,6 @@
 package studio.topt.webserver.util;
 import studio.topt.webserver.GlobalVars;
+import studio.topt.webserver.cloudflare.CloudflareLogger;
 import android.content.Context;
 import android.os.Environment;
 import android.util.Log;
@@ -25,10 +26,23 @@ public final class AppLogger {
             final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
             Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
                 @Override public void uncaughtException(Thread thread, Throwable error) {
+                    String threadName = thread == null ? "unknown" : thread.getName();
                     try {
-                        log("FATAL", "Uncaught exception on thread " + (thread == null ? "unknown" : thread.getName()), error);
-                    } catch (Throwable ignored) {}
-                    if (previous != null) previous.uncaughtException(thread, error);
+                        log("FATAL", "Uncaught exception on thread " + threadName, error);
+                    } catch (Throwable loggingFailure) {
+                        Log.e("AppLogger", "Failed to write fatal exception to app log", loggingFailure);
+                    }
+                    try {
+                        CloudflareLogger.log(GlobalVars.appContext, "FATAL", "Uncaught exception on thread " + threadName, error);
+                    } catch (Throwable loggingFailure) {
+                        Log.e("AppLogger", "Failed to forward fatal exception to Cloudflare log", loggingFailure);
+                    }
+                    if (previous != null) {
+                        previous.uncaughtException(thread, error);
+                    } else {
+                        android.os.Process.killProcess(android.os.Process.myPid());
+                        System.exit(10);
+                    }
                 }
             });
             crashHandlerInstalled = true;
