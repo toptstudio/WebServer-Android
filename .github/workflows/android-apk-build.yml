@@ -155,14 +155,10 @@ jobs:
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "sdkVersion:'21'"
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "targetSdkVersion:'37'"
 
-          "$AAPT2" dump xmlstrings "$APK_PATH" --file AndroidManifest.xml > app/bin/manifest-strings.txt
-          test -s app/bin/manifest-strings.txt || {
-            echo "AAPT2 could not read strings from the packaged Android manifest." >&2
-            exit 1
-          }
-          grep -Fq 'CloudflareSetupActivity' app/bin/manifest-strings.txt || {
-            echo "CloudflareSetupActivity is missing from the packaged manifest string table." >&2
-            cat app/bin/manifest-strings.txt >&2
+          "$AAPT2" dump xmltree "$APK_PATH" --file AndroidManifest.xml | tee app/bin/manifest-tree.txt
+          grep -Fq 'CloudflareSetupActivity' app/bin/manifest-tree.txt || {
+            echo "CloudflareSetupActivity is missing from the packaged Android manifest." >&2
+            cat app/bin/manifest-tree.txt >&2
             exit 1
           }
 
@@ -210,7 +206,7 @@ jobs:
             app/bin/${{ env.APK_NAME }}-signed.apk
             app/bin/apk-badging.txt
             app/bin/build-info.txt
-            app/bin/manifest-strings.txt
+            app/bin/manifest-tree.txt
             app/reports/code-review.md
             app/reports/ai-comments-removed.md
             app/gen/removed-code.txt
