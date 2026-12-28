@@ -121,6 +121,7 @@ jobs:
 
           "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
           "$AAPT2" dump badging "$APK_PATH" | tee app/bin/apk-badging.txt
+          "$AAPT2" dump xmltree "$APK_PATH" AndroidManifest.xml | grep -Fq 'studio.topt.webserver.cloudflare.CloudflareSetupActivity'
           unzip -t "$APK_PATH" >/dev/null
           unzip -Z1 "$APK_PATH" | grep -Eq 'classes[0-9]*[.]dex'
 
