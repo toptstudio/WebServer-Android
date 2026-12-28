@@ -12,11 +12,11 @@ The build compiles Android resources, compiles Java source, converts compiled cl
 
 - **APK tools:** `aapt2`, `apksigner`
 - **JDK 17:** `javac`, `java`, `keytool`. The JDK is required to compile Java source and run D8; `android.jar` does not replace it.
-- **Android SDK Build Tools 36.0.0:** `aapt2` and `apksigner`.
+- **Android SDK Build Tools 37.0.0:** `aapt2` and `apksigner`.
 - **Utilities:** `zip`, `unzip`, `find`.
 - **Project JARs:**
 
-  - `android.jar` — Android Platform 36 API stubs used by `javac` and D8. It is not a JDK and does not include `aapt2` or `apksigner`.
+  - `android.jar` — Android Platform 37 API stubs used by `javac` and D8. It is not a JDK and does not include `aapt2` or `apksigner`.
   - `r8.jar`
   - `documentfile/classes.jar`
 
@@ -28,7 +28,7 @@ On Termux, when you already have `sdkmanager` available, install the required pl
 
 ```bash
 sdkmanager --sdk_root="$HOME/android-sdk" --licenses
-sdkmanager --sdk_root="$HOME/android-sdk" "platforms;android-36"
+sdkmanager --sdk_root="$HOME/android-sdk" "platforms;android-37"
 ```
 
 Then copy the local platform JAR into this project's `app/` directory:
@@ -91,7 +91,7 @@ The repository includes an **Android APK Build** workflow on the `Online-Mode` b
 
 - To build automatically, push changes to `app/src/`, `app/res/`, the Android manifests, the build scripts, or the project JAR dependencies.
 - To start a build manually, open the repository's **Actions** tab, select **Android APK Build**, choose the `Online-Mode` branch, and select **Run workflow**.
-- The workflow installs Android SDK Platform 36 and Build Tools 36.0.0 on the runner. It does not require `android.jar` to be committed to the repository.
+- The workflow installs Android SDK Platform 37 and Build Tools 37.0.0 on the runner. It does not require `android.jar` to be committed to the repository.
 - On success, download the signed APK from the workflow run's **Artifacts** section. Artifacts are retained for 7 days.
 
 The workflow runs the same `app/build.sh` script documented above, verifies the APK signature and package, and uploads the signed APK with its build information.
