@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"; [[ -z "${JAVA_HOME:-}" ]] || PATH="$JAVA_HOME/bin:$PATH"; export PATH
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+[[ -z "${JAVA_HOME:-}" ]] || PATH="$JAVA_HOME/bin:$PATH"
+export PATH
+resolve_path() { case "$1" in /*) printf "%s\\n" "$1";; *) printf "%s/%s\\n" "$PWD" "$1";; esac; }
+ANDROID_JAR="${ANDROID_JAR:-$ROOT/android.jar}"
+DOCUMENTFILE_JAR="${DOCUMENTFILE_JAR:-$ROOT/documentfile/classes.jar}"
+R8_JAR="${R8_JAR:-$ROOT/r8.jar}"
+ANDROID_JAR="$(resolve_path "$ANDROID_JAR")"
+DOCUMENTFILE_JAR="$(resolve_path "$DOCUMENTFILE_JAR")"
+R8_JAR="$(resolve_path "$R8_JAR")"
+cd "$ROOT"
 fail() { printf 'ERROR: %s\n' "$1" >&2; exit 1; }
 missing_tool() { printf "ERROR: '%s' was not found on PATH. %s\n" "$1" "$2" >&2; exit 1; }
-ANDROID_JAR="${ANDROID_JAR:-$ROOT/android.jar}"; DOCUMENTFILE_JAR="${DOCUMENTFILE_JAR:-$ROOT/documentfile/classes.jar}"; R8_JAR="${R8_JAR:-$ROOT/r8.jar}"
 KEY="$ROOT/debug.keystore"; A2="${AAPT2:-aapt2}"; AS="${APKSIGNER:-apksigner}"
 command -v "$A2" >/dev/null 2>&1 || missing_tool "$A2" "Install aapt2 or set AAPT2."
 command -v "$AS" >/dev/null 2>&1 || missing_tool "$AS" "Install apksigner or set APKSIGNER."
@@ -26,7 +35,7 @@ javac -d "$O" -classpath "$ANDROID_JAR:$DOCUMENTFILE_JAR" -source 1.8 -target 1.
 printf '[3/5] Converting classes to DEX...\n'
 CF=(); while IFS= read -r -d '' f; do CF+=("$f"); done < <(find "$O" -type f -name '*.class' -print0)
 (( ${#CF[@]} )) || fail "Java compilation produced no class files."
-DEX="$G/dex"; mkdir -p "$DEX"; R8_CONFIG="$ROOT/proguard-rules.pro"; java -Xmx"${D8_MAX_HEAP:-1024m}" -cp "$R8_JAR" com.android.tools.r8.R8 --release --lib "$ANDROID_JAR" --min-api 21 --classpath "$DOCUMENTFILE_JAR" --pg-conf "$R8_CONFIG" --output "$DEX" "${CF[@]}" "$DOCUMENTFILE_JAR"
+DEX="$G/dex"; mkdir -p "$DEX"; : > "$G/removed-code.txt"; R8_CONFIG="$ROOT/proguard-rules.pro"; java -Xmx"${D8_MAX_HEAP:-1024m}" -cp "$R8_JAR" com.android.tools.r8.R8 --release --lib "$ANDROID_JAR" --min-api 21 --classpath "$DOCUMENTFILE_JAR" --pg-conf "$R8_CONFIG" --output "$DEX" "${CF[@]}" "$DOCUMENTFILE_JAR"
 printf '[4/5] Packaging unsigned APK...\n'
 U="$B/$APK_NAME-unsigned.apk"; cp "$B/resources.apk" "$U"
 shopt -s nullglob; DEX_FILES=("$DEX"/*.dex); shopt -u nullglob; (( ${#DEX_FILES[@]} )) || fail "R8 produced no DEX files."
