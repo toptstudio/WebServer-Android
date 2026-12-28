@@ -154,7 +154,7 @@ jobs:
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "versionCode='1000' versionName='9.9.9'"
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "sdkVersion:'21'"
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "targetSdkVersion:'37'"
-          "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK_PATH" > app/bin/manifest-tree.txt
+          "$AAPT2" dump xmltree "$APK_PATH" --file AndroidManifest.xml > app/bin/manifest-tree.txt
           grep -Fq 'CloudflareSetupActivity' app/bin/manifest-tree.txt || {
             echo "CloudflareSetupActivity is missing from the packaged manifest." >&2
             cat app/bin/manifest-tree.txt >&2
