@@ -75,14 +75,17 @@ jobs:
           ANDROID_JAR="$SDK_ROOT/platforms/android-${ANDROID_PLATFORM_VERSION}/android.jar"
           AAPT2="$SDK_ROOT/build-tools/${BUILD_TOOLS_VERSION}/aapt2"
           APKSIGNER="$SDK_ROOT/build-tools/${BUILD_TOOLS_VERSION}/apksigner"
+          APKANALYZER="$(find "$SDK_ROOT/cmdline-tools" -type f -name apkanalyzer -perm -111 -print | sort -V | tail -n 1)"
 
           test -s "$ANDROID_JAR"
           test -x "$AAPT2"
           test -x "$APKSIGNER"
+          test -x "$APKANALYZER" || { echo "apkanalyzer was not found in the installed Android command-line tools." >&2; exit 1; }
 
           printf 'ANDROID_JAR=%s\n' "$ANDROID_JAR" >> "$GITHUB_ENV"
           printf 'AAPT2=%s\n' "$AAPT2" >> "$GITHUB_ENV"
           printf 'APKSIGNER=%s\n' "$APKSIGNER" >> "$GITHUB_ENV"
+          printf 'APKANALYZER=%s\n' "$APKANALYZER" >> "$GITHUB_ENV"
 
       - name: Initialize Java security review
         uses: github/codeql-action/init@v4
@@ -154,10 +157,10 @@ jobs:
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "versionCode='1000' versionName='9.9.9'"
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "sdkVersion:'21'"
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "targetSdkVersion:'37'"
-          "$AAPT2" dump xmltree "$APK_PATH" --file AndroidManifest.xml > app/bin/manifest-tree.txt
-          grep -Fq 'CloudflareSetupActivity' app/bin/manifest-tree.txt || {
+          "$APKANALYZER" manifest print "$APK_PATH" > app/bin/manifest.xml
+          grep -Fq 'CloudflareSetupActivity' app/bin/manifest.xml || {
             echo "CloudflareSetupActivity is missing from the packaged manifest." >&2
-            cat app/bin/manifest-tree.txt >&2
+            cat app/bin/manifest.xml >&2
             exit 1
           }
           unzip -t "$APK_PATH" >/dev/null
@@ -192,7 +195,7 @@ jobs:
             app/bin/${{ env.APK_NAME }}-signed.apk
             app/bin/apk-badging.txt
             app/bin/build-info.txt
-            app/bin/manifest-tree.txt
+            app/bin/manifest.xml
             app/reports/code-review.md
             app/reports/ai-comments-removed.md
             app/gen/removed-code.txt
