@@ -145,3 +145,21 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+
+  cleanup-temporary-build-branches:
+    name: One-time cleanup of temporary build branches
+    if: ${{ always() }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Delete the two temporary branches created for APK testing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --silent --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/build/latest-apk-20261228"
+          gh api --silent --method DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/build/latest-apk-20261228-v2"
+          echo "Deleted only the two temporary APK build branches."
