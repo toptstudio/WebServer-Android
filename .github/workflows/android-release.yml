@@ -72,7 +72,7 @@ jobs:
           test -s "$APK"
           test -s "$INFO"
           grep -Fq "Commit: $BUILD_SHA" "$INFO"
-          grep -Fq 'Version code: 1000' "$INFO"
+          grep -Fq 'Version code: 1001' "$INFO"
           grep -Fq 'Target Android: 17 (API 37)' "$INFO"
           EXPECTED="$(awk -F': ' '/^SHA-256:/{print $2}' "$INFO")"
           ACTUAL="$(sha256sum "$APK" | awk '{print $1}')"
@@ -82,7 +82,7 @@ jobs:
           cp "$APK" release/WebServer-Android-9.9.9-beta.2.apk
           cp "$INFO" release/build-info.txt
 
-      - name: Publish the third public pre-release
+      - name: Update the existing Beta 2 release with the new verified APK
         if: ${{ github.event_name == 'workflow_run' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -90,32 +90,44 @@ jobs:
         run: |
           set -euo pipefail
           TAG=v9.9.9-beta.2
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "$TAG already exists; diagnostic assets were cleaned and the existing APK was left unchanged."
-            exit 0
-          fi
           cat > release-notes.md <<'NOTES'
-          Second public pre-release build.
+          Updated Beta 2 build.
 
           ### What's included
           - Cloudflare website hosting and configuration support.
-          - Clear Secure Mode status in the hosted file-manager connection dialog: off, on, or unlocked.
+          - Clear Secure Mode status and correct browser-session unlock handling.
           - Java bytecode shrinking, optimization, and obfuscation using R8 and Android component keep rules.
           - Automated Java security analysis using CodeQL security-extended queries.
           - Minification and syntax checks for the hosted web UI and Cloudflare Worker.
 
           ### Build details
           - Version: 9.9.9
-          - Version code: 1000
+          - Version code: 1001
           - Minimum Android: 5.0 (API 21)
           - Target Android: 17 (API 37)
           - SDK Platform: android-37.0
           - Build Tools: 37.0.0
           - APK packaging and signature verification passed.
           NOTES
-          gh release create "$TAG" \
-            release/WebServer-Android-9.9.9-beta.2.apk \
-            release/build-info.txt \
-            --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" \
-            --title 'WebServer Android 9.9.9 Beta 2' \
-            --notes-file release-notes.md --prerelease
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            RELEASE_ID="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json databaseId --jq '.databaseId')"
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$BUILD_SHA" -F force=true
+            gh release upload "$TAG" \
+              release/WebServer-Android-9.9.9-beta.2.apk \
+              release/build-info.txt \
+              --repo "$GITHUB_REPOSITORY" --clobber
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+              -f target_commitish="$BUILD_SHA" \
+              -f name='WebServer Android 9.9.9 Beta 2' \
+              -f body="$(cat release-notes.md)" \
+              -F prerelease=true -F draft=false
+            echo "Updated $TAG with the newly verified APK and build information."
+          else
+            gh release create "$TAG" \
+              release/WebServer-Android-9.9.9-beta.2.apk \
+              release/build-info.txt \
+              --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" \
+              --title 'WebServer Android 9.9.9 Beta 2' \
+              --notes-file release-notes.md --prerelease
+          fi
