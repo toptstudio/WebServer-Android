@@ -80,19 +80,9 @@ MISSING_FILES=0
 
 keytool -list -storetype JKS -keystore "$DEBUG_KEYSTORE" -storepass "$DEBUG_KEYSTORE_PASS" -alias "$DEBUG_KEY_ALIAS" >/dev/null 2>&1 || fail "Debug keystore is invalid or missing alias '$DEBUG_KEY_ALIAS': $DEBUG_KEYSTORE. Run ./gen-debug-key.sh to replace it."
 
-LOCAL_JARS=()
-for jar_file in "$PROJECT_DIR"/*.jar; do
-    [[ -f "$jar_file" ]] || continue
-    [[ "$jar_file" == "$ANDROID_JAR" || "$jar_file" == "$R8_JAR" ]] || LOCAL_JARS+=("$jar_file")
-done
 JAVA_CLASSPATH="$ANDROID_JAR:$DOCUMENTFILE_JAR"
 D8_CLASSPATH_ARGS=()
 D8_PROGRAM_JARS=("$DOCUMENTFILE_JAR")
-for jar_file in "${LOCAL_JARS[@]}"; do
-    JAVA_CLASSPATH="$JAVA_CLASSPATH:$jar_file"
-    D8_CLASSPATH_ARGS+=(--classpath "$jar_file")
-    D8_PROGRAM_JARS+=("$jar_file")
-done
 
 APK_VERSION="$(sed -n 's/.*android:versionName="\\([^"]*\\)".*/\\1/p' "$MANIFEST" | head -n 1)"
 APK_NAME="${APK_NAME:-WebServer-Android-${APK_VERSION:-app}}"
