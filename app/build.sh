@@ -26,11 +26,11 @@ javac -d "$O" -classpath "$ANDROID_JAR:$DOCUMENTFILE_JAR" -source 1.8 -target 1.
 printf '[3/5] Converting classes to DEX...\n'
 CF=(); while IFS= read -r -d '' f; do CF+=("$f"); done < <(find "$O" -type f -name '*.class' -print0)
 (( ${#CF[@]} )) || fail "Java compilation produced no class files."
-DEX="$G/classes.jar"; java -Xmx"${D8_MAX_HEAP:-1024m}" -cp "$R8_JAR" com.android.tools.r8.D8 --lib "$ANDROID_JAR" --min-api 21 --classpath "$ANDROID_JAR" --classpath "$DOCUMENTFILE_JAR" --output "$DEX" "${CF[@]}" "$DOCUMENTFILE_JAR"
+DEX="$G/dex"; mkdir -p "$DEX"; R8_CONFIG="$ROOT/proguard-rules.pro"; java -Xmx"${D8_MAX_HEAP:-1024m}" -cp "$R8_JAR" com.android.tools.r8.R8 --release --lib "$ANDROID_JAR" --min-api 21 --classpath "$DOCUMENTFILE_JAR" --pg-conf "$R8_CONFIG" --output "$DEX" "${CF[@]}" "$DOCUMENTFILE_JAR"
 printf '[4/5] Packaging unsigned APK...\n'
-U="$B/$APK_NAME-unsigned.apk"; cp "$B/resources.apk" "$U"; unzip -o "$DEX" '*.dex' -d "$B" >/dev/null
-shopt -s nullglob; DEX_FILES=("$B"/*.dex); shopt -u nullglob; (( ${#DEX_FILES[@]} )) || fail "No DEX files were produced."
-for f in "${DEX_FILES[@]}"; do (cd "$B" && zip -q "$U" "${f##*/}"); done
+U="$B/$APK_NAME-unsigned.apk"; cp "$B/resources.apk" "$U"
+shopt -s nullglob; DEX_FILES=("$DEX"/*.dex); shopt -u nullglob; (( ${#DEX_FILES[@]} )) || fail "R8 produced no DEX files."
+for f in "${DEX_FILES[@]}"; do (cd "$B" && zip -q "$U" -j "$f"); done
 printf '[5/5] Signing APK...\n'
 S="$B/$APK_NAME-signed.apk"; "$AS" sign --ks "$KEY" --ks-type JKS --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey -out "$S" "$U"
 "$AS" verify --verbose --print-certs "$S" || fail "APK signature verification failed."

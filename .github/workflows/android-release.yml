@@ -1,0 +1,94 @@
+name: Publish Android Pre-release
+
+on:
+  workflow_run:
+    workflows:
+      - Android APK Build
+    types:
+      - completed
+    branches:
+      - Online-Mode
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'Online-Mode' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download verified APK artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: WebServer-Android-Online-Mode-${{ github.event.workflow_run.head_sha }}
+          path: release-assets
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify APK and prepare release files
+        env:
+          BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          APK="$(find release-assets -name '*.apk' -print -quit)"
+          INFO="$(find release-assets -name build-info.txt -print -quit)"
+          BADGING="$(find release-assets -name apk-badging.txt -print -quit)"
+          REVIEW="$(find release-assets -name code-review.md -print -quit)"
+          COMMENTS="$(find release-assets -name ai-comments-removed.md -print -quit)"
+          REMOVED="$(find release-assets -name removed-code.txt -print -quit)"
+          MAP="$(find release-assets -name mapping.txt -print -quit)"
+          for FILE in "$APK" "$INFO" "$BADGING" "$REVIEW" "$COMMENTS" "$REMOVED" "$MAP"; do test -s "$FILE"; done
+          grep -Fq "Commit: $BUILD_SHA" "$INFO"
+          grep -Fq 'Version code: 1000' "$INFO"
+          grep -Fq 'Target Android: 17 (API 37)' "$INFO"
+          EXPECTED="$(awk -F': ' '/^SHA-256:/{print $2}' "$INFO")"
+          ACTUAL="$(sha256sum "$APK" | awk '{print $1}')"
+          test -n "$EXPECTED" && test "$EXPECTED" = "$ACTUAL"
+          unzip -t "$APK" >/dev/null
+          mkdir -p release
+          cp "$APK" release/WebServer-Android-9.9.9-beta.2.apk
+          cp "$INFO" "$BADGING" "$REVIEW" "$COMMENTS" "$REMOVED" "$MAP" release/
+          printf '%s  %s\\n' "$ACTUAL" WebServer-Android-9.9.9-beta.2.apk > release/SHA256SUMS.txt
+
+      - name: Publish the third public pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          TAG=v9.9.9-beta.2
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$TAG already exists; leaving it unchanged."
+            exit 0
+          fi
+          cat > release-notes.md <<'NOTES'
+          Second public pre-release build.
+
+          ### What's included
+          - Cloudflare website hosting and configuration support.
+          - Clear Secure Mode status in the hosted file-manager connection dialog: off, on, or unlocked.
+          - Java bytecode shrinking, optimization, and obfuscation using R8 and Android component keep rules.
+          - Automated Java security analysis using CodeQL security-extended queries.
+          - Minification and syntax checks for the hosted web UI and Cloudflare Worker.
+          - R8 removed-code report, mapping, and build verification reports.
+
+          ### Build details
+          - Version: 9.9.9
+          - Version code: 1000
+          - Minimum Android: 5.0 (API 21)
+          - Target Android: 17 (API 37)
+          - SDK Platform: android-37.0
+          - Build Tools: 37.0.0
+          - APK packaging and signature verification passed.
+          NOTES
+          gh release create "$TAG" \
+            release/WebServer-Android-9.9.9-beta.2.apk \
+            release/build-info.txt release/apk-badging.txt \
+            release/code-review.md release/ai-comments-removed.md \
+            release/removed-code.txt release/mapping.txt release/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" \
+            --title 'WebServer Android 9.9.9 Beta 2' \
+            --notes-file release-notes.md --prerelease

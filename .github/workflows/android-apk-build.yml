@@ -7,6 +7,10 @@ on:
       - Online-Mode
     paths:
       - "app/src/**"
+      - "app/worker/**"
+      - "app/quality-review.sh"
+      - "app/proguard-rules.pro"
+      - ".github/scripts/**"
       - "app/res/**"
       - "app/AndroidManifest.xml"
       - "app/build.sh"
@@ -14,10 +18,13 @@ on:
       - "app/r8.jar"
       - "app/documentfile/classes.jar"
       - "app/debug.keystore"
+      - "docs/index.html"
+      - "docs/sw.js"
       - ".github/workflows/android-apk-build.yml"
 
 permissions:
   contents: read
+  security-events: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -25,8 +32,9 @@ concurrency:
 
 env:
   APK_NAME: WebServer-Android-Online-Mode
-  ANDROID_API_LEVEL: "36"
-  BUILD_TOOLS_VERSION: "36.0.0"
+  ANDROID_API_LEVEL: "37"
+  ANDROID_PLATFORM_VERSION: "37.0"
+  BUILD_TOOLS_VERSION: "37.0.0"
 
 jobs:
   build:
@@ -61,10 +69,10 @@ jobs:
           fi
 
           sdkmanager --install \
-            "platforms;android-${ANDROID_API_LEVEL}" \
+            "platforms;android-${ANDROID_PLATFORM_VERSION}" \
             "build-tools;${BUILD_TOOLS_VERSION}"
 
-          ANDROID_JAR="$SDK_ROOT/platforms/android-${ANDROID_API_LEVEL}/android.jar"
+          ANDROID_JAR="$SDK_ROOT/platforms/android-${ANDROID_PLATFORM_VERSION}/android.jar"
           AAPT2="$SDK_ROOT/build-tools/${BUILD_TOOLS_VERSION}/aapt2"
           APKSIGNER="$SDK_ROOT/build-tools/${BUILD_TOOLS_VERSION}/apksigner"
 
@@ -76,6 +84,16 @@ jobs:
           printf 'AAPT2=%s\n' "$AAPT2" >> "$GITHUB_ENV"
           printf 'APKSIGNER=%s\n' "$APKSIGNER" >> "$GITHUB_ENV"
 
+      - name: Initialize Java security review
+        uses: github/codeql-action/init@v4
+        with:
+          languages: java
+          build-mode: manual
+          queries: security-extended
+
+      - name: Remove AI status comments and minify web assets
+        run: bash ./app/quality-review.sh
+
       - name: Validate repository build inputs
         shell: bash
         run: |
@@ -83,7 +101,11 @@ jobs:
           for file in \
             app/AndroidManifest.xml \
             app/res/values/strings.xml \
-            app/build.sh \
+            app/build.sh
+            app/quality-review.sh
+            app/proguard-rules.pro
+            app/worker/worker.mjs
+            app/res/raw/cloudflare_worker_mjs.js \
             app/r8.jar \
             app/documentfile/classes.jar \
             app/debug.keystore
@@ -103,7 +125,10 @@ jobs:
 
           echo "Java source files: $JAVA_COUNT"
           echo "Resource files: $RESOURCE_COUNT"
-          echo "Android API: $ANDROID_API_LEVEL"
+          grep -Fq 'android:versionCode="1000"' app/AndroidManifest.xml
+          grep -Fq 'android:targetSdkVersion="37"' app/AndroidManifest.xml
+          echo "Minimum Android API: 21"
+          echo "Android target API: $ANDROID_API_LEVEL"
 
       - name: Build APK using app/build.sh
         shell: bash
@@ -111,6 +136,11 @@ jobs:
           set -euo pipefail
           export APK_NAME
           bash ./app/build.sh
+
+      - name: Run Java security analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:java"
 
       - name: Verify APK and write build information
         shell: bash
@@ -121,16 +151,27 @@ jobs:
 
           "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
           "$AAPT2" dump badging "$APK_PATH" | tee app/bin/apk-badging.txt
+          "$AAPT2" dump badging "$APK_PATH" | grep -Fq "versionCode='1000' versionName='9.9.9'"
+          "$AAPT2" dump badging "$APK_PATH" | grep -Fq "sdkVersion:'21'"
+          "$AAPT2" dump badging "$APK_PATH" | grep -Fq "targetSdkVersion:'37'"
           "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK_PATH" | grep -Fq 'studio.topt.webserver.cloudflare.CloudflareSetupActivity'
           unzip -t "$APK_PATH" >/dev/null
           unzip -Z1 "$APK_PATH" | grep -Eq 'classes[0-9]*[.]dex'
+          test -s app/gen/removed-code.txt
+          test -s app/gen/mapping.txt
+          test -s app/reports/code-review.md
 
           {
             printf 'Branch: %s\n' "${GITHUB_REF_NAME}"
             printf 'Commit: %s\n' "$GITHUB_SHA"
             printf 'Built at (UTC): %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-            printf 'Android API: %s\n' "$ANDROID_API_LEVEL"
+            printf 'Version: 9.9.9\n'
+            printf 'Version code: 1000\n'
+            printf 'Minimum Android: 5.0 (API 21)\n'
+            printf 'Target Android: 17 (API 37)\n'
+            printf 'SDK Platform: android-%s\n' "$ANDROID_PLATFORM_VERSION"
             printf 'Build Tools: %s\n' "$BUILD_TOOLS_VERSION"
+            printf 'Java optimization: R8 shrinking, optimization, and obfuscation\n'
             printf 'APK: %s\n' "$APK_PATH"
             printf 'SHA-256: %s\n' "$(sha256sum "$APK_PATH" | awk '{print $1}')"
           } | tee app/bin/build-info.txt
@@ -143,6 +184,10 @@ jobs:
             app/bin/${{ env.APK_NAME }}-signed.apk
             app/bin/apk-badging.txt
             app/bin/build-info.txt
+            app/reports/code-review.md
+            app/reports/ai-comments-removed.md
+            app/gen/removed-code.txt
+            app/gen/mapping.txt
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
