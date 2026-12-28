@@ -58,7 +58,7 @@ jobs:
           packages: "platform-tools"
           log-accepted-android-sdk-licenses: "false"
 
-      - name: Install Android SDK Platform 36 and Build Tools
+      - name: Install Android SDK Platform 37.0 and Build Tools 37
         shell: bash
         run: |
           set -euo pipefail
@@ -101,10 +101,10 @@ jobs:
           for file in \
             app/AndroidManifest.xml \
             app/res/values/strings.xml \
-            app/build.sh
-            app/quality-review.sh
-            app/proguard-rules.pro
-            app/worker/worker.mjs
+            app/build.sh \
+            app/quality-review.sh \
+            app/proguard-rules.pro \
+            app/worker/worker.mjs \
             app/res/raw/cloudflare_worker_mjs.js \
             app/r8.jar \
             app/documentfile/classes.jar \
