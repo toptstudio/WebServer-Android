@@ -51,7 +51,7 @@ jobs:
           mkdir -p release
           cp "$APK" release/WebServer-Android-9.9.9-beta.2.apk
           cp "$INFO" "$BADGING" "$REVIEW" "$COMMENTS" "$REMOVED" "$MAP" release/
-          printf '%s  %s\\n' "$ACTUAL" WebServer-Android-9.9.9-beta.2.apk > release/SHA256SUMS.txt
+          printf '%s  %s\n' "$ACTUAL" WebServer-Android-9.9.9-beta.2.apk > release/SHA256SUMS.txt
 
       - name: Publish the third public pre-release
         env:
