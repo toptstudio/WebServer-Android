@@ -1,6 +1,12 @@
 name: Publish Android Pre-release
 
 on:
+  workflow_dispatch:
+  push:
+    branches:
+      - Online-Mode
+    paths:
+      - ".github/workflows/android-release.yml"
   workflow_run:
     workflows:
       - Android APK Build
@@ -15,11 +21,38 @@ permissions:
 
 jobs:
   publish:
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'Online-Mode' }}
+    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'Online-Mode') || (github.event_name == 'push' && github.ref == 'refs/heads/Online-Mode') || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Remove diagnostic files from the public Beta 2 release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG=v9.9.9-beta.2
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "No existing $TAG release to clean."
+            exit 0
+          fi
+
+          ASSETS="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          for ASSET in \
+            ai-comments-removed.md \
+            apk-badging.txt \
+            code-review.md \
+            removed-code.txt \
+            mapping.txt \
+            SHA256SUMS.txt
+          do
+            if printf '%s\n' "$ASSETS" | grep -Fxq "$ASSET"; then
+              gh release delete-asset "$TAG" "$ASSET" --repo "$GITHUB_REPOSITORY" --yes
+              echo "Removed public release asset: $ASSET"
+            fi
+          done
+
       - name: Download verified APK artifact
+        if: ${{ github.event_name == 'workflow_run' }}
         uses: actions/download-artifact@v7
         with:
           name: WebServer-Android-Online-Mode-${{ github.event.workflow_run.head_sha }}
@@ -29,18 +62,15 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify APK and prepare release files
+        if: ${{ github.event_name == 'workflow_run' }}
         env:
           BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           APK="$(find release-assets -name '*.apk' -print -quit)"
           INFO="$(find release-assets -name build-info.txt -print -quit)"
-          BADGING="$(find release-assets -name apk-badging.txt -print -quit)"
-          REVIEW="$(find release-assets -name code-review.md -print -quit)"
-          COMMENTS="$(find release-assets -name ai-comments-removed.md -print -quit)"
-          REMOVED="$(find release-assets -name removed-code.txt -print -quit)"
-          MAP="$(find release-assets -name mapping.txt -print -quit)"
-          for FILE in "$APK" "$INFO" "$BADGING" "$REVIEW" "$COMMENTS" "$REMOVED" "$MAP"; do test -s "$FILE"; done
+          test -s "$APK"
+          test -s "$INFO"
           grep -Fq "Commit: $BUILD_SHA" "$INFO"
           grep -Fq 'Version code: 1000' "$INFO"
           grep -Fq 'Target Android: 17 (API 37)' "$INFO"
@@ -50,10 +80,10 @@ jobs:
           unzip -t "$APK" >/dev/null
           mkdir -p release
           cp "$APK" release/WebServer-Android-9.9.9-beta.2.apk
-          cp "$INFO" "$BADGING" "$REVIEW" "$COMMENTS" "$REMOVED" "$MAP" release/
-          printf '%s  %s\n' "$ACTUAL" WebServer-Android-9.9.9-beta.2.apk > release/SHA256SUMS.txt
+          cp "$INFO" release/build-info.txt
 
       - name: Publish the third public pre-release
+        if: ${{ github.event_name == 'workflow_run' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -61,7 +91,7 @@ jobs:
           set -euo pipefail
           TAG=v9.9.9-beta.2
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "$TAG already exists; leaving it unchanged."
+            echo "$TAG already exists; diagnostic assets were cleaned and the existing APK was left unchanged."
             exit 0
           fi
           cat > release-notes.md <<'NOTES'
@@ -73,7 +103,6 @@ jobs:
           - Java bytecode shrinking, optimization, and obfuscation using R8 and Android component keep rules.
           - Automated Java security analysis using CodeQL security-extended queries.
           - Minification and syntax checks for the hosted web UI and Cloudflare Worker.
-          - R8 removed-code report, mapping, and build verification reports.
 
           ### Build details
           - Version: 9.9.9
@@ -86,9 +115,7 @@ jobs:
           NOTES
           gh release create "$TAG" \
             release/WebServer-Android-9.9.9-beta.2.apk \
-            release/build-info.txt release/apk-badging.txt \
-            release/code-review.md release/ai-comments-removed.md \
-            release/removed-code.txt release/mapping.txt release/SHA256SUMS.txt \
+            release/build-info.txt \
             --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" \
             --title 'WebServer Android 9.9.9 Beta 2' \
             --notes-file release-notes.md --prerelease
