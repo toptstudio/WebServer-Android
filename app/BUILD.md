@@ -82,6 +82,17 @@ It stops with an error and directs you to generate keystore when `debug.keystore
 
 Both scripts resolve their paths from their own location, so they can also be invoked by path from another working directory.
 
+## Build with GitHub Actions
+
+The repository includes an **Android APK Build** workflow on the `Online-Mode` branch.
+
+- To build automatically, push changes to `app/src/`, `app/res/`, the Android manifests, the build scripts, or the project JAR dependencies.
+- To start a build manually, open the repository's **Actions** tab, select **Android APK Build**, choose the `Online-Mode` branch, and select **Run workflow**.
+- The workflow installs Android SDK Platform 36 and Build Tools 36.0.0 on the runner. It does not require `android.jar` to be committed to the repository.
+- On success, download the signed APK from the workflow run's **Artifacts** section. Artifacts are retained for 7 days.
+
+The workflow runs the same `app/build.sh` script documented above, verifies the APK signature and package, and uploads the signed APK with its build information.
+
 ## Output
 
 Successful builds place the APK files in this directory's `bin/` folder:
