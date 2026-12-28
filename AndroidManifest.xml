@@ -50,8 +50,14 @@
             android:parentActivityName="studio.topt.webserver.ui.MainActivity"
             android:theme="@style/AppTheme" />
 
-        
+        <activity
+            android:name="studio.topt.webserver.cloudflare.CloudflareSetupActivity"
+            android:exported="false"
+            android:label="Configure"
+            android:parentActivityName="studio.topt.webserver.ui.MainActivity"
+            android:theme="@style/AppTheme" />
 
+        
         <activity
             android:name="studio.topt.webserver.ui.MainActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"
