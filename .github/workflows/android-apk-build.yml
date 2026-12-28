@@ -123,7 +123,30 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
           "$AAPT2" dump badging "$APK_PATH" | tee app/bin/apk-badging.txt
           unzip -t "$APK_PATH" >/dev/null
-          unzip -l "$APK_PATH" | grep -Eq 'classes[0-9]*\\.dex'
+          unzip -Z1 "$APK_PATH" | grep -Eq '^classes[0-9]*[.]dex
+
+          {
+            printf 'Branch: %s\n' "${GITHUB_REF_NAME}"
+            printf 'Commit: %s\n' "$GITHUB_SHA"
+            printf 'Built at (UTC): %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            printf 'Android API: %s\n' "$ANDROID_API_LEVEL"
+            printf 'Build Tools: %s\n' "$BUILD_TOOLS_VERSION"
+            printf 'APK: %s\n' "$APK_PATH"
+            printf 'SHA-256: %s\n' "$(sha256sum "$APK_PATH" | awk '{print $1}')"
+          } | tee app/bin/build-info.txt
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.APK_NAME }}-${{ github.sha }}
+          path: |
+            app/bin/${{ env.APK_NAME }}-signed.apk
+            app/bin/apk-badging.txt
+            app/bin/build-info.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
 
           {
             printf 'Branch: %s\n' "${GITHUB_REF_NAME}"
