@@ -1,0 +1,36 @@
+name: Report open CodeQL alerts
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - Online-Mode
+    paths:
+      - ".github/workflows/report-codeql-alerts.yml"
+
+permissions:
+  security-events: read
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: List every open code-scanning alert in numeric order
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "OPEN_CODEQL_ALERTS_BEGIN"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts?state=open&per_page=100" \
+            --jq '.[] | [
+              (.number|tostring),
+              (.rule.security_severity_level // .rule.severity // "unknown"),
+              (.rule.description // .rule.id // "Unknown rule"),
+              (.most_recent_instance.location.path // ""),
+              ((.most_recent_instance.location.start_line // 0)|tostring),
+              (.most_recent_instance.message.text // "")
+            ] | @tsv' | sort -n -k1,1
+          echo "OPEN_CODEQL_ALERTS_END"
