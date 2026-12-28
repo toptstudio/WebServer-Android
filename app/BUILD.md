@@ -58,7 +58,10 @@ Both scripts resolve their paths from their own location, so they can also be in
 | `AAPT2` | Executable name or path for `aapt2`. | `aapt2` |
 | `APKSIGNER` | Executable name or path for `apksigner`. | `apksigner` |
 | `APK_NAME` | Output APK filename prefix; use letters, numbers, dots, underscores, or hyphens. | `WebServer-Android` |
-| `D8_MAX_HEAP` | Maximum Java heap for D8. | `1024m` |\n| `ANDROID_JAR` | Path to the Android platform API JAR. | `./android.jar` |\n| `DOCUMENTFILE_JAR` | Path to the DocumentFile library JAR. | `./documentfile/classes.jar` |\n| `R8_JAR` | Path to the R8/D8 JAR. | `./r8.jar` |
+| `D8_MAX_HEAP` | Maximum Java heap for D8. | `1024m` |
+| `ANDROID_JAR` | Path to the Android platform API JAR. | `./android.jar` |
+| `DOCUMENTFILE_JAR` | Path to the DocumentFile library JAR. | `./documentfile/classes.jar` |
+| `R8_JAR` | Path to the R8/D8 JAR. | `./r8.jar` |
 
 Example:
 
