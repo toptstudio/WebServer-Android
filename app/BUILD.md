@@ -45,17 +45,23 @@ The build script checks the three JAR dependencies before starting. By default i
 Run the commands from this directory:
 
 ```bash
-./gen-debug-key.sh
-./build.sh
+bash gen-debug-key.sh
 ```
+
 
 The key-generation script keeps an existing valid debug keystore.
 
 If the existing keystore is invalid or lacks the expected alias, it removes that invalid file, generates a replacement, and verifies it.
 
+
+```bash
+bash build.sh
+```
+
+
 The build script does not create a keystore.
 
-It stops with an error and directs you to `./gen-debug-key.sh` when `debug.keystore` is missing or invalid.
+It stops with an error and directs you to generate keystore when `debug.keystore` is missing or invalid.
 
 Both scripts resolve their paths from their own location, so they can also be invoked by path from another working directory.
 
