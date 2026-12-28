@@ -75,17 +75,14 @@ jobs:
           ANDROID_JAR="$SDK_ROOT/platforms/android-${ANDROID_PLATFORM_VERSION}/android.jar"
           AAPT2="$SDK_ROOT/build-tools/${BUILD_TOOLS_VERSION}/aapt2"
           APKSIGNER="$SDK_ROOT/build-tools/${BUILD_TOOLS_VERSION}/apksigner"
-          APKANALYZER="$(find "$SDK_ROOT/cmdline-tools" -type f -name apkanalyzer -perm -111 -print | sort -V | tail -n 1)"
 
           test -s "$ANDROID_JAR"
           test -x "$AAPT2"
           test -x "$APKSIGNER"
-          test -x "$APKANALYZER" || { echo "apkanalyzer was not found in the installed Android command-line tools." >&2; exit 1; }
 
           printf 'ANDROID_JAR=%s\n' "$ANDROID_JAR" >> "$GITHUB_ENV"
           printf 'AAPT2=%s\n' "$AAPT2" >> "$GITHUB_ENV"
           printf 'APKSIGNER=%s\n' "$APKSIGNER" >> "$GITHUB_ENV"
-          printf 'APKANALYZER=%s\n' "$APKANALYZER" >> "$GITHUB_ENV"
 
       - name: Initialize Java security review
         uses: github/codeql-action/init@v4
@@ -157,12 +154,64 @@ jobs:
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "versionCode='1000' versionName='9.9.9'"
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "sdkVersion:'21'"
           "$AAPT2" dump badging "$APK_PATH" | grep -Fq "targetSdkVersion:'37'"
-          "$APKANALYZER" manifest print "$APK_PATH" > app/bin/manifest.xml
-          grep -Fq 'CloudflareSetupActivity' app/bin/manifest.xml || {
-            echo "CloudflareSetupActivity is missing from the packaged manifest." >&2
-            cat app/bin/manifest.xml >&2
+          unzip -p "$APK_PATH" AndroidManifest.xml | strings -a > app/bin/manifest-strings.txt
+          grep -Fq 'studio.topt.webserver.cloudflare.CloudflareSetupActivity' app/bin/manifest-strings.txt || {
+            echo "CloudflareSetupActivity is missing from the packaged manifest string table." >&2
+            cat app/bin/manifest-strings.txt >&2
             exit 1
           }
+
+          DEX_ACTIVITY_FOUND=0
+          while IFS= read -r DEX_ENTRY; do
+            if unzip -p "$APK_PATH" "$DEX_ENTRY" | strings -a | grep -F 'Lstudio/topt/webserver/cloudflare/CloudflareSetupActivity;' >/dev/null; then
+              DEX_ACTIVITY_FOUND=1
+              break
+            fi
+          done < <(unzip -Z1 "$APK_PATH" | grep -E '^classes([0-9]+)?[.]dex          unzip -t "$APK_PATH" >/dev/null
+          unzip -Z1 "$APK_PATH" | grep -Eq 'classes[0-9]*[.]dex'
+          test -f app/gen/removed-code.txt
+          if [[ ! -s app/gen/removed-code.txt ]]; then
+            printf 'R8 completed successfully and reported no removable code for this build.\n' > app/gen/removed-code.txt
+          fi
+          test -s app/gen/mapping.txt
+          test -s app/reports/code-review.md
+
+          {
+            printf 'Branch: %s\n' "${GITHUB_REF_NAME}"
+            printf 'Commit: %s\n' "$GITHUB_SHA"
+            printf 'Built at (UTC): %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            printf 'Version: 9.9.9\n'
+            printf 'Version code: 1000\n'
+            printf 'Minimum Android: 5.0 (API 21)\n'
+            printf 'Target Android: 17 (API 37)\n'
+            printf 'SDK Platform: android-%s\n' "$ANDROID_PLATFORM_VERSION"
+            printf 'Build Tools: %s\n' "$BUILD_TOOLS_VERSION"
+            printf 'Java optimization: R8 shrinking, optimization, and obfuscation\n'
+            printf 'APK: %s\n' "$APK_PATH"
+            printf 'SHA-256: %s\n' "$(sha256sum "$APK_PATH" | awk '{print $1}')"
+          } | tee app/bin/build-info.txt
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.APK_NAME }}-${{ github.sha }}
+          path: |
+            app/bin/${{ env.APK_NAME }}-signed.apk
+            app/bin/apk-badging.txt
+            app/bin/build-info.txt
+            app/bin/manifest-strings.txt
+            app/reports/code-review.md
+            app/reports/ai-comments-removed.md
+            app/gen/removed-code.txt
+            app/gen/mapping.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+)
+          if [[ "$DEX_ACTIVITY_FOUND" -ne 1 ]]; then
+            echo "CloudflareSetupActivity bytecode is missing from the packaged DEX files." >&2
+            exit 1
+          fi
           unzip -t "$APK_PATH" >/dev/null
           unzip -Z1 "$APK_PATH" | grep -Eq 'classes[0-9]*[.]dex'
           test -f app/gen/removed-code.txt
