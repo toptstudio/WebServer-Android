@@ -13,50 +13,6 @@ fail() { printf 'ERROR: %s\\n' "$1" >&2; exit 1; }
 missing_tool() { printf 'ERROR: Missing build tool: %s\\nPurpose: %s\\n' "$1" "$2" >&2; }
 missing_file() { printf 'ERROR: Missing required file: %s\\nExpected path: %s\\n' "$1" "$2" >&2; }
 
-version_is_newer() {
-    local left="${1%%-*}" right="${2%%-*}"
-    local -a left_parts=() right_parts=()
-    local count i a b
-    IFS=. read -r -a left_parts <<< "$left"
-    IFS=. read -r -a right_parts <<< "$right"
-    count=${#left_parts[@]}
-    (( ${#right_parts[@]} > count )) && count=${#right_parts[@]}
-    for ((i = 0; i < count; i++)); do
-        a="${left_parts[i]:-0}"
-        b="${right_parts[i]:-0}"
-        a="${a//[^0-9]/}"
-        b="${b//[^0-9]/}"
-        [[ -n "$a" ]] || a=0
-        [[ -n "$b" ]] || b=0
-        if ((10#$a > 10#$b)); then return 0; fi
-        if ((10#$a < 10#$b)); then return 1; fi
-    done
-    return 1
-}
-
-SDK_ROOTS=()
-for sdk_root in "${ANDROID_SDK_ROOT:-}" "${ANDROID_HOME:-}" "$HOME/Android/Sdk" "$HOME/Android/sdk" "$HOME/android-sdk" "$HOME/.android/sdk" "${PREFIX:-}/opt/android-sdk" "${PREFIX:-}/share/android-sdk" /usr/lib/android-sdk /opt/android-sdk; do
-    [[ -n "$sdk_root" && -d "$sdk_root" ]] || continue
-    SDK_ROOTS+=("$sdk_root")
-done
-
-latest_sdk_tool() {
-    local name="$1" sdk_root candidate version best="" best_version=""
-    for sdk_root in "${SDK_ROOTS[@]}"; do
-        for candidate in "$sdk_root"/build-tools/*/"$name"; do
-            [[ -x "$candidate" ]] || continue
-            version="${candidate%/"$name"}"
-            version="${version##*/}"
-            if [[ -z "$best" ]] || version_is_newer "$version" "$best_version"; then
-                best="$candidate"
-                best_version="$version"
-            fi
-        done
-    done
-    [[ -n "$best" ]] || return 1
-    printf '%s\\n' "$best"
-}
-
 resolve_android_tool() {
     local name="$1" override="$2" found=""
     if [[ -n "$override" ]]; then
@@ -71,48 +27,12 @@ resolve_android_tool() {
     fi
 
     found="$(command -v "$name" 2>/dev/null || true)"
-    if [[ -n "$found" ]]; then
-        printf '%s\\n' "$found"
-        return 0
-    fi
-
-    if [[ -n "${ANDROID_BUILD_TOOLS:-}" && -x "$ANDROID_BUILD_TOOLS/$name" ]]; then
-        printf '%s\\n' "$ANDROID_BUILD_TOOLS/$name"
-        return 0
-    fi
-
-    latest_sdk_tool "$name"
+    [[ -n "$found" ]] || return 1
+    printf '%s\\n' "$found"
 }
 
-find_android_platform_jar() {
-    local sdk_root candidate platform_dir version best="" best_version="" requested="${ANDROID_PLATFORM:-}"
-    requested="${requested#android-}"
-    for sdk_root in "${SDK_ROOTS[@]}"; do
-        for candidate in "$sdk_root"/platforms/android-*/android.jar; do
-            [[ -s "$candidate" ]] || continue
-            platform_dir="${candidate%/android.jar}"
-            version="${platform_dir##*/android-}"
-            [[ -n "$requested" && "$version" != "$requested" ]] && continue
-            if [[ -z "$best" ]] || version_is_newer "$version" "$best_version"; then
-                best="$candidate"
-                best_version="$version"
-            fi
-        done
-    done
-    [[ -n "$best" ]] || return 1
-    printf '%s\\n' "$best"
-}
+ANDROID_JAR="${ANDROID_JAR:-$PROJECT_DIR/android.jar}"
 
-ANDROID_JAR_EXPLICIT=0
-if [[ -n "${ANDROID_JAR:-}" ]]; then
-    ANDROID_JAR_EXPLICIT=1
-else
-    ANDROID_JAR="$PROJECT_DIR/android.jar"
-fi
-if ((ANDROID_JAR_EXPLICIT == 0)) && { [[ -n "${ANDROID_PLATFORM:-}" ]] || [[ ! -s "$ANDROID_JAR" ]]; }; then
-    SDK_ANDROID_JAR="$(find_android_platform_jar || true)"
-    [[ -z "$SDK_ANDROID_JAR" ]] || ANDROID_JAR="$SDK_ANDROID_JAR"
-fi
 DOCUMENTFILE_JAR="${DOCUMENTFILE_JAR:-$PROJECT_DIR/documentfile/classes.jar}"
 R8_JAR="${R8_JAR:-$PROJECT_DIR/r8.jar}"
 RES_DIR="$PROJECT_DIR/res"
@@ -144,12 +64,12 @@ for tool in javac java keytool zip unzip find sed head; do
         MISSING_TOOLS=1
     fi
 done
-[[ -n "$AAPT2_BIN" ]] || { missing_tool aapt2 'Android resource compiler/linker (PATH, ANDROID_BUILD_TOOLS, or Android SDK build-tools)'; MISSING_TOOLS=1; }
-[[ -n "$APKSIGNER_BIN" ]] || { missing_tool apksigner 'Android APK signing tool (PATH, ANDROID_BUILD_TOOLS, or Android SDK build-tools)'; MISSING_TOOLS=1; }
+[[ -n "$AAPT2_BIN" ]] || { missing_tool aapt2 'Android resource compiler/linker (put aapt2 in PATH or set AAPT2 to its executable path)'; MISSING_TOOLS=1; }
+[[ -n "$APKSIGNER_BIN" ]] || { missing_tool apksigner 'Android APK signing tool (put apksigner in PATH or set APKSIGNER to its executable path)'; MISSING_TOOLS=1; }
 ((MISSING_TOOLS == 0)) || exit 1
 
 MISSING_FILES=0
-[[ -s "$ANDROID_JAR" ]] || { missing_file 'Android SDK platform android.jar' "$ANDROID_JAR (set ANDROID_JAR or ANDROID_SDK_ROOT)"; MISSING_FILES=1; }
+[[ -s "$ANDROID_JAR" ]] || { missing_file 'Android SDK platform android.jar' "$ANDROID_JAR (place android.jar here or set ANDROID_JAR explicitly)"; MISSING_FILES=1; }
 [[ -s "$DOCUMENTFILE_JAR" ]] || { missing_file 'AndroidX DocumentFile library classes.jar' "$DOCUMENTFILE_JAR (set DOCUMENTFILE_JAR if stored elsewhere)"; MISSING_FILES=1; }
 [[ -s "$R8_JAR" ]] || { missing_file 'R8/D8 compiler JAR (r8.jar)' "$R8_JAR (set R8_JAR if stored elsewhere)"; MISSING_FILES=1; }
 [[ -s "$MANIFEST" ]] || { missing_file 'Android manifest' "$MANIFEST"; MISSING_FILES=1; }
