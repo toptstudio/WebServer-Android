@@ -16,5 +16,5 @@
 
 -keepclassmembers class * extends android.app.Activity { public void *(android.view.View); }
 -keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
--printusage app/gen/removed-code.txt
--printmapping app/gen/mapping.txt
+-printusage gen/removed-code.txt
+-printmapping gen/mapping.txt
