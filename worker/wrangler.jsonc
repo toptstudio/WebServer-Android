@@ -1,0 +1,1 @@
+{"$schema":"node_modules/wrangler/config-schema.json","name":"webserver-android-relay","main":"worker.mjs","compatibility_date":"2026-12-21","exports":{"RelayDO":{"type":"durable-object","storage":"sqlite"}},"durable_objects":{"bindings":[{"name":"RELAY","class_name":"RelayDO"}]}}
