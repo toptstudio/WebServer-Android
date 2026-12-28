@@ -15,9 +15,26 @@ The build compiles Android resources, compiles Java source, converts compiled cl
 - **Utilities:** `zip`, `unzip`, `find`
 - **Project JARs:**
 
-  - `android.jar`
+  - `android.jar` — install Android SDK Platform 36 separately; this SDK component is not redistributed in this repository.
   - `r8.jar`
   - `documentfile/classes.jar`
+
+The root `.gitignore` intentionally ignores `android.jar`, including `app/android.jar`. Keep this SDK file local and do not force-add it to Git. Obtain it through the official Android SDK package and accept Google's SDK license when prompted. See [Android SDK terms](https://developer.android.com/studio/terms) and [SDK Manager instructions](https://developer.android.com/tools/sdkmanager).
+
+On Termux, when you already have `sdkmanager` available, install the required platform with:
+
+```bash
+sdkmanager --sdk_root="$HOME/android-sdk" --licenses
+sdkmanager --sdk_root="$HOME/android-sdk" "platforms;android-36"
+```
+
+Then copy the local platform JAR into this project's `app/` directory:
+
+```bash
+cp "$HOME/android-sdk/platforms/android-36/android.jar" ./android.jar
+```
+
+Alternatively, set `ANDROID_JAR` to the SDK platform JAR's full path when running `build.sh`; the file does not need to be copied into the project.
 
 Bash is required to run the scripts. Each command-line tool must be available in the current environment. When a tool is missing, the build reports the exact command and what to install. Use binaries compatible with the host, such as Termux-compatible tools on Android or Termux APK or Linux binaries on a Linux machine.
 

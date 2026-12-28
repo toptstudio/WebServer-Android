@@ -2,6 +2,17 @@
 
 This repository contains third-party software. The root `LICENSE` (MIT) applies to ToptStudio's original project code only; it does not replace or override the licenses of third-party components listed below.
 
+## Android SDK Platform 36 (local build dependency; not redistributed)
+
+- **Component:** Android SDK Platform 36, including its `android.jar` API stubs.
+- **Use:** Compile-time Android API classes required by `app/build.sh`.
+- **License:** Google's Android Software Development Kit License Agreement (`android-sdk-license`), accepted by each person who obtains and uses the SDK package.
+- **Upstream package:** `platforms;android-36`.
+- **Official terms:** https://developer.android.com/studio/terms
+- **Installation:** https://developer.android.com/tools/sdkmanager
+
+This repository does not distribute the SDK platform JAR. Obtain it directly from the official Android SDK distribution and comply with its terms. The root `.gitignore` excludes `android.jar`, including `app/android.jar`, so a local copy can be used for building without being committed. A notice in this repository is not a grant of permission to redistribute Google's SDK components.
+
 ## AndroidX DocumentFile
 
 - **Component:** `androidx.documentfile:documentfile`
