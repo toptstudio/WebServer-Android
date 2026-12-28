@@ -50,11 +50,7 @@
             android:parentActivityName="studio.topt.webserver.ui.MainActivity"
             android:theme="@style/AppTheme" />
 
-        <activity
-            android:name="studio.topt.webserver.ui.SshTunnelActivity"
-            android:exported="false"
-            android:label="@string/ssh_tunnel_title"
-            android:theme="@style/AppTheme" />
+        
 
         <activity
             android:name="studio.topt.webserver.ui.MainActivity"
