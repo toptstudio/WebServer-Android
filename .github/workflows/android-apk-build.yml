@@ -10,7 +10,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
   security-events: write
 
 concurrency:
@@ -233,25 +233,29 @@ jobs:
           test -s app/reports/code-review.md || { echo "Automated code review report is missing or empty." >&2; exit 1; }
           test -s app/reports/java-source-minification.md || { echo "Java source minification report is missing or empty." >&2; exit 1; }
 
-          {
-            printf 'Branch: %s\n' "${GITHUB_REF_NAME}"
-            printf 'Commit: %s\n' "$GITHUB_SHA"
-            printf 'Built at (UTC): %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-            printf 'Version: 9.9.9\n'
-            printf 'Version code: 1001\n'
-            printf 'Minimum Android: 5.0 (API 21)\n'
-            printf 'Target Android: 17 (API 37)\n'
-            printf 'SDK Platform: android-%s\n' "$ANDROID_PLATFORM_VERSION"
-            printf 'Build Tools: %s\n' "$BUILD_TOOLS_VERSION"
-            printf 'Java optimization: R8 shrinking, optimization, and obfuscation\n'
-            printf 'Java source compaction: %s\n' "$(grep '^Bytes saved:' app/reports/java-source-minification.md | sed 's/^Bytes saved: //') bytes"
-            printf 'R8 removed-code report lines: %s\n' "$(wc -l < app/gen/removed-code.txt | tr -d '[:space:]')"
-            printf 'R8 mapping lines: %s\n' "$(wc -l < app/gen/mapping.txt | tr -d '[:space:]')"
-            printf 'Signed APK size: %s bytes\n' "$(wc -c < "$APK_PATH" | tr -d '[:space:]')"
-            printf 'APK: %s\n' "$APK_PATH"
-            printf 'SHA-256: %s\n' "$(sha256sum "$APK_PATH" | awk '{print $1}')"
-          } | tee app/bin/build-info.txt
 
+
+      - name: Replace WebServer Android 9.9.9 Beta 2 release APK
+        if: ${{ github.ref_name == 'Online-Mode' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: v9.9.9-beta.2
+          APK_PATH: app/bin/${{ env.APK_NAME }}-signed.apk
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -s "$APK_PATH"
+          gh release view "$RELEASE_TAG" >/dev/null
+
+          if gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fxq 'build-info.txt'; then
+            gh release delete-asset "$RELEASE_TAG" build-info.txt --yes
+          fi
+
+          gh release upload "$RELEASE_TAG" \
+            "$APK_PATH#WebServer-Android-9.9.9-beta.2.apk" \
+            --clobber
+
+          echo "Replaced Beta 2 APK and removed the build-info.txt release asset."
       - name: Upload signed APK
         uses: actions/upload-artifact@v7
         with:
@@ -259,7 +263,6 @@ jobs:
           path: |
             app/bin/${{ env.APK_NAME }}-signed.apk
             app/bin/apk-badging.txt
-            app/bin/build-info.txt
             app/bin/manifest-tree.txt
             app/reports/code-review.md
             app/reports/ai-comments-removed.md
