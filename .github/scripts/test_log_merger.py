@@ -39,4 +39,13 @@ assert "LogMerger" not in setup
 assert "Copy merged" not in setup
 assert "Merged application and Cloudflare logs" not in setup
 assert "String cloudflareLogTail=" in setup
+
+assert "java.util.regex" not in merger
+assert "Pattern.compile" not in merger
+assert "Matcher" not in merger
+assert "replaceAll(" not in merger
+assert "parseEntryStart(String line)" in merger
+assert "timestampEnd(String value, int start)" in merger
+assert "parseExceptionSummary(String value)" in merger
+assert "MAX_INPUT_LINES = 12000" in merger
 print("Per-file duplicate log compaction tests passed.")
