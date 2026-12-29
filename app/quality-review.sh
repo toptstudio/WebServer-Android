@@ -174,18 +174,31 @@ format_java() {
 
 minify_java() {
   require_tool python3
+  local expected_files reported_files
+  python3 .github/scripts/minify-java-source.py app/src --report "$JAVA_REPORT" --check
   python3 .github/scripts/minify-java-source.py app/src --report "$JAVA_REPORT"
+
   if grep -q '^## Files safely skipped' "$JAVA_REPORT"; then
     cat "$JAVA_REPORT" >&2
-    echo "Java source compaction skipped files; resolve the lexical-safety reason before building." >&2
+    echo "Java source compaction preflight failed; no Java sources were modified." >&2
     return 1
   fi
+
+  expected_files="$(find app/src -type f -name '*.java' | wc -l | tr -d '[:space:]')"
+  reported_files="$(grep -c '^| app/src/.*|' "$JAVA_REPORT" || true)"
+  if [[ "$expected_files" != "$reported_files" ]]; then
+    printf 'Java source compaction report mismatch: expected %s files, reported %s.\n' \
+      "$expected_files" "$reported_files" >&2
+    return 1
+  fi
+
   {
     echo
     echo '## Java source minification'
-    sed -n '3,7p' "$JAVA_REPORT"
+    sed -n '3,8p' "$JAVA_REPORT"
     echo
-    echo 'Java source compaction keeps compiler line positions and preserves required comments and all literal contents.'
+    echo 'Every Java file is preflighted before changes; the report records its byte-level result.'
+    echo 'String, character, and text-block contents plus original CR/LF line endings are preserved.'
   } >> "$REPORT"
 }
 
