@@ -1,31 +1,24 @@
 # Automated source cleanup and production optimization
 
-- Java source is formatted with google-java-format 1.28.0.
-- Java bytecode is shrunk, optimized, and obfuscated by R8 during APK compilation.
-- Java source is not whitespace-stripped: doing so does not reduce APK size and harms diagnostics.
-- High-confidence AI editing narration is removed using Pygments language lexers; licenses, documentation, TODO/FIXME, security and tool directives are preserved.
+- JavaScript, embedded JavaScript, CSS, HTML, and documentation assets are minified with pinned tools.
+- Java source is token-safely compacted after formatting; literals and original newline positions are preserved.
+- Javadocs, license notices, CodeQL directives, TODO/FIXME markers, and protocol/security explanations are preserved.
+- Java bytecode is independently shrunk, optimized, and obfuscated by R8 during APK compilation.
+- AI editing narration is removed using language-aware lexers without editing string literals.
 
-## Embedded CSS and HTML minification
+## Embedded CSS, HTML, and documentation minification
 
-## Embedded CSS minification
-- WebUiCss.CSS: 50918 -> 49346 characters.
-- WebUiCss.ERROR_404_CSS: 1390 -> 1374 characters.
-
-## Embedded HTML minification
-- WebUiHtml.FRAG_HEAD: 989 -> 986 characters.
-- WebUiHtml.FRAG_TOP: 6083 -> 4124 characters.
-- WebUiHtml.FRAG_BOTTOM: 10366 -> 8182 characters.
-- Embedded WebIcons expressions preserved: 23.
-
-## Documentation HTML minification
-- docs/index.html: 566952 -> 566952 bytes.
-
-## JavaScript minification
-- app/res/raw/web_ui_script.js: 95128 -> 95128 bytes.
+## JavaScript source minification
+- app/res/raw/web_ui_script.js: 95128 -> 95110 bytes.
 - app/worker/worker.mjs: 9887 -> 9887 bytes.
-- docs/sw.js: 3380 -> 2667 bytes.
-- Java files formatted successfully.
+- docs/sw.js: 2667 -> 2665 bytes.
+- Java formatting completed for 51 source files.
 
-## Final validation
-- JavaScript syntax checks passed.
-- Cloudflare Worker source/resource match.
+## Java source minification
+Files scanned: 47
+Bytes before: 655551
+Bytes after: 531595
+Bytes saved: 123956 (18.91%)
+
+
+Java source compaction keeps compiler line positions and preserves required comments and all literal contents.
