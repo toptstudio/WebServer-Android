@@ -94,6 +94,7 @@ jobs:
           languages: java
           build-mode: manual
           queries: security-extended
+        packs: codeql/java-queries:AlertSuppression.ql
 
       - name: Remove AI status comments and minify web assets
         run: bash ./app/quality-review.sh
