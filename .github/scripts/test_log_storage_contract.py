@@ -22,8 +22,8 @@ assert "PENDING" in storage and "flushPending" in storage
 assert "removeLegacyPrivateCopies" in storage
 assert "LogFileStorage.append(GlobalVars.appContext, FILE_NAME, text)" in app_logger
 assert "LogFileStorage.append(context, FILE_NAME, line +" in cloudflare_logger
-assert 'SimpleDateFormat("yyyy-MM-dd",Locale.US)' in app_logger
-assert 'SimpleDateFormat("yyyy-MM-dd",Locale.US)' in cloudflare_logger
+assert 'SimpleDateFormat("yyyy-MM-dd", Locale.US)' in app_logger
+assert 'SimpleDateFormat("yyyy-MM-dd", Locale.US)' in cloudflare_logger
 assert "yyyy-MM-dd HH:mm:ss.SSS" not in app_logger
 assert "yyyy-MM-dd HH:mm:ss.SSS" not in cloudflare_logger
 assert "[Source: " in app_logger and "[Source: " in cloudflare_logger
