@@ -44,6 +44,18 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
         self.assertNotIn("localhostHttpsEnabled", SERVER_SERVICE)
         self.assertIn('Socket local=new Socket();local.connect(new InetSocketAddress("127.0.0.1",localPort)', connector)
 
+    def test_cloudflare_hosting_does_not_require_https_or_secure_mode(self):
+        activity = (ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java").read_text(encoding="utf-8")
+        self.assertNotIn("Host HTML is OFF. Set a Secure Mode password", activity)
+        self.assertNotIn('setStatus("Host HTML is OFF', activity)
+        self.assertIn("Secure Mode is disabled while Host HTML is off", activity)
+        self.assertIn("your HTML, PHP, and HTTPS preferences will be preserved", activity)
+        self.assertNotIn("AuthManager", HOSTING_SERVICE)
+        self.assertNotIn("https_enabled", HOSTING_SERVICE.split("GlobalVars.httpsEnabled=settings.optBoolean", 1)[-1].split("SettingsManager.updateSetting(this,\"server_running\"", 1)[0])
+        self.assertNotIn("Restarting the local server to enable HTTPS", HOSTING_SERVICE)
+        self.assertIn('GlobalVars.httpsEnabled=settings.optBoolean("https_enabled",false)', HOSTING_SERVICE)
+        self.assertIn("Reusing the existing Android server", HOSTING_SERVICE)
+
     def test_hosting_waits_for_a_real_http_status_line_not_only_a_tcp_port(self):
         self.assertIn("HEAD / HTTP/1.1", HOSTING_SERVICE)
         self.assertIn("readHttpStatusLine(test.getInputStream())", HOSTING_SERVICE)
@@ -112,10 +124,10 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
             "private void stopOwnedServerServiceIfNeeded()",
             "private void createNotificationChannel()",
         )
-        self.assertIn("boolean serverRunning=ServerService.isRunning();", body)
-        self.assertIn("if(!serviceStartedForHosting&&!serverRunning)return;", body)
+        self.assertIn("if(!serviceStartedForHosting)return;", body)
         self.assertIn('SettingsManager.updateSetting(this,"server_running",false);', body)
         self.assertIn('stopService(new Intent(this,ServerService.class));', body)
+        self.assertNotIn("boolean serverRunning=ServerService.isRunning();", body)
 
     def test_cloudflare_success_status_uses_cloudflare_and_website_wording(self):
         activity = (ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java").read_text(encoding="utf-8")

@@ -97,6 +97,9 @@ jobs:
       - name: Test SAF diagnostic log storage
         run: python3 .github/scripts/test_log_storage_contract.py
 
+      - name: Test merged diagnostic logs
+        run: python3 .github/scripts/test_log_merger.py
+
       - name: Test Cloudflare guide and edge-to-edge UI
         run: python3 .github/scripts/test_cloudflare_guide_ui.py
 
