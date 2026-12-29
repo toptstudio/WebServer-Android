@@ -155,24 +155,18 @@ def make_template_fragment(pieces, expressions, marker_index):
             key = "E" + str(marker_index[0]).zfill(3)
             marker_index[0] += 1
             expressions[key] = value
-            output.append(
-                '<webui-java-expression-marker data-key="' + key
-                + '"></webui-java-expression-marker>'
-            )
+            output.append("<!--WEBUI_JAVA_EXPR_" + key + "-->")
     return "".join(output)
 
 def restore_template_fragment(minified: str, expressions):
-    pattern = re.compile(
-        r"""<webui-java-expression-marker\b[^>]*\bdata-key=(?:"(E[0-9]{3})"|'(E[0-9]{3})'|(E[0-9]{3}))[ \t]*/?>"""
-        r"</webui-java-expression-marker>"
-    )
+    pattern = re.compile(r"<!--WEBUI_JAVA_EXPR_(E[0-9]{3})-->")
     pieces = []
     cursor = 0
     seen = []
     for match in pattern.finditer(minified):
         if match.start() > cursor:
             pieces.append(("text", minified[cursor:match.start()]))
-        key = next(group for group in match.groups() if group is not None)
+        key = match.group(1)
         if key not in expressions:
             raise ValueError("HTML minifier produced an unknown Java expression marker: " + key)
         pieces.append(("expr", expressions[key]))
@@ -202,7 +196,7 @@ def minify_embedded_html(java_html_path: Path, report_path: Path):
     marked_bottom = make_template_fragment(bottom_pieces, expressions, marker_index)
     css_marker = "__WEBUI_CSS_PAYLOAD_MARKER__"
     marked_head = marked_head.replace("<style>", "<style>" + css_marker, 1)
-    dynamic_marker = "<webui-dynamic-insertion-marker></webui-dynamic-insertion-marker>"
+    dynamic_marker = "<!--WEBUI_DYNAMIC_INSERTION_MARKER-->"
     template = marked_head + marked_top + dynamic_marker + marked_bottom + "</body></html>"
     optimized = minify_text(template, "html")
     if optimized.count(dynamic_marker) != 1:

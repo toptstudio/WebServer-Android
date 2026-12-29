@@ -48,9 +48,9 @@ class EmbeddedAssetMinifierTests(unittest.TestCase):
         reparsed, _, _ = MINIFIER.parse_java_template_constant(rebuilt, "FRAG_TOP")
         self.assertEqual(reparsed, pieces)
 
-    def test_restores_html_minifier_unquoted_marker_attributes(self):
+    def test_restores_html_comment_expression_markers(self):
         expressions = {"E000": "WebIcons.MENU_TOGGLE"}
-        html = '<webui-java-expression-marker data-key=E000></webui-java-expression-marker>'
+        html = "<!--WEBUI_JAVA_EXPR_E000-->"
         pieces, seen = MINIFIER.restore_template_fragment(html, expressions)
         self.assertEqual(seen, ["E000"])
         self.assertEqual(pieces, [("expr", "WebIcons.MENU_TOGGLE")])
