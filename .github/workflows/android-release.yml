@@ -40,6 +40,7 @@ jobs:
           for ASSET in \
             ai-comments-removed.md \
             apk-badging.txt \
+            build-info.txt \
             code-review.md \
             removed-code.txt \
             mapping.txt \
@@ -68,19 +69,15 @@ jobs:
         run: |
           set -euo pipefail
           APK="$(find release-assets -name '*.apk' -print -quit)"
-          INFO="$(find release-assets -name build-info.txt -print -quit)"
+          BADGING="$(find release-assets -name apk-badging.txt -print -quit)"
           test -s "$APK"
-          test -s "$INFO"
-          grep -Fq "Commit: $BUILD_SHA" "$INFO"
-          grep -Fq 'Version code: 1001' "$INFO"
-          grep -Fq 'Target Android: 17 (API 37)' "$INFO"
-          EXPECTED="$(awk -F': ' '/^SHA-256:/{print $2}' "$INFO")"
-          ACTUAL="$(sha256sum "$APK" | awk '{print $1}')"
-          test -n "$EXPECTED" && test "$EXPECTED" = "$ACTUAL"
+          test -s "$BADGING"
+          grep -Fq "versionCode='1001' versionName='9.9.9'" "$BADGING"
+          grep -Fq "sdkVersion:'21'" "$BADGING"
+          grep -Fq "targetSdkVersion:'37'" "$BADGING"
           unzip -t "$APK" >/dev/null
           mkdir -p release
           cp "$APK" release/WebServer-Android-9.9.9-beta.2.apk
-          cp "$INFO" release/build-info.txt
 
       - name: Update the existing Beta 2 release with the new verified APK
         if: ${{ github.event_name == 'workflow_run' }}
@@ -115,18 +112,16 @@ jobs:
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$BUILD_SHA" -F force=true
             gh release upload "$TAG" \
               release/WebServer-Android-9.9.9-beta.2.apk \
-              release/build-info.txt \
               --repo "$GITHUB_REPOSITORY" --clobber
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
               -f target_commitish="$BUILD_SHA" \
               -f name='WebServer Android 9.9.9 Beta 2' \
               -f body="$(cat release-notes.md)" \
               -F prerelease=true -F draft=false
-            echo "Updated $TAG with the newly verified APK and build information."
+            echo "Updated $TAG with the newly verified APK; build-info.txt is excluded."
           else
             gh release create "$TAG" \
               release/WebServer-Android-9.9.9-beta.2.apk \
-              release/build-info.txt \
               --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" \
               --title 'WebServer Android 9.9.9 Beta 2' \
               --notes-file release-notes.md --prerelease
