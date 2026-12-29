@@ -160,7 +160,7 @@ throw new IOException("Incomplete request headers");
 this.toClient.setSoTimeout(900000);
 byte[]headerBytes=headerBuf.toByteArray();
 String headerStr=new String(headerBytes,"ISO-8859-1");
-String[]lines=headerStr.split("\\r?\\n");
+String[]lines=headerStr.split("\r?\n");
 String method="GET";
 String requestedPath="";
 long contentLength=0;
@@ -223,22 +223,14 @@ serveFavicon();
 return;
 }
 Map<String,String>query=parseQueryParams(requestedPath);
-boolean authAction=
-"auth-unlock".equals(query.get("action"))||"auth-lock".equals(query.get("action"));
-boolean browserWriteRequest=
-"POST".equals(method)
-&&(originHeader!=null
-||refererHeader!=null
-||browserSessionToken!=null
-||authAction);
-if(browserWriteRequest
+if("POST".equals(method)
 &&!isSameOriginWriteRequest(
 originHeader,refererHeader,hostHeader,forwardedProtoHeader)){
 sendJsonHttpError(
 403,
 "Forbidden",
 "Cross-origin write requests are blocked.",
-"Cache-Control: no-store\\r\\nVary: Origin\\r\\n");
+"Cache-Control: no-store\r\nVary: Origin\r\n");
 return;
 }
 // codeql[java/user-controlled-bypass]
@@ -2050,7 +2042,7 @@ File real=resolveArchiveFileIfReal(storage,relPath);
 if(real!=null&&real.isFile())return real;
 long size=storage.length(relPath);
 long modified=storage.lastModified(relPath);
-String identity=relPath+"\\n"+size+"\\n"+modified;
+String identity=relPath+"\n"+size+"\n"+modified;
 String key;
 try{
 byte[]digest=
@@ -2276,15 +2268,15 @@ this.rawOut.write(
 +cspNonce
 +"'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
 +" blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self';"
-+" form-action 'self'; frame-ancestors 'none'\\r"
-+"\\n"
-+"X-Content-Type-Options: nosniff\\r"
-+"\\n"
-+"X-Frame-Options: DENY\\r"
-+"\\n"
-+"Referrer-Policy: same-origin\\r"
-+"\\n"
-+"Permissions-Policy: camera=(), microphone=(), geolocation=()\\r\\n"
++" form-action 'self'; frame-ancestors 'none'\r"
++"\n"
++"X-Content-Type-Options: nosniff\r"
++"\n"
++"X-Frame-Options: DENY\r"
++"\n"
++"Referrer-Policy: same-origin\r"
++"\n"
++"Permissions-Policy: camera=(), microphone=(), geolocation=()\r\n"
 .getBytes(StandardCharsets.UTF_8));
 this.rawOut.write("Connection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8));
 PrintWriter out=
@@ -2332,7 +2324,7 @@ return text.replace("\\","\\\\")
 .replace("\"","\\\"")
 .replace("<","\\x3c")
 .replace(">","\\x3e")
-.replace("\n","\\n");
+.replace("\n","\n");
 }
 
 private Map<String,String>parseFormData(String body){
@@ -2380,7 +2372,7 @@ sendJsonHttpError(
 "Method Not Allowed",
 "This is a static website route. Use the Secure Mode-protected storage API to create or"
 +" modify stored files.",
-"Allow: GET, HEAD\\r\\n");
+"Allow: GET, HEAD\r\n");
 return;
 }
 Map<String,String>query=parseQueryParams(requestedPath);
@@ -2555,10 +2547,10 @@ case'\f':
 sb.append("\\f");
 break;
 case'\n':
-sb.append("\\n");
+sb.append("\n");
 break;
 case'\r':
-sb.append("\\r");
+sb.append("\r");
 break;
 case'\t':
 sb.append("\\t");
