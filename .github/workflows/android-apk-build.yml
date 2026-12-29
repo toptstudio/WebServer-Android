@@ -251,9 +251,13 @@ jobs:
             gh release delete-asset "$RELEASE_TAG" build-info.txt --yes
           fi
 
-          gh release upload "$RELEASE_TAG" \
-            "$APK_PATH#WebServer-Android-9.9.9-beta.2.apk" \
-            --clobber
+          if gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fxq 'WebServer-Android-Online-Mode-signed.apk'; then
+            gh release delete-asset "$RELEASE_TAG" WebServer-Android-Online-Mode-signed.apk --yes
+          fi
+
+          BETA2_APK_PATH=app/bin/WebServer-Android-9.9.9-beta.2.apk
+          cp "$APK_PATH" "$BETA2_APK_PATH"
+          gh release upload "$RELEASE_TAG" "$BETA2_APK_PATH" --clobber
 
           echo "Replaced Beta 2 APK and removed the build-info.txt release asset."
       - name: Upload signed APK
