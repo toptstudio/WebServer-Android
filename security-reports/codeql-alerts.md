@@ -2,10 +2,10 @@
 
 - Repository: `toptstudio/WebServer-Android`
 - Branch scanned: `Online-Mode`
-- Source commit for this report run: `a7eada09a2cc9f7a80971bd4a6cd4387623a3aa8`
+- Source commit for this report run: `831f8998df373a33ee4da5ffb4d2d3c6c588e519`
 - Generated (UTC): `see workflow run`
-- Total alert records: **65**
-- Open: **13** | Dismissed: **0** | Fixed: **52**
+- Total alert records: **67**
+- Open: **13** | Dismissed: **0** | Fixed: **54**
 
 ## Open alert severity
 
@@ -70,8 +70,8 @@
 | [#52](https://github.com/toptstudio/WebServer-Android/security/code-scanning/52) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
 | [#53](https://github.com/toptstudio/WebServer-Android/security/code-scanning/53) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
 | [#54](https://github.com/toptstudio/WebServer-Android/security/code-scanning/54) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
-| [#55](https://github.com/toptstudio/WebServer-Android/security/code-scanning/55) | open | high | `java/weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:377` | Use of a broken or risky cryptographic algorithm |
-| [#56](https://github.com/toptstudio/WebServer-Android/security/code-scanning/56) | open | high | `java/rsa-without-oaep` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:366` | Use of RSA algorithm without OAEP |
+| [#55](https://github.com/toptstudio/WebServer-Android/security/code-scanning/55) | fixed | high | `java/weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:377` | Use of a broken or risky cryptographic algorithm |
+| [#56](https://github.com/toptstudio/WebServer-Android/security/code-scanning/56) | fixed | high | `java/rsa-without-oaep` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:366` | Use of RSA algorithm without OAEP |
 | [#57](https://github.com/toptstudio/WebServer-Android/security/code-scanning/57) | open | high | `java/potentially-weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:2` | Use of a potentially broken or risky cryptographic algorithm |
 | [#58](https://github.com/toptstudio/WebServer-Android/security/code-scanning/58) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/AuthManager.java:1` | User-controlled bypass of sensitive method |
 | [#59](https://github.com/toptstudio/WebServer-Android/security/code-scanning/59) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
@@ -81,6 +81,8 @@
 | [#63](https://github.com/toptstudio/WebServer-Android/security/code-scanning/63) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
 | [#64](https://github.com/toptstudio/WebServer-Android/security/code-scanning/64) | open | high | `java/toctou-race-condition` | `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:3` | Time-of-check time-of-use race condition |
 | [#65](https://github.com/toptstudio/WebServer-Android/security/code-scanning/65) | open | medium | `java/android/missing-certificate-pinning` | `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:2` | Android missing certificate pinning |
+| [#66](https://github.com/toptstudio/WebServer-Android/security/code-scanning/66) | open | high | `java/weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:379` | Use of a broken or risky cryptographic algorithm |
+| [#67](https://github.com/toptstudio/WebServer-Android/security/code-scanning/67) | open | high | `java/rsa-without-oaep` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:367` | Use of RSA algorithm without OAEP |
 
 ## Full finding messages
 
@@ -595,7 +597,7 @@ Sensitive method may not be executed depending on a this condition, which flows 
 
 ### Alert #55 — java/weak-cryptographic-algorithm
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:377`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/55
@@ -604,7 +606,7 @@ Cryptographic algorithm AES/CBC/PKCS5Padding is insecure. CBC mode with PKCS#5 o
 
 ### Alert #56 — java/rsa-without-oaep
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:366`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/56
@@ -696,4 +698,22 @@ This uses the state of currentFragments which is checked at a previous call. But
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/65
 
 This network call does not implement certificate pinning. (no explicitly trusted domains)
+
+### Alert #66 — java/weak-cryptographic-algorithm
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:379`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/66
+
+Cryptographic algorithm AES/CBC/PKCS5Padding is insecure. CBC mode with PKCS#5 or PKCS#7 padding is vulnerable to padding oracle attacks. Consider using GCM instead.
+
+### Alert #67 — java/rsa-without-oaep
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:367`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/67
+
+This specification is used to initialize an RSA cipher without OAEP padding.
 
