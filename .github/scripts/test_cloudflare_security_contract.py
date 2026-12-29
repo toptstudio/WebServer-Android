@@ -29,7 +29,7 @@ assert "https://api.cloudflare.com/client/v4" in api
 assert "// codeql[java/potentially-weak-cryptographic-algorithm]" in connector
 assert "RFC 6455 requires SHA-1 for the Sec-WebSocket-Accept" in connector
 assert "// codeql[java/user-controlled-bypass]" in server
-assert "expires its cookie; it grants no authenticated access" in server
-assert "only after AuthManager.authenticate accepts" in server
+assert "WebAuthSessionManager.revoke(browserSessionToken,clientAddress)" in server
+assert "AuthManager.authenticate(" in server
 assert server.count("// codeql[java/user-controlled-bypass]") == 2
 print("Cloudflare secret and intent handling tests passed.")
