@@ -1,9 +1,9 @@
 # Java source minification
 
 Files scanned: 51
-Bytes before: 818233
-Bytes after: 639017
-Bytes saved: 179216 (21.90%)
+Bytes before: 818333
+Bytes after: 639090
+Bytes saved: 179243 (21.90%)
 Mode: write
 
 String, character, and text-block literals are preserved exactly. License notices, API documentation, compiler directives, security notes, TODO/FIXME markers, and useful code explanations are retained; nontechnical narration is removed.
@@ -20,7 +20,7 @@ Every input passes lexical-safety and idempotence checks before files are writte
 | app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java | 37625 | 28773 | 8852 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java | 22116 | 17390 | 4726 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java | 7354 | 5982 | 1372 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java | 25213 | 20644 | 4569 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java | 25313 | 20717 | 4596 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 85076 | 65520 | 19556 | minified |
 | app/src/studio/topt/webserver/receiver/MainReceiver.java | 3157 | 2543 | 614 | minified |
 | app/src/studio/topt/webserver/receiver/NotificationActionReceiver.java | 2139 | 1886 | 253 | minified |
