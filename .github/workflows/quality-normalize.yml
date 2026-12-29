@@ -1,0 +1,83 @@
+name: Normalize Online-Mode Source
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - Online-Mode
+    paths:
+      - "app/src/**"
+      - "app/worker/**"
+      - "app/res/raw/**"
+      - "app/quality-review.sh"
+      - ".github/scripts/**"
+      - ".github/workflows/android-apk-build.yml"
+      - ".github/workflows/quality-normalize.yml"
+      - "app/build.sh"
+      - "app/AndroidManifest.xml"
+      - "app/proguard-rules.pro"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: normalize-online-mode-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  normalize:
+    if: ${{ github.actor != 'github-actions[bot]' }}
+    name: Clean, format, minify, and persist branch sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the requested branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Normalize source files and web assets
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash ./app/quality-review.sh
+          git diff --check
+
+      - name: Commit normalized sources to the branch
+        id: commit
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -- \
+            app/src \
+            app/worker/worker.mjs \
+            app/res/raw \
+            app/reports
+
+          if git diff --cached --quiet; then
+            echo "No source cleanup changes were necessary."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Normalize Java sources, comments, and web assets"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Dispatch APK build for the normalized branch head
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          gh workflow run android-apk-build.yml --ref "$GITHUB_REF_NAME"
+          echo "Dispatched Android APK Build for $GITHUB_REF_NAME."
