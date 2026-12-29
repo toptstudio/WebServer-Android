@@ -119,18 +119,27 @@ jobs:
       - name: Compact Java source without changing tokens
         run: bash ./app/quality-review.sh minify-java
 
-      - name: Validate normalized outputs
+      - name: Validate JavaScript syntax
+        run: bash ./app/quality-review.sh validate-javascript
+
+      - name: Validate Worker source/resource match
+        run: bash ./app/quality-review.sh validate-worker-sync
+
+      - name: Check for leftover minifier temporary files
+        run: bash ./app/quality-review.sh validate-temporary-files
+
+      - name: Check source diff whitespace
+        run: bash ./app/quality-review.sh validate-diff
+
+      - name: Verify optimization reports
         shell: bash
         run: |
           set -Eeuo pipefail
-          bash ./app/quality-review.sh validate
           test -s app/reports/ai-comments-removed.md
           test -s app/reports/code-review.md
           test -s app/reports/java-source-minification.md
           grep -Fq 'Java source minification' app/reports/code-review.md
           grep -Fq 'Bytes saved:' app/reports/java-source-minification.md
-          cmp -s app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js
-          git diff --check
 
       - name: Commit normalized sources to the branch
         shell: bash

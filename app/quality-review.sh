@@ -163,32 +163,50 @@ minify_java() {
   } >> "$REPORT"
 }
 
-validate_outputs() {
+validate_javascript() {
   require_tool node
-  {
-    echo
-    echo '## Final validation'
-  } >> "$REPORT"
-
   node --check app/res/raw/web_ui_script.js
   node --check app/worker/worker.mjs
   node --check docs/sw.js
+  echo "JavaScript syntax checks passed."
+}
+
+validate_worker_sync() {
   cmp -s app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js || {
     echo 'Cloudflare Worker source/resource mismatch after minification.' >&2
     exit 1
   }
+  echo "Cloudflare Worker source/resource parity passed."
+}
 
+validate_temporary_files() {
   if find app/src app/res/raw app/worker docs -type f \
       \( -name '*.quality-temp.*' -o -name '*.quality-minify.*' -o -name '*.tmp.js' -o -name '*.tmp.mjs' \) \
       -print -quit | grep -q .; then
     echo 'Temporary minification files were left in the repository.' >&2
     exit 1
   fi
+  echo "No temporary minification files remain."
+}
 
+validate_diff() {
   git diff --check
-  printf '%s\n' \
+  echo "Whitespace and diff checks passed."
+}
+
+validate_outputs() {
+  {
+    echo
+    echo '## Final validation'
+  } >> "$REPORT"
+  validate_javascript
+  validate_worker_sync
+  validate_temporary_files
+  validate_diff
+  printf '%s\\n' \
     '- JavaScript syntax checks passed for every standalone runtime entry.' \
     '- Cloudflare Worker source/resource byte match verified.' \
+    '- No temporary minifier files remain.' \
     '- Whitespace/diff validation passed.' >> "$REPORT"
 }
 
@@ -228,10 +246,14 @@ case "${1:-all}" in
   javascript) initialize_report; minify_javascript ;;
   format-java) format_java ;;
   minify-java) minify_java ;;
+  validate-javascript) validate_javascript ;;
+  validate-worker-sync) validate_worker_sync ;;
+  validate-temporary-files) validate_temporary_files ;;
+  validate-diff) validate_diff ;;
   validate) validate_outputs ;;
   all) all ;;
   *)
-    echo "Usage: $0 {tests|comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-minify-js|embedded-html-minify-css|embedded-html-dynamic|embedded-html-css-boundary|embedded-html-closing-boundary|embedded-html-style-opening|embedded-html-style-closing|embedded-html-style-boundary|embedded-html-split|embedded-html-icons|embedded-html-write|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|minify-java|validate|all}" >&2
+    echo "Usage: $0 {tests|comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-minify-js|embedded-html-minify-css|embedded-html-dynamic|embedded-html-css-boundary|embedded-html-closing-boundary|embedded-html-style-opening|embedded-html-style-closing|embedded-html-style-boundary|embedded-html-split|embedded-html-icons|embedded-html-write|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|minify-java|validate-javascript|validate-worker-sync|validate-temporary-files|validate-diff|validate|all}" >&2
     exit 2
     ;;
 esac
