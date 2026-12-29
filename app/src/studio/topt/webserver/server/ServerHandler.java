@@ -2264,19 +2264,15 @@ this.rawOut.write(
 "Cache-Control: no-store, no-cache, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n"
 .getBytes(StandardCharsets.UTF_8));
 this.rawOut.write(
-"Content-Security-Policy: default-src 'self'; script-src 'nonce-"
+("Content-Security-Policy: default-src 'self'; script-src 'nonce-"
 +cspNonce
 +"'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
 +" blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self';"
-+" form-action 'self'; frame-ancestors 'none'\r"
-+"\n"
-+"X-Content-Type-Options: nosniff\r"
-+"\n"
-+"X-Frame-Options: DENY\r"
-+"\n"
-+"Referrer-Policy: same-origin\r"
-+"\n"
-+"Permissions-Policy: camera=(), microphone=(), geolocation=()\r\n"
++" form-action 'self'; frame-ancestors 'none'\r\n"
++"X-Content-Type-Options: nosniff\r\n"
++"X-Frame-Options: DENY\r\n"
++"Referrer-Policy: same-origin\r\n"
++"Permissions-Policy: camera=(), microphone=(), geolocation=()\r\n")
 .getBytes(StandardCharsets.UTF_8));
 this.rawOut.write("Connection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8));
 PrintWriter out=
