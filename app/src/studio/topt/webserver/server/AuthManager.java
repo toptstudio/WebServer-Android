@@ -205,7 +205,7 @@ public final class AuthManager {
         decoded = new String(decodedBytes, StandardCharsets.UTF_8);
       }
     } catch (Exception invalidHeader) {
-      // Malformed Basic credentials are still failed authentication attempts.
+
       decoded = "";
     } finally {
       if (decodedBytes != null) Arrays.fill(decodedBytes, (byte) 0);

@@ -1132,8 +1132,8 @@ public final class CloudflareSetupActivity extends Activity {
     }
   }
 
-  private CloudflareSecretStore.Credentials loadCredentialsOrNull(
-      android.content.Context context) throws Exception {
+  private CloudflareSecretStore.Credentials loadCredentialsOrNull(android.content.Context context)
+      throws Exception {
     try {
       return CloudflareSecretStore.load(context);
     } catch (CloudflareSecretStore.ReconnectRequiredException legacyCredentials) {

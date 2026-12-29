@@ -1,5 +1,7 @@
-# AI status-comment cleanup
+# AI comment detection and cleanup
 
-Removed: 0
+Files scanned: 57
 
-- No matching comments found.
+Removed: 1
+
+- app/src/studio/topt/webserver/server/AuthManager.java:208 | explicitly identified AI narration example | Malformed Basic credentials are still failed authentication attempts.

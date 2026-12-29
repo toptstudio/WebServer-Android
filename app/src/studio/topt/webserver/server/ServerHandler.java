@@ -808,8 +808,8 @@ public class ServerHandler implements Runnable {
     }
   }
 
-  private boolean authorizeRequest(
-      boolean writeRequest, boolean authRequired, boolean authOk) throws IOException {
+  private boolean authorizeRequest(boolean writeRequest, boolean authRequired, boolean authOk)
+      throws IOException {
     if (!writeRequest) return true;
     if (!authRequired) {
       sendJsonHttpError(
