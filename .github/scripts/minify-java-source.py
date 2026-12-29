@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 JAVA_UNICODE_ESCAPE = re.compile(r"\\u+([0-9a-fA-F]{4})")
-UNSAFE_UNICODE_LITERAL_CHARACTERS = {'"', "'", "\\\\", "\\n", "\\r"}
+UNSAFE_UNICODE_LITERAL_CHARACTERS = {'"', "'", "\\", "\n", "\r"}
 MERGING_PAIRS = {
     "++", "--", "//", "/*", "*/", "..", "->", "::", "==", "!=", "<=", ">=",
     "&&", "||", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=",
