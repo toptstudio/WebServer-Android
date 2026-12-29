@@ -107,5 +107,48 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
         self.assertIn("save-and-restore verification", body)
 
 
+    def test_cloudflare_stop_shuts_down_an_active_local_server(self):
+        body = method_body(
+            HOSTING_SERVICE,
+            "private void stopOwnedServerServiceIfNeeded()",
+            "private void createNotificationChannel()",
+        )
+        self.assertIn("boolean serverRunning=ServerService.isRunning();", body)
+        self.assertIn("if(!serviceStartedForHosting&&!serverRunning)return;", body)
+        self.assertIn('SettingsManager.updateSetting(this,"server_running",false);', body)
+        self.assertIn('stopService(new Intent(this,ServerService.class));', body)
+
+    def test_cloudflare_success_status_uses_cloudflare_and_website_wording(self):
+        activity = (ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java").read_text(encoding="utf-8")
+        self.assertIn('addStatusRow(statusPanel,"Cloudflare & website",websiteStateText)', activity)
+        self.assertNotIn('addStatusRow(statusPanel,"Android Origin"', activity)
+        self.assertNotIn('addStatusRow(statusPanel,"Android HTTPS"', activity)
+        self.assertIn('hostingActionButton.setText("Stop Cloudflare tunnel")', activity)
+        self.assertIn('notifyStatus("Cloudflare and website reachable",true)', HOSTING_SERVICE)
+
+    def test_cloudflare_api_token_guide_has_dedicated_activity_and_layout(self):
+        activity = (ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java").read_text(encoding="utf-8")
+        guide_activity = (ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareApiTokenGuideActivity.java").read_text(encoding="utf-8")
+        guide_layout = (ROOT / "app/res/layout/activity_cloudflare_api_token_guide.xml").read_text(encoding="utf-8")
+        manifest = (ROOT / "app/AndroidManifest.xml").read_text(encoding="utf-8")
+        self.assertIn("CloudflareApiTokenGuideActivity.class", activity)
+        self.assertIn("android:name=\"studio.topt.webserver.cloudflare.CloudflareApiTokenGuideActivity\"", manifest)
+        self.assertIn("setContentView(R.layout.activity_cloudflare_api_token_guide)", guide_activity)
+        for expected in (
+            "Start from scratch",
+            "All accounts",
+            "Account Settings",
+            "Workers Scripts",
+            "All zones across all accounts",
+            "Workers Routes",
+            "Memberships",
+            "account-level features",
+            "account memberships",
+            "Global API Key",
+        ):
+            self.assertIn(expected, guide_layout)
+        self.assertIn("openCloudflareTokenPage", guide_activity)
+
+
 if __name__ == "__main__":
     unittest.main()
