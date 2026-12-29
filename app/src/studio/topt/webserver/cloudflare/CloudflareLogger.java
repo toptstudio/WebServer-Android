@@ -1,156 +1,122 @@
 package studio.topt.webserver.cloudflare;
-import studio.topt.webserver.GlobalVars;
+
 import android.content.Context;
 import android.os.Environment;
 import android.util.Log;
 import org.json.JSONArray;
-import java.io.BufferedReader;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStreamReader;
-import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.io.PrintWriter;
-import java.io.RandomAccessFile;
-import java.io.StringWriter;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
+
 public final class CloudflareLogger {
     private static final String FOLDER_NAME = "Web Server";
     private static final String FILE_NAME = "cloudflare_log.txt";
-    private static final long MAX_LOG_BYTES = 2L * 1024L * 1024L;
-    private static final long KEEP_AFTER_TRIM_BYTES = 1024L * 1024L;
-    private static final SimpleDateFormat FORMAT = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US);
+    private static final int MAX_MEMORY_LINES = 500;
+    private static final SimpleDateFormat FORMAT =
+            new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US);
+    private static final ArrayDeque<String> RECENT_ENTRIES = new ArrayDeque<>();
+    private static boolean persistedLogCleanupAttempted;
+
     private CloudflareLogger() {}
+
     public static synchronized void log(Context context, String tag, String message) {
         log(context, tag, message, null);
     }
-    public static synchronized void log(Context context, String tag, String message, Throwable error) {
-        // Never persist API tokens, request bodies, or exception text in diagnostic logs.
-        StringBuilder entry = new StringBuilder();
-        entry.append(FORMAT.format(new Date())).append(" [Cloudflare/")
-                .append(sanitize(tag == null ? "App" : tag))
-                .append("] Diagnostic details withheld.\n");
-        writeBoth(context, entry.toString());
+
+    public static synchronized void log(
+            Context context,
+            String tag,
+            String message,
+            Throwable error
+    ) {
+        cleanupPersistedLogs(context);
+        String safeTag = sanitize(tag == null ? "App" : tag);
+        addEntry(FORMAT.format(new Date()) + " [Cloudflare/" + safeTag
+                + "] Diagnostic details withheld.");
         if (error != null) {
-            Log.e("CloudflareLogger", "Cloudflare diagnostic error (" + error.getClass().getSimpleName() + ")");
+            Log.e("CloudflareLogger",
+                    "Cloudflare diagnostic error (" + error.getClass().getSimpleName() + ")");
         }
     }
+
     public static synchronized void importLegacyEntries(Context context, JSONArray entries) {
+        cleanupPersistedLogs(context);
         if (entries == null || entries.length() == 0) return;
-        // Older diagnostic entries may contain request metadata or credentials; migrate only a count.
-        String summary = FORMAT.format(new Date()) + " [Cloudflare/Legacy] "
-                + entries.length() + " legacy entries imported; details withheld.\n";
-        writeBoth(context, summary);
+        addEntry(FORMAT.format(new Date()) + " [Cloudflare/Legacy] "
+                + entries.length() + " legacy entries imported; details withheld.");
     }
+
     public static synchronized String readLatest(Context context, int maxLines) {
-        if (maxLines <= 0) return "";
-        File file = resolveInternalFile(context);
-        if (file == null || !file.isFile()) return "";
-        ArrayDeque<String> lines = new ArrayDeque<>();
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                lines.addLast(line);
-                while (lines.size() > maxLines) lines.removeFirst();
-            }
-        } catch (IOException | SecurityException failure) {
-            Log.e("CloudflareLogger", "Could not read Cloudflare log file", failure);
-            return "";
-        }
+        cleanupPersistedLogs(context);
+        if (maxLines <= 0 || RECENT_ENTRIES.isEmpty()) return "";
+        List<String> snapshot = new ArrayList<>(RECENT_ENTRIES);
+        int start = Math.max(0, snapshot.size() - maxLines);
         StringBuilder result = new StringBuilder();
-        for (String line : lines) {
+        for (int i = start; i < snapshot.size(); i++) {
             if (result.length() > 0) result.append('\n');
-            result.append(line);
+            result.append(snapshot.get(i));
         }
         return result.toString();
     }
+
+    /**
+     * Persistent Cloudflare diagnostic files are deliberately disabled because
+     * older versions could include credentials and request metadata in logs.
+     */
     public static File getLogFile() {
-        return resolveInternalFile(GlobalVars.appContext);
+        return null;
     }
-    private static void writeBoth(Context context, String value) {
-        File internal = resolveInternalFile(context);
-        append(internal, value);
-        File legacy = resolveLegacyFile();
-        if (legacy != null && legacy.exists()) {
-            try {
-                if (!legacy.delete()) Log.w("CloudflareLogger", "Could not remove the old external diagnostic log");
-            } catch (SecurityException ignored) {
-                Log.w("CloudflareLogger", "Could not remove the old external diagnostic log");
-            }
+
+    private static void addEntry(String entry) {
+        RECENT_ENTRIES.addLast(entry);
+        while (RECENT_ENTRIES.size() > MAX_MEMORY_LINES) {
+            RECENT_ENTRIES.removeFirst();
         }
     }
+
+    private static void cleanupPersistedLogs(Context context) {
+        if (persistedLogCleanupAttempted) return;
+        persistedLogCleanupAttempted = true;
+        deleteWithoutReading(resolveInternalFile(context));
+        deleteWithoutReading(resolveLegacyFile());
+    }
+
     private static File resolveInternalFile(Context context) {
         try {
-            Context app = context == null ? GlobalVars.appContext : context.getApplicationContext();
+            Context app = context == null ? null : context.getApplicationContext();
             if (app == null) return null;
-            File directory = new File(app.getFilesDir(), "logs");
-            if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) return null;
-            return new File(directory, FILE_NAME);
-        } catch (Throwable ignored) {
+            return new File(new File(app.getFilesDir(), "logs"), FILE_NAME);
+        } catch (RuntimeException ignored) {
             return null;
         }
     }
+
     private static File resolveLegacyFile() {
         try {
-            File directory = new File(Environment.getExternalStorageDirectory(), FOLDER_NAME);
-            return new File(directory, FILE_NAME);
-        } catch (Throwable ignored) {
+            return new File(new File(Environment.getExternalStorageDirectory(), FOLDER_NAME),
+                    FILE_NAME);
+        } catch (RuntimeException ignored) {
             return null;
         }
     }
-    private static void append(File file, String value) {
-        if (file == null) return;
+
+    private static void deleteWithoutReading(File file) {
+        if (file == null || !file.exists()) return;
         try {
-            File parent = file.getParentFile();
-            if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) return;
-            trimInPlaceIfNeeded(file);
-            try (OutputStreamWriter writer = new OutputStreamWriter(new FileOutputStream(file, true), StandardCharsets.UTF_8)) {
-                writer.write(value);
-                writer.flush();
+            if (!file.delete()) {
+                Log.w("CloudflareLogger", "Could not remove an old persistent Cloudflare log");
             }
-        } catch (Throwable failure) {
-            Log.e("CloudflareLogger", "Could not write Cloudflare log file " + file.getAbsolutePath(), failure);
+        } catch (SecurityException ignored) {
+            Log.w("CloudflareLogger", "Could not remove an old persistent Cloudflare log");
         }
     }
-    private static void trimInPlaceIfNeeded(File file) {
-        if (!file.isFile() || file.length() <= MAX_LOG_BYTES) return;
-        byte[] tail;
-        try (RandomAccessFile input = new RandomAccessFile(file, "r")) {
-            long start = Math.max(0L, input.length() - KEEP_AFTER_TRIM_BYTES);
-            input.seek(start);
-            if (start > 0) {
-                int value;
-                while ((value = input.read()) != -1 && value != '\n') {}
-            }
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            byte[] chunk = new byte[8192];
-            int count;
-            while ((count = input.read(chunk)) != -1) buffer.write(chunk, 0, count);
-            tail = buffer.toByteArray();
-        } catch (IOException failure) {
-            Log.e("CloudflareLogger", "Could not trim Cloudflare log file", failure);
-            return;
-        }
-        try (FileOutputStream output = new FileOutputStream(file, false)) {
-            output.write((FORMAT.format(new Date()) + " [Cloudflare/Logger] Older entries trimmed.\n").getBytes(StandardCharsets.UTF_8));
-            output.write(tail);
-            output.flush();
-            output.getFD().sync();
-        } catch (IOException failure) {
-            Log.e("CloudflareLogger", "Could not save trimmed Cloudflare log file", failure);
-        }
-    }
+
     private static String sanitize(String value) {
-        String safe = value == null ? "" : value;
-        safe = safe.replaceAll("(?i)(Bearer\\s+)[A-Za-z0-9._~+/=-]+", "$1[redacted]");
-        safe = safe.replaceAll("(?i)(\\\"?(?:api[_ -]?token|connector[_ -]?secret|authorization|password|client[_ -]?secret)\\\"?\\s*[:=]\\s*\\\"?)[^\\\"\\s,;}]+", "$1[redacted]");
-        safe = safe.replace("\r", "\\r").replace("\n", "\\n");
-        return safe;
+        if (value == null) return "";
+        return value.replace("\r", "\\r").replace("\n", "\\n");
     }
 }
