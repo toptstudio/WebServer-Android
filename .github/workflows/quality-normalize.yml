@@ -78,9 +78,21 @@ jobs:
         shell: bash
         run: bash ./app/quality-review.sh embedded-html-minify
 
-      - name: Validate minified HTML boundaries
+      - name: Validate dynamic HTML insertion marker
         shell: bash
-        run: bash ./app/quality-review.sh embedded-html-split
+        run: bash ./app/quality-review.sh embedded-html-dynamic
+
+      - name: Validate embedded CSS marker
+        shell: bash
+        run: bash ./app/quality-review.sh embedded-html-css-boundary
+
+      - name: Validate closing HTML document tags
+        shell: bash
+        run: bash ./app/quality-review.sh embedded-html-closing-boundary
+
+      - name: Validate embedded style fragment boundaries
+        shell: bash
+        run: bash ./app/quality-review.sh embedded-html-style-boundary
 
       - name: Restore embedded WebIcons expressions
         shell: bash

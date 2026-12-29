@@ -218,37 +218,73 @@ def minify_embedded_html_input(staging_dir: Path):
     print(f"HTML minifier produced {len(output)} characters.")
 
 
-def split_embedded_html_minified(staging_dir: Path):
+def verify_html_dynamic_marker(staging_dir: Path):
     output_path = staging_dir / ".webui-template-minified.html"
     if not output_path.is_file():
         raise FileNotFoundError("Minified Web UI HTML template is missing.")
     optimized = output_path.read_text(encoding="utf-8")
-    css_marker = "__WEBUI_CSS_PAYLOAD_MARKER__"
     dynamic_marker = "<!--WEBUI_DYNAMIC_INSERTION_MARKER-->"
     if optimized.count(dynamic_marker) != 1:
         raise ValueError("HTML minifier did not preserve the dynamic insertion marker.")
     before_dynamic, after_dynamic = optimized.split(dynamic_marker, 1)
-    if before_dynamic.count(css_marker) != 1:
-        raise ValueError("HTML minifier did not preserve the embedded CSS marker.")
-    minified_head, minified_top = before_dynamic.split(css_marker, 1)
-    closing_document = "</body></html>"
-    if not after_dynamic.endswith(closing_document):
-        raise ValueError("HTML minifier lost the closing document tags.")
-    minified_bottom = after_dynamic[:-len(closing_document)]
-    if not minified_head.endswith("<style>"):
-        raise ValueError("HTML minifier changed the Web UI style opening boundary.")
-    if not minified_top.startswith("</style>"):
-        raise ValueError("HTML minifier changed the Web UI style closing boundary.")
-    split_payload = {
-        "head": minified_head,
-        "top": minified_top,
-        "bottom": minified_bottom,
-    }
-    (staging_dir / ".webui-template-split.json").write_text(
-        json.dumps(split_payload), encoding="utf-8"
+    (staging_dir / ".webui-boundary-dynamic.json").write_text(
+        json.dumps({"before": before_dynamic, "after": after_dynamic}), encoding="utf-8"
     )
-    print("HTML template boundaries validated and separated.")
+    print("Dynamic HTML insertion marker preserved.")
 
+
+def verify_html_css_marker(staging_dir: Path):
+    boundary_path = staging_dir / ".webui-boundary-dynamic.json"
+    if not boundary_path.is_file():
+        raise FileNotFoundError("Dynamic HTML boundary check has not completed.")
+    payload = json.loads(boundary_path.read_text(encoding="utf-8"))
+    css_marker = "__WEBUI_CSS_PAYLOAD_MARKER__"
+    if payload["before"].count(css_marker) != 1:
+        raise ValueError("HTML minifier did not preserve the embedded CSS marker.")
+    head, top = payload["before"].split(css_marker, 1)
+    (staging_dir / ".webui-boundary-css.json").write_text(
+        json.dumps({"head": head, "top": top, "after": payload["after"]}),
+        encoding="utf-8",
+    )
+    print("Embedded CSS marker preserved.")
+
+
+def verify_html_closing_document(staging_dir: Path):
+    boundary_path = staging_dir / ".webui-boundary-css.json"
+    if not boundary_path.is_file():
+        raise FileNotFoundError("Embedded CSS boundary check has not completed.")
+    payload = json.loads(boundary_path.read_text(encoding="utf-8"))
+    closing_document = "</body></html>"
+    if not payload["after"].endswith(closing_document):
+        raise ValueError("HTML minifier lost the closing document tags.")
+    payload["bottom"] = payload["after"][:-len(closing_document)]
+    del payload["after"]
+    (staging_dir / ".webui-boundary-close.json").write_text(
+        json.dumps(payload), encoding="utf-8"
+    )
+    print("Closing body and html tags preserved.")
+
+
+def verify_html_style_boundaries(staging_dir: Path):
+    boundary_path = staging_dir / ".webui-boundary-close.json"
+    if not boundary_path.is_file():
+        raise FileNotFoundError("Closing HTML boundary check has not completed.")
+    payload = json.loads(boundary_path.read_text(encoding="utf-8"))
+    if not payload["head"].endswith("<style>"):
+        raise ValueError("HTML minifier changed the Web UI style opening boundary.")
+    if not payload["top"].startswith("</style>"):
+        raise ValueError("HTML minifier changed the Web UI style closing boundary.")
+    (staging_dir / ".webui-template-split.json").write_text(
+        json.dumps(payload), encoding="utf-8"
+    )
+    print("Web UI style boundaries preserved.")
+
+
+def split_embedded_html_minified(staging_dir: Path):
+    verify_html_dynamic_marker(staging_dir)
+    verify_html_css_marker(staging_dir)
+    verify_html_closing_document(staging_dir)
+    verify_html_style_boundaries(staging_dir)
 
 def restore_embedded_html_icons(java_html_path: Path, staging_dir: Path):
     source, head_pieces, top_pieces, bottom_pieces, expressions, _, _, _ = (
@@ -349,7 +385,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--phase",
-        choices=("css", "html-prepare", "html-minify", "html-split", "html-icons", "html-write", "html-restore", "html", "docs", "all"),
+        choices=("css", "html-prepare", "html-minify", "html-dynamic", "html-css-boundary", "html-closing-boundary", "html-style-boundary", "html-split", "html-icons", "html-write", "html-restore", "html", "docs", "all"),
         default="all",
     )
     parser.add_argument("--css-java", type=Path, required=True)
@@ -364,6 +400,14 @@ def main():
         prepare_embedded_html(args.html_java, staging_dir)
     if args.phase in ("html-minify",):
         minify_embedded_html_input(staging_dir)
+    if args.phase == "html-dynamic":
+        verify_html_dynamic_marker(staging_dir)
+    if args.phase == "html-css-boundary":
+        verify_html_css_marker(staging_dir)
+    if args.phase == "html-closing-boundary":
+        verify_html_closing_document(staging_dir)
+    if args.phase == "html-style-boundary":
+        verify_html_style_boundaries(staging_dir)
     if args.phase == "html-split":
         split_embedded_html_minified(staging_dir)
     if args.phase == "html-icons":
