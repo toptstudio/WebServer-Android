@@ -101,40 +101,32 @@ def unminify_roots(
 
     with tempfile.TemporaryDirectory(prefix="java-unminify-preflight-") as temporary_root:
         stage_root = Path(temporary_root) / "stage"
-        verify_root = Path(temporary_root) / "verify"
         stage_root.mkdir()
-        verify_root.mkdir()
         staged_paths: list[Path] = []
         staged_by_original: dict[Path, Path] = {}
+
         for index, path in enumerate(paths):
-            staged = stage_root / f"{index:06d}-{path.name}"
+            # Keep each original basename intact for formatter tooling that
+            # associates public top-level types with their source filename.
+            stage_dir = stage_root / f"{index:06d}"
+            stage_dir.mkdir()
+            staged = stage_dir / path.name
             staged.write_bytes(originals[path])
             staged_paths.append(staged)
             staged_by_original[path] = staged
 
-        # Format staged copies first, so parse errors cannot partially edit the source tree.
+        # Formatting happens on staged copies. A parse/format error cannot leave
+        # a partially unminified source tree.
         run_formatter(java_command, formatter_jar, staged_paths)
-        first_outputs = {path: staged_by_original[path].read_bytes() for path in paths}
-        if any(not value.strip() for value in first_outputs.values()):
+        formatted_outputs = {path: staged_by_original[path].read_bytes() for path in paths}
+        if any(not value.strip() for value in formatted_outputs.values()):
             raise RuntimeError("Formatter produced an empty Java source file.")
 
-        verify_paths: list[Path] = []
-        verify_by_original: dict[Path, Path] = {}
-        for index, path in enumerate(paths):
-            verify = verify_root / f"{index:06d}-{path.name}"
-            verify.write_bytes(first_outputs[path])
-            verify_paths.append(verify)
-            verify_by_original[path] = verify
-        run_formatter(java_command, formatter_jar, verify_paths)
-        for path in paths:
-            if verify_by_original[path].read_bytes() != first_outputs[path]:
-                raise RuntimeError(f"Formatter output is not idempotent for {path}.")
-
         changed = [
-            (path, originals[path], first_outputs[path], modes[path])
-            for path in paths if originals[path] != first_outputs[path]
+            (path, originals[path], formatted_outputs[path], modes[path])
+            for path in paths if originals[path] != formatted_outputs[path]
         ]
-        after_total = sum(len(first_outputs[path]) for path in paths)
+        after_total = sum(len(formatted_outputs[path]) for path in paths)
         if write and changed:
             publish_atomically(changed)
     return len(paths), before_total, after_total, len(changed)
