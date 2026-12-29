@@ -210,6 +210,8 @@ case "${1:-all}" in
   embedded-css) minify_embedded_assets css ;;
   embedded-html-prepare) minify_embedded_assets html-prepare ;;
   embedded-html-minify) minify_embedded_assets html-minify ;;
+  embedded-html-minify-js) minify_embedded_assets html-minify-js ;;
+  embedded-html-minify-css) minify_embedded_assets html-minify-css ;;
   embedded-html-dynamic) minify_embedded_assets html-dynamic ;;
   embedded-html-css-boundary) minify_embedded_assets html-css-boundary ;;
   embedded-html-closing-boundary) minify_embedded_assets html-closing-boundary ;;
@@ -229,7 +231,7 @@ case "${1:-all}" in
   validate) validate_outputs ;;
   all) all ;;
   *)
-    echo "Usage: $0 {tests|comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-dynamic|embedded-html-css-boundary|embedded-html-closing-boundary|embedded-html-style-opening|embedded-html-style-closing|embedded-html-style-boundary|embedded-html-split|embedded-html-icons|embedded-html-write|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|minify-java|validate|all}" >&2
+    echo "Usage: $0 {tests|comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-minify-js|embedded-html-minify-css|embedded-html-dynamic|embedded-html-css-boundary|embedded-html-closing-boundary|embedded-html-style-opening|embedded-html-style-closing|embedded-html-style-boundary|embedded-html-split|embedded-html-icons|embedded-html-write|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|minify-java|validate|all}" >&2
     exit 2
     ;;
 esac

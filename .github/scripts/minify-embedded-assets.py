@@ -106,7 +106,13 @@ def run_command(command):
         details = (error.stderr or error.stdout or str(error)).strip()
         raise RuntimeError("Command failed: " + " ".join(command) + "\n" + details) from error
 
-def minify_text(value: str, kind: str):
+def minify_text(
+    value: str,
+    kind: str,
+    *,
+    minify_js: bool = True,
+    minify_css: bool = True,
+):
     with tempfile.TemporaryDirectory(prefix="source-minify-") as temp:
         root = Path(temp)
         input_file = root / ("input.css" if kind == "css" else "input.html")
@@ -118,7 +124,8 @@ def minify_text(value: str, kind: str):
             command = [
                 "npx", "--yes", "html-minifier-terser@7.2.0",
                 "--collapse-whitespace", "--conservative-collapse",
-                "--minify-js", "true", "--minify-css", "true",
+                "--minify-js", str(minify_js).lower(),
+                "--minify-css", str(minify_css).lower(),
                 "--output", str(output_file), str(input_file),
             ]
         run_command(command)
@@ -208,14 +215,39 @@ def prepare_embedded_html(java_html_path: Path, staging_dir: Path):
     print("Prepared complete Web UI HTML template for minification.")
 
 
-def minify_embedded_html_input(staging_dir: Path):
+def minify_embedded_html_js_input(staging_dir: Path):
     input_path = staging_dir / ".webui-template-input.html"
-    output_path = staging_dir / ".webui-template-minified.html"
+    output_path = staging_dir / ".webui-template-js-minified.html"
     if not input_path.is_file():
         raise FileNotFoundError("Prepared Web UI HTML template is missing.")
-    output = minify_text(input_path.read_text(encoding="utf-8"), "html")
+    output = minify_text(
+        input_path.read_text(encoding="utf-8"),
+        "html",
+        minify_js=True,
+        minify_css=False,
+    )
     output_path.write_text(output, encoding="utf-8")
-    print(f"HTML minifier produced {len(output)} characters.")
+    print(f"Inline JavaScript minification produced {len(output)} characters.")
+
+
+def minify_embedded_html_css_input(staging_dir: Path):
+    input_path = staging_dir / ".webui-template-js-minified.html"
+    output_path = staging_dir / ".webui-template-minified.html"
+    if not input_path.is_file():
+        raise FileNotFoundError("JavaScript-minified Web UI HTML template is missing.")
+    output = minify_text(
+        input_path.read_text(encoding="utf-8"),
+        "html",
+        minify_js=False,
+        minify_css=True,
+    )
+    output_path.write_text(output, encoding="utf-8")
+    print(f"Inline CSS minification produced {len(output)} characters.")
+
+
+def minify_embedded_html_input(staging_dir: Path):
+    minify_embedded_html_js_input(staging_dir)
+    minify_embedded_html_css_input(staging_dir)
 
 
 def verify_html_dynamic_marker(staging_dir: Path):
@@ -364,6 +396,7 @@ def write_restored_embedded_html(java_html_path: Path, staging_dir: Path, report
 
     for name in (
         ".webui-template-input.html",
+        ".webui-template-js-minified.html",
         ".webui-template-minified.html",
         ".webui-template-split.json",
         ".webui-template-restored.json",
@@ -386,7 +419,18 @@ def minify_docs_html(html_root: Path, report_path: Path):
     details = []
     for path in sorted(html_root.rglob("*.html")):
         original = path.read_text(encoding="utf-8")
-        optimized = minify_text(original, "html")
+        optimized = minify_text(
+            original,
+            "html",
+            minify_js=True,
+            minify_css=False,
+        )
+        optimized = minify_text(
+            optimized,
+            "html",
+            minify_js=False,
+            minify_css=True,
+        )
         if len(optimized) < len(original):
             path.write_text(optimized, encoding="utf-8")
             after = len(optimized)
@@ -401,7 +445,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--phase",
-        choices=("css", "html-prepare", "html-minify", "html-dynamic", "html-css-boundary", "html-closing-boundary", "html-style-opening", "html-style-closing", "html-style-boundary", "html-split", "html-icons", "html-write", "html-restore", "html", "docs", "all"),
+        choices=("css", "html-prepare", "html-minify-js", "html-minify-css", "html-minify", "html-dynamic", "html-css-boundary", "html-closing-boundary", "html-style-opening", "html-style-closing", "html-style-boundary", "html-split", "html-icons", "html-write", "html-restore", "html", "docs", "all"),
         default="all",
     )
     parser.add_argument("--css-java", type=Path, required=True)
@@ -414,7 +458,11 @@ def main():
         minify_embedded_css(args.css_java, args.report)
     if args.phase in ("html-prepare",):
         prepare_embedded_html(args.html_java, staging_dir)
-    if args.phase in ("html-minify",):
+    if args.phase == "html-minify-js":
+        minify_embedded_html_js_input(staging_dir)
+    if args.phase == "html-minify-css":
+        minify_embedded_html_css_input(staging_dir)
+    if args.phase == "html-minify":
         minify_embedded_html_input(staging_dir)
     if args.phase == "html-dynamic":
         verify_html_dynamic_marker(staging_dir)
