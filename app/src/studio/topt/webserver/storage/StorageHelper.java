@@ -499,7 +499,6 @@ AppLogger.log(TAG,"SAF permission lost during delete",e);
 return doc.delete();
 }
 
-
 public boolean rename(String oldRelativePath,String newName,boolean overwrite){
 if(oldRelativePath==null||newName==null)return false;
 newName=sanitizeForSaf(newName);

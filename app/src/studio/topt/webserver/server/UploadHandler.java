@@ -78,7 +78,6 @@ if(ref.users==0)tokenLocks.remove(token);
 }
 }
 
-
 public static String handlePost(
 String urlPath,
 long contentLength,
@@ -987,7 +986,6 @@ if(lineStart&&validSuffix)return i;
 }
 return-1;
 }
-
 
 private static String sanitizePath(String path){
 if(path==null)return"";

@@ -2220,7 +2220,6 @@ return text.replace("\\","\\\\")
 .replace("\n","\\n");
 }
 
-
 private Map<String,String>parseFormData(String body){
 Map<String,String>map=new HashMap<>();
 String placeholder="\u0000\u0000";
@@ -2369,7 +2368,6 @@ return lower.endsWith(".php")
 ||lower.endsWith(".fcgi")
 ||lower.endsWith(".pl");
 }
-
 
 private void serveFileStream(
 StorageHelper storage,

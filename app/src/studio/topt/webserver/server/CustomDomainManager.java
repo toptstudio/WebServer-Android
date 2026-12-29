@@ -57,7 +57,6 @@ if(e.enabled&&e.domain.equals(name))return e;
 return null;
 }
 
-
 public static String normalizeHost(String hostHeader){
 if(hostHeader==null)return null;
 String h=hostHeader.trim();

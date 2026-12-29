@@ -49,7 +49,6 @@ this.storage=storage;
 this.basePath=basePath;
 }
 
-
 public TempUploadFolder createTempFolder(
 String contentFolderName,
 String originalName,
@@ -280,7 +279,6 @@ return manifest.optString("originalName","uploaded_file");
 }
 }
 
-
 public String getSampleFingerprint(){
 synchronized(manifestLock){
 return manifest.optString("sampleFingerprint","");
@@ -317,7 +315,6 @@ manifest.put("originalName",name);
 saveManifest();
 }
 }
-
 
 public List<Integer>getCompletedChunks(){
 synchronized(manifestLock){

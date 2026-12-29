@@ -143,7 +143,6 @@ ATTEMPTS.clear();
 WebAuthSessionManager.revokeAll();
 }
 
-
 public static boolean authenticate(String user,String pass,String clientKey){
 return authenticateInternal(user,pass,clientKey,true);
 }
@@ -187,7 +186,6 @@ return true;
 if(countFailure)recordFailure(key);
 return false;
 }
-
 
 public static boolean checkAuthorization(String authHeader,String clientKey){
 String decoded="";

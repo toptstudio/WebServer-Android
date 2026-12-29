@@ -153,7 +153,6 @@ handler.removeCallbacksAndMessages(null);
 pendingNetworkLost=null;
 }
 
-
 private void checkIpChange(){
 if(!started)return;
 IpCandidate candidate=determineBestCandidate();
@@ -187,7 +186,6 @@ lastKnownIp=candidate.ip;
 lastKnownPriority=candidate.priority;
 listener.onIpChanged(candidate.ip);
 }
-
 
 private IpCandidate determineBestCandidate(){
 try{

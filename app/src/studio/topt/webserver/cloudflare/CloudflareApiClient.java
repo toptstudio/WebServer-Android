@@ -465,8 +465,6 @@ null);
 return"https://"+normalizedHost;
 }
 
-
-
 private JSONObject request(
 String method,String path,String contentType,byte[]body,String accept)
 throws IOException{
