@@ -223,7 +223,7 @@ public final class CloudflareConnector implements Closeable {
         responseHeaders.put(
             line.substring(0, split).trim().toLowerCase(), line.substring(split + 1).trim());
     } // RFC 6455 §4.2.2 mandates SHA-1 for Sec-WebSocket-Accept; this is not a general-purpose
-      // digest.
+    // digest.
     // codeql[java/potentially-weak-cryptographic-algorithm]
     String expected =
         android.util.Base64.encodeToString(

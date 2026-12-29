@@ -290,7 +290,7 @@ public class ServerHandler implements Runnable {
         return;
       }
     } // This is upload routing only; enforceWriteAuthorization runs before reading or mutating
-      // upload state.
+    // upload state.
     // codeql[java/user-controlled-bypass]
     if (method.equals("POST")
         && contentLength > 0
@@ -2331,9 +2331,9 @@ public class ServerHandler implements Runnable {
         message =
             GlobalVars.hostPhpEnabled
                 ? "Host PHP is enabled, but no executable PHP runtime is installed in this build."
-                      + " PHP source is never served as plain text."
+                    + " PHP source is never served as plain text."
                 : "Host PHP is disabled in Preferences. Enable it only after a PHP runtime is"
-                      + " installed. PHP source is never served as plain text.";
+                    + " installed. PHP source is never served as plain text.";
       } else {
         message =
             "This server-side script runtime is not installed. Script source will not be served as"

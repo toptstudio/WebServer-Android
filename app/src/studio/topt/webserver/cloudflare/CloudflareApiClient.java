@@ -488,9 +488,9 @@ public final class CloudflareApiClient {
       throws IOException {
     HttpsURLConnection connection = null;
     try { // Cloudflare-managed API certificates rotate; Cloudflare discourages static SPKI pinning
-          // for provider-managed certificate chains; the platform trust store and hostname
-          // verification remain enabled. See
-          // https://developers.cloudflare.com/ssl/reference/certificate-pinning/.
+      // for provider-managed certificate chains; the platform trust store and hostname
+      // verification remain enabled. See
+      // https://developers.cloudflare.com/ssl/reference/certificate-pinning/.
       // codeql[java/android/missing-certificate-pinning]
       connection = (HttpsURLConnection) new URL(API + path).openConnection();
       connection.setRequestMethod(method);

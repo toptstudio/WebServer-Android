@@ -1099,7 +1099,7 @@ public final class CloudflareSetupActivity extends Activity {
                       hostname.isEmpty()
                           ? "Testing URL ready. Add a custom domain for production."
                           : "Worker deployed. Cloudflare HTTPS is being provisioned; verification"
-                                + " may take a few minutes.");
+                              + " may take a few minutes.");
                   if (afterConfigured != null) {
                     afterConfigured.run();
                     return;
