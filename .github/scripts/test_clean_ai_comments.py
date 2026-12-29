@@ -93,6 +93,25 @@ class CleanAiCommentsTests(unittest.TestCase):
         self.assertEqual(cleaned, "echo ready\n")
         self.assertEqual(len(findings), 1)
 
+    def test_removes_markdown_hash_marker_artifact(self):
+        source = "// **#** AI-generated marker **#**\n"
+        cleaned, findings = self.clean(source, "file.java")
+        self.assertNotIn("**#**", cleaned)
+        self.assertEqual(len(findings), 1)
+
+    def test_removes_ai_narration_even_inside_javadoc(self):
+        source = "/** Added a new helper for this section. */\nclass A {}\n"
+        cleaned, findings = self.clean(source, "A.java")
+        self.assertNotIn("Added a new helper", cleaned)
+        self.assertIn("class A {}", cleaned)
+        self.assertEqual(len(findings), 1)
+
+    def test_preserves_normal_javadoc(self):
+        source = "/** Validates the request path. */\nclass A {}\n"
+        cleaned, findings = self.clean(source, "A.java")
+        self.assertEqual(cleaned, source)
+        self.assertEqual(findings, [])
+
     def test_removes_duplicated_word_artifact(self):
         source = "// new new section\n"
         cleaned, findings = self.clean(source, "file.js")

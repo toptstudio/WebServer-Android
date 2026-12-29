@@ -1,9 +1,19 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+
+REPORT="app/reports/code-review.md"
+JAVA_REPORT="app/reports/java-source-minification.md"
 mkdir -p app/reports
-REPORT=app/reports/code-review.md
+
+require_tool() {
+  command -v "$1" >/dev/null 2>&1 || {
+    printf 'ERROR: required command not found: %s\n' "$1" >&2
+    exit 127
+  }
+}
 
 clean_comments() {
   python3 .github/scripts/clean-ai-comments.py \
@@ -11,23 +21,32 @@ clean_comments() {
     --report app/reports/ai-comments-removed.md
 }
 
+run_tests() {
+  require_tool python3
+  python3 .github/scripts/test_clean_ai_comments.py
+  python3 .github/scripts/test_minify_embedded_assets.py
+  python3 .github/scripts/test_minify_java_source.py
+  bash -n app/quality-review.sh
+}
+
 initialize_report() {
   {
     echo '# Automated source cleanup and production optimization'
     echo
-    echo '- Java source is formatted with google-java-format 1.28.0.'
-    echo '- Java bytecode is shrunk, optimized, and obfuscated by R8 during APK compilation.'
-    echo '- Java source is not whitespace-stripped: doing so does not reduce APK size and harms diagnostics.'
-    echo '- High-confidence AI editing narration is removed using Pygments language lexers; licenses, documentation, TODO/FIXME, security and tool directives are preserved.'
+    echo '- JavaScript, embedded JavaScript, CSS, HTML, and documentation assets are minified with pinned tools.'
+    echo '- Java source is token-safely compacted after formatting; literals and original newline positions are preserved.'
+    echo '- Javadocs, license notices, CodeQL directives, TODO/FIXME markers, and protocol/security explanations are preserved.'
+    echo '- Java bytecode is independently shrunk, optimized, and obfuscated by R8 during APK compilation.'
+    echo '- AI editing narration is removed using language-aware lexers without editing string literals.'
     echo
-    echo '## Embedded CSS and HTML minification'
+    echo '## Embedded CSS, HTML, and documentation minification'
   } > "$REPORT"
 }
 
 minify_embedded_assets() {
-  PHASE="$1"
+  local phase="${1:-all}"
   python3 .github/scripts/minify-embedded-assets.py \
-    --phase "$PHASE" \
+    --phase "$phase" \
     --css-java app/src/studio/topt/webserver/web/WebUiCss.java \
     --html-java app/src/studio/topt/webserver/web/WebUiHtml.java \
     --html-root docs \
@@ -35,34 +54,61 @@ minify_embedded_assets() {
 }
 
 minify_script() {
-  INPUT="$1"
-  MODE="$2"
-  EXT="${INPUT##*.}"
-  TEMP="${INPUT%.*}.quality-temp.${EXT}"
-  if [[ "$MODE" == module ]]; then
-    npx --yes terser@5.43.1 "$INPUT" --module --compress --mangle --keep-fnames --output "$TEMP"
+  local input="$1"
+  local mode="$2"
+  local extension="${input##*.}"
+  local temp_dir temp before after
+  temp_dir="$(mktemp -d "$(dirname "$input")/.quality-minify.XXXXXX")"
+  temp="$temp_dir/output.$extension"
+
+  if [[ "$mode" == "module" ]]; then
+    if ! npx --yes terser@5.43.1 "$input" --module --compress passes=3 --mangle --keep-fnames --output "$temp"; then
+      rm -rf "$temp_dir"
+      printf 'ERROR: Terser failed for ES module: %s\n' "$input" >&2
+      return 1
+    fi
   else
-    npx --yes terser@5.43.1 "$INPUT" --compress --mangle --keep-fnames --output "$TEMP"
+    if ! npx --yes terser@5.43.1 "$input" --compress passes=3 --mangle --keep-fnames --output "$temp"; then
+      rm -rf "$temp_dir"
+      printf 'ERROR: Terser failed for script: %s\n' "$input" >&2
+      return 1
+    fi
   fi
-  node --check "$TEMP"
-  BEFORE=$(wc -c < "$INPUT")
-  AFTER=$(wc -c < "$TEMP")
-  if (( AFTER < BEFORE )); then
-    mv "$TEMP" "$INPUT"
+
+  if [[ ! -s "$temp" ]]; then
+    rm -rf "$temp_dir"
+    printf 'ERROR: minifier produced an empty file: %s\n' "$input" >&2
+    return 1
+  fi
+  if ! node --check "$temp"; then
+    rm -rf "$temp_dir"
+    printf 'ERROR: minified JavaScript failed syntax validation: %s\n' "$input" >&2
+    return 1
+  fi
+
+  before="$(wc -c < "$input" | tr -d '[:space:]')"
+  after="$(wc -c < "$temp" | tr -d '[:space:]')"
+  if (( after < before )); then
+    chmod 0644 "$temp"
+    mv "$temp" "$input"
   else
-    rm -f "$TEMP"
-    AFTER="$BEFORE"
+    after="$before"
   fi
-  printf -- '- %s: %s -> %s bytes.\n' "$INPUT" "$BEFORE" "$AFTER" | tee -a "$REPORT"
+  rm -rf "$temp_dir"
+
+  printf -- '- %s: %s -> %s bytes.\n' "$input" "$before" "$after" | tee -a "$REPORT"
 }
 
 minify_javascript() {
+  require_tool node
+  require_tool npx
   {
     echo
-    echo '## JavaScript minification'
+    echo '## JavaScript source minification'
   } >> "$REPORT"
 
   minify_script app/res/raw/web_ui_script.js script
+
   if ! cmp -s app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js; then
     echo 'Cloudflare Worker source/resource are out of sync before minification.' >&2
     exit 1
@@ -70,33 +116,60 @@ minify_javascript() {
   minify_script app/worker/worker.mjs module
   cp app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js
   minify_script docs/sw.js script
+
+  if ! cmp -s app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js; then
+    echo 'Cloudflare Worker source/resource are out of sync after minification.' >&2
+    exit 1
+  fi
 }
 
 format_java() {
-  JAVA_FORMAT_VERSION="1.28.0"
-  JAVA_FORMAT_SHA256="32342e7c1b4600f80df3471da46aee8012d3e1445d5ea1be1fb71289b07cc735"
-  JAVA_FORMAT_JAR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/google-java-format-${JAVA_FORMAT_VERSION}-all-deps.jar"
-  if [[ ! -s "$JAVA_FORMAT_JAR" ]]; then
-    curl --fail --location --retry 3 --connect-timeout 20 \
-      "https://github.com/google/google-java-format/releases/download/v${JAVA_FORMAT_VERSION}/google-java-format-${JAVA_FORMAT_VERSION}-all-deps.jar" \
-      --output "$JAVA_FORMAT_JAR"
+  require_tool java
+  require_tool curl
+  require_tool sha256sum
+  local version="1.28.0"
+  local expected_sha="32342e7c1b4600f80df3471da46aee8012d3e1445d5ea1be1fb71289b07cc735"
+  local jar="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/google-java-format-${version}-all-deps.jar"
+
+  if [[ ! -s "$jar" ]]; then
+    curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 \
+      "https://github.com/google/google-java-format/releases/download/v${version}/google-java-format-${version}-all-deps.jar" \
+      --output "$jar"
   fi
-  printf '%s  %s\n' "$JAVA_FORMAT_SHA256" "$JAVA_FORMAT_JAR" | sha256sum --check --status || {
+  printf '%s  %s\n' "$expected_sha" "$jar" | sha256sum --check --status || {
+    rm -f "$jar"
     echo "google-java-format checksum verification failed." >&2
     exit 1
   }
-  mapfile -d '' JAVA_FILES < <(find app/src -type f -name '*.java' -print0)
-  if (( ${#JAVA_FILES[@]} > 0 )); then
-    java -jar "$JAVA_FORMAT_JAR" --replace "${JAVA_FILES[@]}"
+
+  mapfile -d '' local_files < <(find app/src -type f -name '*.java' -print0 | sort -z)
+  if (( ${#local_files[@]} == 0 )); then
+    echo "No Java source files were found under app/src." >&2
+    exit 1
   fi
-  printf '%s\n' '- Java files formatted successfully.' >> "$REPORT"
+  java -jar "$jar" --replace "${local_files[@]}"
+  printf -- '- Java formatting completed for %s source files.\n' "${#local_files[@]}" >> "$REPORT"
+}
+
+minify_java() {
+  require_tool python3
+  python3 .github/scripts/minify-java-source.py app/src --report "$JAVA_REPORT"
+  {
+    echo
+    echo '## Java source minification'
+    sed -n '3,7p' "$JAVA_REPORT"
+    echo
+    echo 'Java source compaction keeps compiler line positions and preserves required comments and all literal contents.'
+  } >> "$REPORT"
 }
 
 validate_outputs() {
+  require_tool node
   {
     echo
     echo '## Final validation'
   } >> "$REPORT"
+
   node --check app/res/raw/web_ui_script.js
   node --check app/worker/worker.mjs
   node --check docs/sw.js
@@ -104,12 +177,35 @@ validate_outputs() {
     echo 'Cloudflare Worker source/resource mismatch after minification.' >&2
     exit 1
   }
-  printf '%s\n' '- JavaScript syntax checks passed.' '- Cloudflare Worker source/resource match.' >> "$REPORT"
+
+  if find app/src app/res/raw app/worker docs -type f \
+      \( -name '*.quality-temp.*' -o -name '*.quality-minify.*' -o -name '*.tmp.js' -o -name '*.tmp.mjs' \) \
+      -print -quit | grep -q .; then
+    echo 'Temporary minification files were left in the repository.' >&2
+    exit 1
+  fi
+
   git diff --check
+  printf '%s\n' \
+    '- JavaScript syntax checks passed for every standalone runtime entry.' \
+    '- Cloudflare Worker source/resource byte match verified.' \
+    '- Whitespace/diff validation passed.' >> "$REPORT"
+}
+
+all() {
+  run_tests
+  clean_comments
+  initialize_report
+  minify_embedded_assets all
+  minify_javascript
+  format_java
+  minify_java
+  validate_outputs
 }
 
 case "${1:-all}" in
   comments) clean_comments ;;
+  tests) run_tests ;;
   report-init) initialize_report ;;
   embedded-css) minify_embedded_assets css ;;
   embedded-html-prepare) minify_embedded_assets html-prepare ;;
@@ -119,49 +215,21 @@ case "${1:-all}" in
   embedded-html-closing-boundary) minify_embedded_assets html-closing-boundary ;;
   embedded-html-style-opening) minify_embedded_assets html-style-opening ;;
   embedded-html-style-closing) minify_embedded_assets html-style-closing ;;
-  embedded-html-style-boundary)
-    minify_embedded_assets html-style-opening
-    minify_embedded_assets html-style-closing
-    ;;
-  embedded-html-split)
-    minify_embedded_assets html-dynamic
-    minify_embedded_assets html-css-boundary
-    minify_embedded_assets html-closing-boundary
-    minify_embedded_assets html-style-boundary
-    ;;
+  embedded-html-style-boundary) minify_embedded_assets html-style-boundary ;;
+  embedded-html-split) minify_embedded_assets html-split ;;
   embedded-html-icons) minify_embedded_assets html-icons ;;
   embedded-html-write) minify_embedded_assets html-write ;;
-  embedded-html-restore)
-    minify_embedded_assets html-split
-    minify_embedded_assets html-icons
-    minify_embedded_assets html-write
-    ;;
-  embedded-html)
-    minify_embedded_assets html-prepare
-    minify_embedded_assets html-minify
-    minify_embedded_assets html-split
-    minify_embedded_assets html-icons
-    minify_embedded_assets html-write
-    ;;
+  embedded-html-restore) minify_embedded_assets html-restore ;;
+  embedded-html) minify_embedded_assets html ;;
   docs-html) minify_embedded_assets docs ;;
-  embedded)
-    minify_embedded_assets css
-    minify_embedded_assets html
-    minify_embedded_assets docs
-    ;;
-  javascript) minify_javascript ;;
+  embedded) minify_embedded_assets all ;;
+  javascript) initialize_report; minify_javascript ;;
   format-java) format_java ;;
+  minify-java) minify_java ;;
   validate) validate_outputs ;;
-  all)
-    clean_comments
-    initialize_report
-    minify_embedded_assets
-    minify_javascript
-    format_java
-    validate_outputs
-    ;;
+  all) all ;;
   *)
-    echo "Usage: $0 {comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-dynamic|embedded-html-css-boundary|embedded-html-closing-boundary|embedded-html-style-opening|embedded-html-style-closing|embedded-html-style-boundary|embedded-html-split|embedded-html-icons|embedded-html-write|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|validate|all}" >&2
+    echo "Usage: $0 {tests|comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-dynamic|embedded-html-css-boundary|embedded-html-closing-boundary|embedded-html-style-opening|embedded-html-style-closing|embedded-html-style-boundary|embedded-html-split|embedded-html-icons|embedded-html-write|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|minify-java|validate|all}" >&2
     exit 2
     ;;
 esac

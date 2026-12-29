@@ -68,6 +68,7 @@ NARRATION = [
     ),
 ]
 REPEATED_WORD = re.compile(r"\b([a-z][a-z0-9_-]{2,})\s+\1\b", re.I)
+MARKUP_ARTIFACT = re.compile(r"(?:\*{2,}\s*#\s*\*{1,}|#{1,}\s*\*{2,})")
 
 
 def normalize_comment(raw: str) -> str:
@@ -87,14 +88,14 @@ def normalize_comment(raw: str) -> str:
 
 
 def ai_comment_reason(raw: str, token_type) -> str:
-    stripped = raw.lstrip()
-    # Keep documentation blocks even when their prose is descriptive.
-    if stripped.startswith("/**") or stripped.startswith("'''") or stripped.startswith('"""'):
-        return ""
     if "Hashbang" in str(token_type) or "Preproc" in str(token_type) or "Special" in str(token_type):
         return ""
     body = normalize_comment(raw)
-    if not body or PROTECTED.search(body):
+    if not body:
+        return ""
+    if MARKUP_ARTIFACT.search(body) and not PROTECTED.search(body):
+        return "decorative comment marker artifact"
+    if PROTECTED.search(body):
         return ""
     if EXPLICIT_USER_EXAMPLE.fullmatch(body):
         return "explicitly identified AI narration example"

@@ -2,18 +2,6 @@ name: Report CodeQL alerts
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - Online-Mode
-    paths:
-      - ".github/workflows/report-codeql-alerts.yml"
-      - ".github/workflows/android-apk-build.yml"
-      - ".github/workflows/quality-normalize.yml"
-      - "app/src/**"
-      - "app/worker/**"
-      - "app/res/raw/**"
-      - "app/quality-review.sh"
-      - ".github/scripts/**"
   schedule:
     - cron: "17 3 * * 1"
   workflow_run:

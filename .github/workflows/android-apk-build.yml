@@ -8,16 +8,6 @@ on:
         required: true
         type: boolean
         default: false
-  push:
-    branches:
-      - Online-Mode
-    paths:
-      - "app/src/**"
-      - "app/worker/**"
-      - "app/res/raw/**"
-      - "app/proguard-rules.pro"
-      - "app/AndroidManifest.xml"
-      - ".github/workflows/android-apk-build.yml"
 
 permissions:
   contents: read
@@ -106,8 +96,11 @@ jobs:
 
           test -s app/reports/ai-comments-removed.md
           test -s app/reports/code-review.md
+          test -s app/reports/java-source-minification.md
           grep -Fq 'Java source is formatted with google-java-format 1.28.0.' app/reports/code-review.md
           grep -Fq 'app/res/raw/web_ui_script.js:' app/reports/code-review.md
+          grep -Fq 'Java source minification' app/reports/code-review.md
+          grep -Fq 'Bytes saved:' app/reports/java-source-minification.md
           grep -Fq 'app/worker/worker.mjs:' app/reports/code-review.md
           grep -Fq 'WebUiCss.CSS:' app/reports/code-review.md
           grep -Fq 'WebUiHtml.FRAG_HEAD:' app/reports/code-review.md
@@ -238,6 +231,7 @@ jobs:
           fi
           test -s app/gen/mapping.txt || { echo "R8 mapping report is missing or empty." >&2; exit 1; }
           test -s app/reports/code-review.md || { echo "Automated code review report is missing or empty." >&2; exit 1; }
+          test -s app/reports/java-source-minification.md || { echo "Java source minification report is missing or empty." >&2; exit 1; }
 
           {
             printf 'Branch: %s\n' "${GITHUB_REF_NAME}"
@@ -250,6 +244,10 @@ jobs:
             printf 'SDK Platform: android-%s\n' "$ANDROID_PLATFORM_VERSION"
             printf 'Build Tools: %s\n' "$BUILD_TOOLS_VERSION"
             printf 'Java optimization: R8 shrinking, optimization, and obfuscation\n'
+            printf 'Java source compaction: %s\n' "$(grep '^Bytes saved:' app/reports/java-source-minification.md | sed 's/^Bytes saved: //') bytes"
+            printf 'R8 removed-code report lines: %s\n' "$(wc -l < app/gen/removed-code.txt | tr -d '[:space:]')"
+            printf 'R8 mapping lines: %s\n' "$(wc -l < app/gen/mapping.txt | tr -d '[:space:]')"
+            printf 'Signed APK size: %s bytes\n' "$(wc -c < "$APK_PATH" | tr -d '[:space:]')"
             printf 'APK: %s\n' "$APK_PATH"
             printf 'SHA-256: %s\n' "$(sha256sum "$APK_PATH" | awk '{print $1}')"
           } | tee app/bin/build-info.txt
@@ -265,6 +263,7 @@ jobs:
             app/bin/manifest-tree.txt
             app/reports/code-review.md
             app/reports/ai-comments-removed.md
+            app/reports/java-source-minification.md
             app/gen/removed-code.txt
             app/gen/mapping.txt
           if-no-files-found: error

@@ -2,6 +2,21 @@ name: Normalize Online-Mode Source
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - Online-Mode
+    paths:
+      - "app/src/**"
+      - "app/worker/**"
+      - "app/res/raw/**"
+      - "app/quality-review.sh"
+      - "app/build.sh"
+      - "app/AndroidManifest.xml"
+      - "app/proguard-rules.pro"
+      - ".github/scripts/**"
+      - ".github/workflows/quality-normalize.yml"
+      - ".github/workflows/android-apk-build.yml"
+      - "docs/**"
 
 permissions:
   contents: write
@@ -14,14 +29,15 @@ concurrency:
 jobs:
   normalize:
     if: ${{ github.actor != 'github-actions[bot]' }}
-    name: Clean, format, minify, and persist branch sources
+    name: Clean, minify, compact, and verify source
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - name: Check out the requested branch
+      - name: Check out Online-Mode
         uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6
@@ -29,85 +45,37 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
       - name: Install pinned Python quality dependency
         shell: bash
         run: |
           set -Eeuo pipefail
           python3 -m pip install --disable-pip-version-check --no-input -r .github/scripts/requirements-quality.txt
 
-      - name: Test language-aware AI comment cleanup
-        shell: bash
-        run: python3 .github/scripts/test_clean_ai_comments.py
-
-      - name: Test embedded HTML and CSS minifier
-        shell: bash
-        run: python3 .github/scripts/test_minify_embedded_assets.py
-
-      - name: Remove high-confidence AI editing narration
-        shell: bash
-        run: bash ./app/quality-review.sh comments
-
-      - name: Initialize optimization report
-        shell: bash
-        run: bash ./app/quality-review.sh report-init
-
-      - name: Minify embedded CSS
-        shell: bash
-        run: bash ./app/quality-review.sh embedded-css
-
-      - name: Prepare embedded HTML template
-        shell: bash
-        run: bash ./app/quality-review.sh embedded-html-prepare
-
-      - name: Run HTML minifier
-        shell: bash
-        run: bash ./app/quality-review.sh embedded-html-minify
-
-      - name: Validate dynamic HTML insertion marker
-        shell: bash
-        run: bash ./app/quality-review.sh embedded-html-dynamic
-
-      - name: Validate embedded CSS marker
-        shell: bash
-        run: bash ./app/quality-review.sh embedded-html-css-boundary
-
-      - name: Validate closing HTML document tags
-        shell: bash
-        run: bash ./app/quality-review.sh embedded-html-closing-boundary
-
-      - name: Validate style opening fragment
-        shell: bash
-        run: bash ./app/quality-review.sh embedded-html-style-opening
-
-      - name: Validate style closing fragment
-        shell: bash
-        run: bash ./app/quality-review.sh embedded-html-style-closing
-
-      - name: Restore embedded WebIcons expressions
-        shell: bash
-        run: bash ./app/quality-review.sh embedded-html-icons
-
-      - name: Rewrite embedded HTML Java constants
-        shell: bash
-        run: bash ./app/quality-review.sh embedded-html-write
-
-      - name: Minify documentation HTML
-        shell: bash
-        run: bash ./app/quality-review.sh docs-html
-
-      - name: Minify JavaScript and service worker assets
-        shell: bash
-        run: bash ./app/quality-review.sh javascript
-
-      - name: Format Java source
-        shell: bash
-        run: bash ./app/quality-review.sh format-java
-
-      - name: Validate all normalized outputs
+      - name: Run complete source cleanup and minification pipeline
         shell: bash
         run: |
           set -Eeuo pipefail
-          bash ./app/quality-review.sh validate
+          bash ./app/quality-review.sh all
+
+      - name: Verify all optimized sources and reports
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -s app/reports/ai-comments-removed.md
+          test -s app/reports/code-review.md
+          test -s app/reports/java-source-minification.md
+          grep -Fq 'Java source minification' app/reports/code-review.md
+          grep -Fq 'Bytes before:' app/reports/java-source-minification.md
+          grep -Fq 'Bytes saved:' app/reports/java-source-minification.md
+          cmp -s app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js
+          node --check app/res/raw/web_ui_script.js
+          node --check app/worker/worker.mjs
+          node --check docs/sw.js
           git diff --check
 
       - name: Commit normalized sources to the branch
@@ -117,20 +85,28 @@ jobs:
           set -Eeuo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add -- \
-            app/src \
-            app/worker/worker.mjs \
-            app/res/raw \
-            app/reports \
-            docs
+          git add -- app/src app/worker/worker.mjs app/res/raw app/reports docs
 
           if git diff --cached --quiet; then
-            echo "No source cleanup changes were necessary."
+            echo "No source changes were necessary."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
-            git commit -m "Normalize Java sources, comments, and web assets"
-            git push origin "HEAD:$GITHUB_REF_NAME"
+            git commit -m "Minify and normalize Java and web sources"
+
+            pushed=false
+            for attempt in 1 2 3; do
+              git fetch origin "$GITHUB_REF_NAME:refs/remotes/origin/$GITHUB_REF_NAME"
+              git rebase "origin/$GITHUB_REF_NAME"
+              if git push origin "HEAD:$GITHUB_REF_NAME"; then
+                pushed=true
+                break
+              fi
+              echo "Push attempt $attempt failed; refreshing remote before retry."
+            done
+            if [[ "$pushed" != "true" ]]; then
+              echo "Could not publish normalized sources after three attempts." >&2
+              exit 1
+            fi
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
