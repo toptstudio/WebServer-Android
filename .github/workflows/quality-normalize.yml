@@ -86,16 +86,26 @@ jobs:
       - name: Minify embedded inline CSS
         run: bash ./app/quality-review.sh embedded-html-minify-css
 
-      - name: Validate and restore embedded HTML template
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          bash ./app/quality-review.sh embedded-html-dynamic
-          bash ./app/quality-review.sh embedded-html-css-boundary
-          bash ./app/quality-review.sh embedded-html-closing-boundary
-          bash ./app/quality-review.sh embedded-html-style-boundary
-          bash ./app/quality-review.sh embedded-html-icons
-          bash ./app/quality-review.sh embedded-html-write
+      - name: Validate dynamic HTML insertion marker
+        run: bash ./app/quality-review.sh embedded-html-dynamic
+
+      - name: Validate embedded CSS marker
+        run: bash ./app/quality-review.sh embedded-html-css-boundary
+
+      - name: Validate closing HTML boundary
+        run: bash ./app/quality-review.sh embedded-html-closing-boundary
+
+      - name: Validate style opening boundary
+        run: bash ./app/quality-review.sh embedded-html-style-opening
+
+      - name: Validate style closing boundary
+        run: bash ./app/quality-review.sh embedded-html-style-closing
+
+      - name: Restore embedded WebIcons expressions
+        run: bash ./app/quality-review.sh embedded-html-icons
+
+      - name: Write optimized embedded HTML constants
+        run: bash ./app/quality-review.sh embedded-html-write
 
       - name: Minify documentation HTML and inline scripts
         run: bash ./app/quality-review.sh docs-html

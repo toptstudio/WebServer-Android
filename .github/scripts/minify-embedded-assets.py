@@ -200,7 +200,7 @@ def html_template_fragments(java_html_path: Path):
     marked_head = make_template_fragment(head_pieces, expressions, marker_index)
     marked_top = make_template_fragment(top_pieces, expressions, marker_index)
     marked_bottom = make_template_fragment(bottom_pieces, expressions, marker_index)
-    css_marker = "__WEBUI_CSS_PAYLOAD_MARKER__"
+    css_marker = "/*!__WEBUI_CSS_PAYLOAD_MARKER__*/"
     marked_head = marked_head.replace("<style>", "<style>" + css_marker, 1)
     dynamic_marker = "<!--WEBUI_DYNAMIC_INSERTION_MARKER-->"
     template = marked_head + marked_top + dynamic_marker + marked_bottom + "</body></html>"
@@ -270,7 +270,7 @@ def verify_html_css_marker(staging_dir: Path):
     if not boundary_path.is_file():
         raise FileNotFoundError("Dynamic HTML boundary check has not completed.")
     payload = json.loads(boundary_path.read_text(encoding="utf-8"))
-    css_marker = "__WEBUI_CSS_PAYLOAD_MARKER__"
+    css_marker = "/*!__WEBUI_CSS_PAYLOAD_MARKER__*/"
     if payload["before"].count(css_marker) != 1:
         raise ValueError("HTML minifier did not preserve the embedded CSS marker.")
     head, top = payload["before"].split(css_marker, 1)
