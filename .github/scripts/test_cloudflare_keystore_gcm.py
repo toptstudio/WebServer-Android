@@ -47,7 +47,7 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
     def test_hosting_waits_for_a_real_http_status_line_not_only_a_tcp_port(self):
         self.assertIn("HEAD / HTTP/1.1", HOSTING_SERVICE)
         self.assertIn("readHttpStatusLine(test.getInputStream())", HOSTING_SERVICE)
-        self.assertIn('statusLine.matches("HTTP/1\\\\.[01] [1-5][0-9]{2}(?: .*|$)")', HOSTING_SERVICE)
+        self.assertIn('statusLine.matches("HTTP/1\\.[01] [1-5][0-9]{2}(?: .*|$)")', HOSTING_SERVICE)
         self.assertIn("Local Android HTTP origin preflight succeeded:", HOSTING_SERVICE)
 
     def test_hosting_requests_notification_permission_before_server_start(self):
@@ -64,7 +64,6 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
         self.assertIn("Local Android origin passed an HTTP status-line preflight", service)
         self.assertIn("Starting authenticated Cloudflare WebSocket connector", service)
         self.assertIn('CloudflareLogger.log(this,"Hosting","Hosting startup failed",e)', service)
-
 
     def test_encryption_lets_android_keystore_generate_the_iv(self):
         body = method_body(
@@ -106,7 +105,6 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
         self.assertIn("Credentials restored=load(context)", body)
         self.assertIn("save-and-restore verification", body)
 
-
     def test_cloudflare_stop_shuts_down_an_active_local_server(self):
         body = method_body(
             HOSTING_SERVICE,
@@ -138,13 +136,16 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
             "Start from scratch",
             "User settings",
             "API credentials",
-            "Account Settings — Read",
-            "Workers Scripts — Read",
-            "Workers Scripts — Write",
-            "Zone — Read",
-            "Workers Routes — Write",
+            "Account Settings: Read",
+            "Workers Scripts: Read",
+            "Workers Scripts: Write",
+            "Zone: Read",
+            "Workers Routes: Write",
             "Global API Key",
             "Copy the token secret immediately",
+            "All zones from an account",
+            "All accounts",
+            "yourname@gmail.com's Account",
         ):
             self.assertIn(expected, guide_layout)
         self.assertNotIn("All zones across all accounts", guide_layout)
@@ -153,6 +154,7 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
         self.assertNotIn("tokenGuideDone", guide_activity)
         self.assertIn("openCloudflareTokenPage", guide_activity)
         self.assertIn("scroll.setClipToPadding(true)", guide_activity)
+        self.assertNotIn("→", guide_layout)
 
 
 if __name__ == "__main__":
