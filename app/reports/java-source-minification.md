@@ -1,9 +1,9 @@
 # Java source minification
 
 Files scanned: 54
-Bytes before: 845383
-Bytes after: 660552
-Bytes saved: 184831 (21.86%)
+Bytes before: 851226
+Bytes after: 665095
+Bytes saved: 186131 (21.87%)
 Mode: write
 
 String, character, and text-block literals are preserved exactly. License notices, API documentation, compiler directives, security notes, TODO/FIXME markers, and useful code explanations are retained; nontechnical narration is removed.
@@ -15,14 +15,14 @@ Every input passes lexical-safety and idempotence checks before files are writte
 |---|---:|---:|---:|---|
 | app/src/studio/topt/webserver/GlobalVars.java | 3859 | 3208 | 651 | minified |
 | app/src/studio/topt/webserver/SettingsManager.java | 9870 | 8027 | 1843 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java | 24381 | 18772 | 5609 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareApiTokenGuideActivity.java | 3857 | 3177 | 680 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java | 24703 | 19049 | 5654 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareApiTokenGuideActivity.java | 4354 | 3583 | 771 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareConfigStore.java | 6391 | 5316 | 1075 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java | 37519 | 28671 | 8848 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java | 37762 | 28845 | 8917 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java | 24530 | 19236 | 5294 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java | 5727 | 4624 | 1103 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java | 25313 | 20717 | 4596 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 86557 | 66556 | 20001 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 86729 | 66693 | 20036 | minified |
 | app/src/studio/topt/webserver/receiver/MainReceiver.java | 3157 | 2543 | 614 | minified |
 | app/src/studio/topt/webserver/receiver/NotificationActionReceiver.java | 2139 | 1886 | 253 | minified |
 | app/src/studio/topt/webserver/server/AuthManager.java | 13846 | 10999 | 2847 | minified |
@@ -40,7 +40,7 @@ Every input passes lexical-safety and idempotence checks before files are writte
 | app/src/studio/topt/webserver/server/ProbeHelper.java | 4506 | 3609 | 897 | minified |
 | app/src/studio/topt/webserver/server/RangeHelper.java | 3738 | 2773 | 965 | minified |
 | app/src/studio/topt/webserver/server/Server.java | 6484 | 4936 | 1548 | minified |
-| app/src/studio/topt/webserver/server/ServerHandler.java | 112973 | 84966 | 28007 | minified |
+| app/src/studio/topt/webserver/server/ServerHandler.java | 113024 | 85028 | 27996 | minified |
 | app/src/studio/topt/webserver/server/ServerService.java | 29101 | 21524 | 7577 | minified |
 | app/src/studio/topt/webserver/server/UploadHandler.java | 38958 | 28336 | 10622 | minified |
 | app/src/studio/topt/webserver/server/WebAuthSessionManager.java | 3447 | 2906 | 541 | minified |
@@ -58,7 +58,7 @@ Every input passes lexical-safety and idempotence checks before files are writte
 | app/src/studio/topt/webserver/ui/SingleLineTextView.java | 726 | 643 | 83 | minified |
 | app/src/studio/topt/webserver/ui/SingleLineTextView2.java | 724 | 641 | 83 | minified |
 | app/src/studio/topt/webserver/util/AppLogger.java | 5177 | 4045 | 1132 | minified |
-| app/src/studio/topt/webserver/util/LogMerger.java | 7795 | 6336 | 1459 | minified |
+| app/src/studio/topt/webserver/util/LogMerger.java | 12353 | 9823 | 2530 | minified |
 | app/src/studio/topt/webserver/util/RootChecker.java | 806 | 589 | 217 | minified |
 | app/src/studio/topt/webserver/util/RootHelper.java | 2967 | 2044 | 923 | minified |
 | app/src/studio/topt/webserver/util/RootShell.java | 1095 | 888 | 207 | minified |
