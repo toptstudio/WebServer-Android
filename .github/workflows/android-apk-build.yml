@@ -19,8 +19,6 @@ on:
       - "app/documentfile/classes.jar"
       - "app/debug.keystore"
       - ".gitignore"
-      - "docs/index.html"
-      - "docs/sw.js"
       - ".github/workflows/android-apk-build.yml"
 
 permissions:
