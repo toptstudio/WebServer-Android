@@ -37,7 +37,7 @@ class JavaSourceMinifierTests(unittest.TestCase):
     def test_preserves_generic_closing_tokens(self):
         source = "class A { java.util.List<java.util.List<String>> values; }\n"
         compacted = self.compact(source)
-        self.assertIn("String>> values", compacted)
+        self.assertIn("String>>values", compacted)
 
     def test_keeps_operator_token_boundaries(self):
         source = "class A { int x = a + +b; int y = c - -d; boolean z = a < <b; }\n"
