@@ -103,8 +103,8 @@ private static final String FRAG_TOP=
 +" min-w-0\" id=\"mainContent\"> <nav class=\"breadcrumb\" aria-label=\"Breadcrumb\""
 +" id=\"breadcrumbNav\"></nav> <div class=\"flex-1 scroll-y-only\" id=\"contentArea\"> ";
 
-public static void writeHtmlPrologue(PrintWriter out){
-out.print(FRAG_HEAD);
+public static void writeHtmlPrologue(PrintWriter out,String cspNonce){
+out.print(FRAG_HEAD.replace("<script>","<script nonce=\""+cspNonce+"\">"));
 out.print(WebUiCss.CSS);
 out.print(FRAG_TOP);
 }
@@ -282,9 +282,10 @@ int total,
 int offset,
 int limit,
 long freeSpace,
-long totalSpace){
+long totalSpace,
+String cspNonce){
 out.print(FRAG_BOTTOM);
-out.print("<script>\n");
+out.print("<script nonce=\""+cspNonce+"\">\n");
 out.print("var hostHtmlEnabled = "+hostHtmlEnabled+";\n");
 out.print("var serverBase = '"+ServerHandler.escapeJsStatic(absoluteBase)+"';\n");
 out.print("if(!serverBase.endsWith('/')) serverBase += '/';\n");
