@@ -10,6 +10,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.net.InetAddress;
+import java.net.Inet6Address;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -194,10 +195,32 @@ public class DiscoveryCache {
 
     private static boolean isValidIp(String ip) {
         if (ip == null || ip.isEmpty() || ip.length() > 64) return false;
-        if (!ip.matches("[0-9A-Fa-f:.%A-Za-z0-9_-]+")) return false;
+        if (ip.indexOf(':') < 0) {
+            String[] octets = ip.split("\\.", -1);
+            if (octets.length != 4) return false;
+            for (String octet : octets) {
+                if (octet.isEmpty() || octet.length() > 3
+                        || !octet.matches("[0-9]+")) return false;
+                try {
+                    int value = Integer.parseInt(octet);
+                    if (value < 0 || value > 255) return false;
+                } catch (NumberFormatException e) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        String addressPart = ip;
+        int zoneSeparator = addressPart.indexOf('%');
+        if (zoneSeparator >= 0) {
+            String zone = addressPart.substring(zoneSeparator + 1);
+            if (zone.isEmpty() || !zone.matches("[A-Za-z0-9_.-]{1,32}")) return false;
+            addressPart = addressPart.substring(0, zoneSeparator);
+        }
+        if (!addressPart.matches("[0-9A-Fa-f:.]+")) return false;
         try {
-            InetAddress address = InetAddress.getByName(ip);
-            return address.getAddress().length == 4 || address.getAddress().length == 16;
+            return InetAddress.getByName(addressPart) instanceof Inet6Address;
         } catch (UnknownHostException e) {
             return false;
         }
