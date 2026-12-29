@@ -34,13 +34,17 @@ public final class CloudflareLogger {
         StringBuilder entry = new StringBuilder();
         entry.append(FORMAT.format(new Date())).append(" [Cloudflare/").append(sanitize(tag == null ? "App" : tag)).append("] ");
         entry.append(sanitize(message == null ? "" : message)).append('\n');
+        String stackTrace = null;
         if (error != null) {
             StringWriter stack = new StringWriter();
             error.printStackTrace(new PrintWriter(stack));
-            entry.append(sanitize(stack.toString())).append('\n');
+            stackTrace = sanitize(stack.toString());
+            entry.append(stackTrace).append('\n');
         }
         writeBoth(context, entry.toString());
-        if (error != null) Log.e("CloudflareLogger", message == null ? "" : message, error);
+        if (error != null) {
+            Log.e("CloudflareLogger", sanitize(message == null ? "" : message) + " | " + stackTrace);
+        }
     }
     public static synchronized void importLegacyEntries(Context context, JSONArray entries) {
         if (entries == null || entries.length() == 0) return;
@@ -160,6 +164,7 @@ public final class CloudflareLogger {
         String safe = value == null ? "" : value;
         safe = safe.replaceAll("(?i)(Bearer\\s+)[A-Za-z0-9._~+/=-]+", "$1[redacted]");
         safe = safe.replaceAll("(?i)(\\\"?(?:api[_ -]?token|connector[_ -]?secret|authorization|password|client[_ -]?secret)\\\"?\\s*[:=]\\s*\\\"?)[^\\\"\\s,;}]+", "$1[redacted]");
+        safe = safe.replace("\r", "\\r").replace("\n", "\\n");
         return safe;
     }
 }
