@@ -318,11 +318,8 @@ public final class CloudflareSecretStore {
             rsaOaep.init(Cipher.DECRYPT_MODE, privateKey);
             aesMaterial = rsaOaep.doFinal(wrapped);
         } catch (GeneralSecurityException oaepFailure) {
-            // Legacy schema-v1 data was wrapped using PKCS#1 v1.5; this fallback is read-only.
-            // codeql[java/rsa-without-oaep]
-            Cipher legacyRsa = Cipher.getInstance("RSA/ECB/PKCS1Padding");
-            legacyRsa.init(Cipher.DECRYPT_MODE, privateKey);
-            aesMaterial = legacyRsa.doFinal(wrapped);
+            // Only schema-v1 credentials reach this read-only compatibility fallback.
+            aesMaterial = unwrapLegacyPkcs1(wrapped, privateKey);
         }
         byte[] clearBytes = null;
         try {
@@ -336,14 +333,7 @@ public final class CloudflareSecretStore {
                 throw new SecurityException("Legacy Cloudflare credentials failed integrity verification");
             }
 
-            // codeql[java/weak-cryptographic-algorithm]
-            Cipher aes = Cipher.getInstance("AES/CBC/PKCS5Padding");
-            aes.init(
-                    Cipher.DECRYPT_MODE,
-                    new SecretKeySpec(slice(aesMaterial, 0, 16), "AES"),
-                    new IvParameterSpec(iv)
-            );
-            clearBytes = aes.doFinal(encrypted);
+            clearBytes = decryptLegacyAesCbc(aesMaterial, iv, encrypted);
             String clear = new String(clearBytes, StandardCharsets.UTF_8);
             if (legacyPlaintext) {
                 int separator = clear.indexOf('\n');
@@ -366,6 +356,31 @@ public final class CloudflareSecretStore {
                 java.util.Arrays.fill(clearBytes, (byte) 0);
             }
         }
+    }
+
+    // Read-only schema-v1 compatibility. New credentials are always written with schema-v2 encryption.
+    private static byte[] unwrapLegacyPkcs1(
+            byte[] wrapped,
+            java.security.PrivateKey privateKey
+    ) throws GeneralSecurityException {
+        Cipher legacyRsa = Cipher.getInstance("RSA/ECB/PKCS1Padding"); // codeql[java/rsa-without-oaep]
+        legacyRsa.init(Cipher.DECRYPT_MODE, privateKey);
+        return legacyRsa.doFinal(wrapped);
+    }
+
+    // Schema-v1 ciphertext is authenticated with HMAC before this CBC-only legacy reader is called.
+    private static byte[] decryptLegacyAesCbc(
+            byte[] aesMaterial,
+            byte[] iv,
+            byte[] encrypted
+    ) throws GeneralSecurityException {
+        Cipher aes = Cipher.getInstance("AES/CBC/PKCS5Padding"); // codeql[java/weak-cryptographic-algorithm]
+        aes.init(
+                Cipher.DECRYPT_MODE,
+                new SecretKeySpec(slice(aesMaterial, 0, 16), "AES"),
+                new IvParameterSpec(iv)
+        );
+        return aes.doFinal(encrypted);
     }
 
     private static void validate(Credentials credentials) {
