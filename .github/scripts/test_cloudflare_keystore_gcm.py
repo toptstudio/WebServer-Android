@@ -8,6 +8,8 @@ SOURCE = ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.
 TEXT = SOURCE.read_text(encoding="utf-8")
 PROGUARD = (ROOT / "app/proguard-rules.pro").read_text(encoding="utf-8")
 BUILD_WORKFLOW = (ROOT / ".github/workflows/android-apk-build.yml").read_text(encoding="utf-8")
+SERVER_SERVICE = (ROOT / "app/src/studio/topt/webserver/server/ServerService.java").read_text(encoding="utf-8")
+HOSTING_SERVICE = (ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java").read_text(encoding="utf-8")
 
 
 def method_body(source: str, signature: str, next_signature: str) -> str:
@@ -35,6 +37,17 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
         self.assertIn("studio.topt.webserver.cloudflare.CloudflareHostingService", BUILD_WORKFLOW)
         self.assertIn("DEX_SERVICE_FOUND", BUILD_WORKFLOW)
         self.assertIn("CloudflareHostingService bytecode", BUILD_WORKFLOW)
+
+    def test_cloudflare_loopback_origin_stays_plain_http_when_public_https_is_on(self):
+        self.assertIn('new Server("127.0.0.1",port,false)', SERVER_SERVICE)
+        self.assertNotIn("localhostHttpsEnabled", SERVER_SERVICE)
+        self.assertIn("CloudflareConnector uses plain HTTP over this private loopback socket", SERVER_SERVICE)
+
+    def test_hosting_waits_for_a_real_http_status_line_not_only_a_tcp_port(self):
+        self.assertIn("HEAD / HTTP/1.1", HOSTING_SERVICE)
+        self.assertIn("readHttpStatusLine(test.getInputStream())", HOSTING_SERVICE)
+        self.assertIn('statusLine.matches("HTTP/1\\\\.[01] [1-5][0-9]{2}(?: .*|$)")', HOSTING_SERVICE)
+        self.assertIn("Local Android HTTP origin preflight succeeded:", HOSTING_SERVICE)
 
     def test_hosting_requests_notification_permission_before_server_start(self):
         activity = (ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java").read_text(encoding="utf-8")
