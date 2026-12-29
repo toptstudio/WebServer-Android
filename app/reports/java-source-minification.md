@@ -1,9 +1,9 @@
 # Java source minification
 
 Files scanned: 51
-Bytes before: 823846
-Bytes after: 643434
-Bytes saved: 180412 (21.90%)
+Bytes before: 822955
+Bytes after: 642627
+Bytes saved: 180328 (21.91%)
 Mode: write
 
 String, character, and text-block literals are preserved exactly. License notices, API documentation, compiler directives, security notes, TODO/FIXME markers, and useful code explanations are retained; nontechnical narration is removed.
@@ -15,9 +15,9 @@ Every input passes lexical-safety and idempotence checks before files are writte
 |---|---:|---:|---:|---|
 | app/src/studio/topt/webserver/GlobalVars.java | 3748 | 3103 | 645 | minified |
 | app/src/studio/topt/webserver/SettingsManager.java | 9870 | 8027 | 1843 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java | 24561 | 18940 | 5621 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java | 24381 | 18772 | 5609 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareConfigStore.java | 6391 | 5316 | 1075 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java | 37625 | 28773 | 8852 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java | 37519 | 28671 | 8848 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java | 25546 | 20028 | 5518 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java | 7354 | 5982 | 1372 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java | 25313 | 20717 | 4596 | minified |
@@ -39,8 +39,8 @@ Every input passes lexical-safety and idempotence checks before files are writte
 | app/src/studio/topt/webserver/server/ProbeHelper.java | 4506 | 3609 | 897 | minified |
 | app/src/studio/topt/webserver/server/RangeHelper.java | 3738 | 2773 | 965 | minified |
 | app/src/studio/topt/webserver/server/Server.java | 6484 | 4936 | 1548 | minified |
-| app/src/studio/topt/webserver/server/ServerHandler.java | 113320 | 85309 | 28011 | minified |
-| app/src/studio/topt/webserver/server/ServerService.java | 29359 | 21718 | 7641 | minified |
+| app/src/studio/topt/webserver/server/ServerHandler.java | 112973 | 84966 | 28007 | minified |
+| app/src/studio/topt/webserver/server/ServerService.java | 29101 | 21524 | 7577 | minified |
 | app/src/studio/topt/webserver/server/UploadHandler.java | 38958 | 28336 | 10622 | minified |
 | app/src/studio/topt/webserver/server/WebAuthSessionManager.java | 3447 | 2906 | 541 | minified |
 | app/src/studio/topt/webserver/storage/StaticTreeProvider.java | 7106 | 4377 | 2729 | minified |
