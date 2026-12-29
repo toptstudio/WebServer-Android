@@ -17,7 +17,7 @@ require_tool() {
 
 clean_comments() {
   python3 .github/scripts/clean-ai-comments.py \
-    app/src app/res/raw app/worker docs \
+    app .github/scripts .github/workflows docs \
     --report app/reports/ai-comments-removed.md
 }
 
@@ -56,19 +56,20 @@ minify_embedded_assets() {
 minify_script() {
   local input="$1"
   local mode="$2"
-  local extension="${input##*.}"
-  local temp_dir temp before after
+  local extension
+  local temp_dir temp before after candidate disposition
+  extension="$(basename "$input" | sed 's/.*\.//')"
   temp_dir="$(mktemp -d "$(dirname "$input")/.quality-minify.XXXXXX")"
   temp="$temp_dir/output.$extension"
 
   if [[ "$mode" == "module" ]]; then
-    if ! npx --yes terser@5.43.1 "$input" --module --compress passes=3 --mangle --keep-fnames --output "$temp"; then
+    if ! npx --yes terser@5.43.1 "$input" --module --compress passes=3 --mangle --format comments=false --output "$temp"; then
       rm -rf "$temp_dir"
       printf 'ERROR: Terser failed for ES module: %s\n' "$input" >&2
       return 1
     fi
   else
-    if ! npx --yes terser@5.43.1 "$input" --compress passes=3 --mangle --keep-fnames --output "$temp"; then
+    if ! npx --yes terser@5.43.1 "$input" --compress passes=3 --mangle --format comments=false --output "$temp"; then
       rm -rf "$temp_dir"
       printf 'ERROR: Terser failed for script: %s\n' "$input" >&2
       return 1
@@ -87,16 +88,20 @@ minify_script() {
   fi
 
   before="$(wc -c < "$input" | tr -d '[:space:]')"
-  after="$(wc -c < "$temp" | tr -d '[:space:]')"
-  if (( after < before )); then
+  candidate="$(wc -c < "$temp" | tr -d '[:space:]')"
+  if (( candidate < before )); then
     chmod 0644 "$temp"
     mv "$temp" "$input"
+    after="$candidate"
+    disposition="minified"
   else
     after="$before"
+    disposition="original retained; candidate was not smaller"
   fi
   rm -rf "$temp_dir"
 
-  printf -- '- %s: %s -> %s bytes.\n' "$input" "$before" "$after" | tee -a "$REPORT"
+  printf -- '- %s: %s -> %s bytes (candidate: %s; %s).\n' \
+    "$input" "$before" "$after" "$candidate" "$disposition" | tee -a "$REPORT"
 }
 
 minify_javascript() {
@@ -107,16 +112,32 @@ minify_javascript() {
     echo '## JavaScript source minification'
   } >> "$REPORT"
 
-  minify_script app/res/raw/web_ui_script.js script
-
   if ! cmp -s app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js; then
     echo 'Cloudflare Worker source/resource are out of sync before minification.' >&2
     exit 1
   fi
-  minify_script app/worker/worker.mjs module
-  cp app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js
-  minify_script docs/sw.js script
 
+  local input mode count=0
+  while IFS= read -r -d '' input; do
+    [[ "$input" == "app/res/raw/cloudflare_worker_mjs.js" ]] && continue
+    case "$input" in
+      *.mjs) mode="module" ;;
+      *) mode="script" ;;
+    esac
+    minify_script "$input" "$mode"
+    if [[ "$input" == "app/worker/worker.mjs" ]]; then
+      cp app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js
+    fi
+    ((count += 1))
+  done < <(
+    find app/res/raw app/worker docs -type f \
+      \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print0 | sort -z
+  )
+
+  if (( count == 0 )); then
+    echo 'No JavaScript source files were found in runtime source directories.' >&2
+    exit 1
+  fi
   if ! cmp -s app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js; then
     echo 'Cloudflare Worker source/resource are out of sync after minification.' >&2
     exit 1
@@ -154,6 +175,11 @@ format_java() {
 minify_java() {
   require_tool python3
   python3 .github/scripts/minify-java-source.py app/src --report "$JAVA_REPORT"
+  if grep -q '^## Files safely skipped' "$JAVA_REPORT"; then
+    cat "$JAVA_REPORT" >&2
+    echo "Java source compaction skipped files; resolve the lexical-safety reason before building." >&2
+    return 1
+  fi
   {
     echo
     echo '## Java source minification'
@@ -165,10 +191,17 @@ minify_java() {
 
 validate_javascript() {
   require_tool node
-  node --check app/res/raw/web_ui_script.js
-  node --check app/worker/worker.mjs
-  node --check docs/sw.js
-  echo "JavaScript syntax checks passed."
+  local input checked=0
+  while IFS= read -r -d '' input; do
+    node --check "$input"
+    ((checked += 1))
+  done < <(find app/res/raw app/worker docs -type f \
+    \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print0 | sort -z)
+  if (( checked == 0 )); then
+    echo 'No JavaScript runtime sources were syntax-checked.' >&2
+    return 1
+  fi
+  echo "JavaScript syntax checks passed for $checked source/resource files."
 }
 
 validate_worker_sync() {
