@@ -24,7 +24,7 @@ package studio.topt.webserver.server;import android.util.Base64;import org.json.
         }catch(Exception ignored){
             match=false;
         }finally{
-            Arrays.fill(passwordChars,'\\0');
+            Arrays.fill(passwordChars,'\0');
             if(salt!=null)Arrays.fill(salt,(byte)0);
             if(expected!=null)Arrays.fill(expected,(byte)0);
             if(actual!=null)Arrays.fill(actual,(byte)0);
