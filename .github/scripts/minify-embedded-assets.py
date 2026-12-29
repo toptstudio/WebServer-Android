@@ -118,7 +118,6 @@ def minify_text(value: str, kind: str):
             command = [
                 "npx", "--yes", "html-minifier-terser@7.2.0",
                 "--collapse-whitespace", "--conservative-collapse",
-                "--remove-comments", "false",
                 "--minify-js", "false", "--minify-css", "false",
                 "--output", str(output_file), str(input_file),
             ]
