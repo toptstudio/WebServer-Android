@@ -131,6 +131,11 @@ def minify_text(
         run_command(command)
         return output_file.read_text(encoding="utf-8")
 
+def normalize_html_eof(value: str) -> str:
+    """Trim only whitespace after the final HTML token and retain one newline."""
+    return value.rstrip(" \\t\\r\\n") + "\\n"
+
+
 def append_report(report_path: Path, heading: str, details):
     report_path.parent.mkdir(parents=True, exist_ok=True)
     with report_path.open("a", encoding="utf-8") as report:
@@ -241,6 +246,7 @@ def minify_embedded_html_css_input(staging_dir: Path):
         minify_js=False,
         minify_css=True,
     )
+    output = normalize_html_eof(output)
     output_path.write_text(output, encoding="utf-8")
     print(f"Inline CSS minification produced {len(output)} characters.")
 
@@ -431,6 +437,7 @@ def minify_docs_html(html_root: Path, report_path: Path):
             minify_js=False,
             minify_css=True,
         )
+        optimized = normalize_html_eof(optimized)
         if len(optimized) < len(original):
             path.write_text(optimized, encoding="utf-8")
             after = len(optimized)

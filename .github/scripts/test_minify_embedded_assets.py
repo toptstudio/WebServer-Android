@@ -11,13 +11,21 @@ SPEC.loader.exec_module(MINIFIER)
 
 
 class EmbeddedAssetMinifierTests(unittest.TestCase):
+    def test_normalizes_only_whitespace_after_document_end(self):
+        source = "<html><body><pre>keep this  </pre></body></html>  \t\r\n"
+        expected = "<html><body><pre>keep this  </pre></body></html>\n"
+        self.assertEqual(MINIFIER.normalize_html_eof(source), expected)
+
+    def test_adds_newline_when_minified_html_has_no_final_newline(self):
+        self.assertEqual(MINIFIER.normalize_html_eof("</html>"), "</html>\n")
+
     def test_parses_concatenated_java_string_literals(self):
         source = 'class A { static final String CSS = "body{" + "color:red}" + ";"; }'
         value, _, _ = MINIFIER.parse_java_constant(source, "CSS")
         self.assertEqual(value, "body{color:red};")
 
     def test_decodes_java_escapes(self):
-        source = 'class A { static final String HTML = "<p>one\\ntwo</p>"; }'
+        source = 'class A { static final String HTML = "<p>one\ntwo</p>"; }'
         value, _, _ = MINIFIER.parse_java_constant(source, "HTML")
         self.assertEqual(value, "<p>one\ntwo</p>")
 
