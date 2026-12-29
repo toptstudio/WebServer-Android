@@ -122,13 +122,22 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
     def test_cloudflare_stop_shuts_down_an_active_local_server(self):
         body = method_body(
             HOSTING_SERVICE,
-            "private void stopOwnedServerServiceIfNeeded()",
+            "private void stopLocalServerService()",
             "private void createNotificationChannel()",
         )
-        self.assertIn("if(!serviceStartedForHosting)return;", body)
+        self.assertIn("boolean serverWasRunning=ServerService.isRunning();", body)
         self.assertIn('SettingsManager.updateSetting(this,"server_running",false);', body)
         self.assertIn('stopService(new Intent(this,ServerService.class));', body)
-        self.assertNotIn("boolean serverRunning=ServerService.isRunning();", body)
+        self.assertIn("because Cloudflare hosting stopped", body)
+        self.assertNotIn("startedServerServiceForHosting", HOSTING_SERVICE)
+
+    def test_cloudflare_stop_removes_foreground_notification(self):
+        self.assertIn("private void removeHostingNotification()", HOSTING_SERVICE)
+        self.assertIn("manager.cancel(NOTIFICATION_ID)", HOSTING_SERVICE)
+        self.assertIn("stopForeground(STOP_FOREGROUND_REMOVE)", HOSTING_SERVICE)
+        action = method_body(HOSTING_SERVICE, "public int onStartCommand(", "private void startHosting()")
+        self.assertIn("stopHosting();removeHostingNotification();stopSelf();", action)
+        self.assertIn("onDestroy(){stopHosting();removeHostingNotification();super.onDestroy();}", HOSTING_SERVICE)
 
     def test_cloudflare_success_status_uses_cloudflare_and_website_wording(self):
         activity = (ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java").read_text(encoding="utf-8")

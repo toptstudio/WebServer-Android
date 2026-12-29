@@ -10,23 +10,33 @@ merger = read("app/src/studio/topt/webserver/util/LogMerger.java")
 app_logger = read("app/src/studio/topt/webserver/util/AppLogger.java")
 cloudflare_logger = read("app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java")
 setup = read("app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java")
+storage = read("app/src/studio/topt/webserver/storage/LogFileStorage.java")
 
-assert 'Pattern.compile(' in merger
-assert 'canonicalMessage(entry.message)' in merger
-assert "Exception|Error" in merger
-assert 'existing != null && !existing.fileName.equals(entry.fileName)' in merger
-assert 'Collections.sort(merged, (left, right) -> left.date.compareTo(right.date))' in merger
-assert 'MAX_INPUT_LINES' in merger and 'MAX_ENTRY_CHARS' in merger and 'MAX_OUTPUT_CHARS' in merger
-assert 'LogFileStorage.readLatest(context, "log.txt", lineLimit)' in merger
-assert 'LogFileStorage.readLatest(context, "cloudflare_log.txt", lineLimit)' in merger
-assert 'CloudflareLogger.readLatest(context, lineLimit)' in merger
-assert 'SimpleDateFormat("yyyy-MM-dd", Locale.US)' in app_logger
-assert 'SimpleDateFormat("yyyy-MM-dd", Locale.US)' in cloudflare_logger
-assert '" [Source: "' in app_logger and '" [Source: "' in cloudflare_logger
-assert 'findSource(' in app_logger and 'findSource(context)' in cloudflare_logger
-assert 'LogMerger.readLatest(this,500)' in setup
-assert 'Copy merged app and Cloudflare logs' in setup
-assert 'Merged logs copied.' in setup
-assert 'CloudflareLogger.readLatest(this,500)' not in setup
-assert 'String cloudflareLogTail=' not in setup
-print("Merged diagnostic-log tests passed.")
+assert 'LOG_FILES = {"log.txt", "cloudflare_log.txt"}' in merger
+assert "public static synchronized boolean append(Context context, String fileName, String value)" in merger
+assert "public static synchronized void compactAll(Context context)" in merger
+assert "public static synchronized void compactFile(Context context, String fileName)" in merger
+assert "LogFileStorage.readLatest(context, fileName, MAX_INPUT_LINES)" in merger
+assert "LogFileStorage.replaceContents(context, fileName, render(state.entries))" in merger
+assert "canonicalKey(entry)" in merger
+assert "entries.remove(key);" in merger and "entries.put(key, entry);" in merger
+assert "LOG_FILES" in merger and "for (String fileName : LOG_FILES)" in merger
+assert "merge(appLog, cloudflareLog" not in merger
+assert "LogFileStorage.append(context, fileName, incoming.raw" in merger
+assert "replaceContents(Context context,String fileName,String value)" in storage
+assert 'openOutputStream(file.getUri(),"wt")' in storage
+assert 'LogMerger.append(GlobalVars.appContext,FILE_NAME,text)' in app_logger
+assert r'LogMerger.append(context,FILE_NAME,line+"\n")' in cloudflare_logger
+assert 'SimpleDateFormat("yyyy-MM-dd",Locale.US)' in app_logger
+assert 'SimpleDateFormat("yyyy-MM-dd",Locale.US)' in cloudflare_logger
+assert "yyyy-MM-dd HH:mm:ss.SSS" not in app_logger
+assert "yyyy-MM-dd HH:mm:ss.SSS" not in cloudflare_logger
+assert "[Source: " in app_logger and "[Source: " in cloudflare_logger
+assert "CloudflareLogger.readLatest(this,500)" in setup
+assert 'button("Copy",1)' in setup
+assert "Copy Cloudflare logs" in setup
+assert "LogMerger" not in setup
+assert "Copy merged" not in setup
+assert "Merged application and Cloudflare logs" not in setup
+assert "String cloudflareLogTail=" in setup
+print("Per-file duplicate log compaction tests passed.")
