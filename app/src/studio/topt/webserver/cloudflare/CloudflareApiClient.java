@@ -465,23 +465,7 @@ null);
 return"https://"+normalizedHost;
 }
 
-public JSONObject getWorkerDomain(String accountId,String domainId)throws IOException{
-return request(
-"GET",
-"/accounts/"+encode(accountId)+"/workers/domains/"+encode(domainId),
-null,
-null,
-null);
-}
 
-public JSONObject getWorkerStatus(String accountId,String workerName)throws IOException{
-return request(
-"GET",
-"/accounts/"+encode(accountId)+"/workers/scripts/"+encode(workerName),
-null,
-null,
-null);
-}
 
 private JSONObject request(
 String method,String path,String contentType,byte[]body,String accept)

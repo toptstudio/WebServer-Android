@@ -153,15 +153,6 @@ handler.removeCallbacksAndMessages(null);
 pendingNetworkLost=null;
 }
 
-public boolean isNetworkAvailable(){
-ConnectivityManager cm=
-(ConnectivityManager)context.getSystemService(Context.CONNECTIVITY_SERVICE);
-if(cm==null)return false;
-Network activeNetwork=cm.getActiveNetwork();
-if(activeNetwork==null)return false;
-NetworkCapabilities caps=cm.getNetworkCapabilities(activeNetwork);
-return caps!=null&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
-}
 
 private void checkIpChange(){
 if(!started)return;
@@ -197,10 +188,6 @@ lastKnownPriority=candidate.priority;
 listener.onIpChanged(candidate.ip);
 }
 
-private String determineBestIp(){
-IpCandidate candidate=determineBestCandidate();
-return candidate==null?null:candidate.ip;
-}
 
 private IpCandidate determineBestCandidate(){
 try{

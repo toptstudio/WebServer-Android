@@ -49,11 +49,6 @@ this.storage=storage;
 this.basePath=basePath;
 }
 
-public TempUploadFolder createTempFolder(
-String contentFolderName,String originalName,long totalSize,int totalChunks)
-throws IOException{
-return createTempFolder(contentFolderName,originalName,totalSize,totalChunks,0L,null);
-}
 
 public TempUploadFolder createTempFolder(
 String contentFolderName,
@@ -285,11 +280,6 @@ return manifest.optString("originalName","uploaded_file");
 }
 }
 
-public long getLastModified(){
-synchronized(manifestLock){
-return manifest.optLong("lastModified",0L);
-}
-}
 
 public String getSampleFingerprint(){
 synchronized(manifestLock){
@@ -328,15 +318,6 @@ saveManifest();
 }
 }
 
-public void setTotalChunks(int totalChunks){
-synchronized(manifestLock){
-try{
-manifest.put("totalChunks",totalChunks);
-}catch(JSONException e){
-}
-saveManifest();
-}
-}
 
 public List<Integer>getCompletedChunks(){
 synchronized(manifestLock){

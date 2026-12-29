@@ -78,11 +78,6 @@ if(ref.users==0)tokenLocks.remove(token);
 }
 }
 
-public static String handlePost(
-String urlPath,long contentLength,String contentType,InputStream input,String token)
-throws IOException{
-return handlePost(urlPath,contentLength,contentType,input,token,false);
-}
 
 public static String handlePost(
 String urlPath,
@@ -993,20 +988,6 @@ if(lineStart&&validSuffix)return i;
 return-1;
 }
 
-private static int indexOf(byte[]buf,int off,int len,byte[]pat){
-if(pat.length==0)return off;
-int end=len-pat.length;
-for(int i=off;i<=end;i++){
-boolean match=true;
-for(int j=0;j<pat.length;j++)
-if(buf[i+j]!=pat[j]){
-match=false;
-break;
-}
-if(match)return i;
-}
-return-1;
-}
 
 private static String sanitizePath(String path){
 if(path==null)return"";

@@ -57,12 +57,6 @@ if(e.enabled&&e.domain.equals(name))return e;
 return null;
 }
 
-public static boolean hasAnyEnabled(Context context){
-for(DomainEntry e:getAll(context)){
-if(e.enabled)return true;
-}
-return false;
-}
 
 public static String normalizeHost(String hostHeader){
 if(hostHeader==null)return null;

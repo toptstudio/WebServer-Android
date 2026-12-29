@@ -2220,12 +2220,6 @@ return text.replace("\\","\\\\")
 .replace("\n","\\n");
 }
 
-public static String formatSizeStatic(long bytes){
-if(bytes>=1073741824)return String.format("%.2f GB",bytes/1073741824.0);
-if(bytes>=1048576)return String.format("%.2f MB",bytes/1048576.0);
-if(bytes>=1024)return String.format("%.2f KB",bytes/1024.0);
-return bytes+" B";
-}
 
 private Map<String,String>parseFormData(String body){
 Map<String,String>map=new HashMap<>();
@@ -2376,11 +2370,6 @@ return lower.endsWith(".php")
 ||lower.endsWith(".pl");
 }
 
-private void serveFileStream(
-StorageHelper storage,String relPath,String rangeHeader,boolean forceInline)
-throws IOException{
-serveFileStream(storage,relPath,rangeHeader,forceInline,false);
-}
 
 private void serveFileStream(
 StorageHelper storage,
