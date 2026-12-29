@@ -44,6 +44,20 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Install pinned Python quality dependency
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m pip install --disable-pip-version-check --no-input -r .github/scripts/requirements-quality.txt
+
+      - name: Test language-aware AI comment cleanup
+        shell: bash
+        run: python3 .github/scripts/test_clean_ai_comments.py
+
+      - name: Test embedded HTML and CSS minifier
+        shell: bash
+        run: python3 .github/scripts/test_minify_embedded_assets.py
+
       - name: Normalize source files and web assets
         shell: bash
         run: |
