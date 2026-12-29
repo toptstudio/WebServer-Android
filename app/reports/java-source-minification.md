@@ -1,9 +1,9 @@
 # Java source minification
 
-Files scanned: 52
-Bytes before: 824987
-Bytes after: 644409
-Bytes saved: 180578 (21.89%)
+Files scanned: 53
+Bytes before: 832738
+Bytes after: 650503
+Bytes saved: 182235 (21.88%)
 Mode: write
 
 String, character, and text-block literals are preserved exactly. License notices, API documentation, compiler directives, security notes, TODO/FIXME markers, and useful code explanations are retained; nontechnical narration is removed.
@@ -13,16 +13,16 @@ Every input passes lexical-safety and idempotence checks before files are writte
 
 | File | Bytes before | Candidate bytes | Bytes saved | Result |
 |---|---:|---:|---:|---|
-| app/src/studio/topt/webserver/GlobalVars.java | 3748 | 3103 | 645 | minified |
+| app/src/studio/topt/webserver/GlobalVars.java | 3859 | 3208 | 651 | minified |
 | app/src/studio/topt/webserver/SettingsManager.java | 9870 | 8027 | 1843 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java | 24381 | 18772 | 5609 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareApiTokenGuideActivity.java | 1632 | 1462 | 170 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareConfigStore.java | 6391 | 5316 | 1075 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java | 37519 | 28671 | 8848 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java | 25641 | 20107 | 5534 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java | 7354 | 5982 | 1372 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java | 4211 | 3439 | 772 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java | 25313 | 20717 | 4596 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 87357 | 67363 | 19994 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 88144 | 67853 | 20291 | minified |
 | app/src/studio/topt/webserver/receiver/MainReceiver.java | 3157 | 2543 | 614 | minified |
 | app/src/studio/topt/webserver/receiver/NotificationActionReceiver.java | 2139 | 1886 | 253 | minified |
 | app/src/studio/topt/webserver/server/AuthManager.java | 13846 | 10999 | 2847 | minified |
@@ -44,6 +44,7 @@ Every input passes lexical-safety and idempotence checks before files are writte
 | app/src/studio/topt/webserver/server/ServerService.java | 29101 | 21524 | 7577 | minified |
 | app/src/studio/topt/webserver/server/UploadHandler.java | 38958 | 28336 | 10622 | minified |
 | app/src/studio/topt/webserver/server/WebAuthSessionManager.java | 3447 | 2906 | 541 | minified |
+| app/src/studio/topt/webserver/storage/LogFileStorage.java | 9169 | 7376 | 1793 | minified |
 | app/src/studio/topt/webserver/storage/StaticTreeProvider.java | 7106 | 4377 | 2729 | minified |
 | app/src/studio/topt/webserver/storage/StorageHelper.java | 32303 | 24197 | 8106 | minified |
 | app/src/studio/topt/webserver/storage/StorageItem.java | 654 | 565 | 89 | minified |
@@ -51,12 +52,12 @@ Every input passes lexical-safety and idempotence checks before files are writte
 | app/src/studio/topt/webserver/ui/HelpDialogHelper.java | 4773 | 3560 | 1213 | minified |
 | app/src/studio/topt/webserver/ui/IconTextButton.java | 2272 | 1838 | 434 | minified |
 | app/src/studio/topt/webserver/ui/LegacyFolderPicker.java | 10203 | 7782 | 2421 | minified |
-| app/src/studio/topt/webserver/ui/MainActivity.java | 66894 | 51135 | 15759 | minified |
+| app/src/studio/topt/webserver/ui/MainActivity.java | 69820 | 53365 | 16455 | minified |
 | app/src/studio/topt/webserver/ui/SafFolderPicker.java | 1040 | 855 | 185 | minified |
 | app/src/studio/topt/webserver/ui/SettingsActivity.java | 10453 | 8553 | 1900 | minified |
 | app/src/studio/topt/webserver/ui/SingleLineTextView.java | 726 | 643 | 83 | minified |
 | app/src/studio/topt/webserver/ui/SingleLineTextView2.java | 724 | 641 | 83 | minified |
-| app/src/studio/topt/webserver/util/AppLogger.java | 4965 | 3829 | 1136 | minified |
+| app/src/studio/topt/webserver/util/AppLogger.java | 2866 | 2265 | 601 | minified |
 | app/src/studio/topt/webserver/util/RootChecker.java | 806 | 589 | 217 | minified |
 | app/src/studio/topt/webserver/util/RootHelper.java | 2967 | 2044 | 923 | minified |
 | app/src/studio/topt/webserver/util/RootShell.java | 1095 | 888 | 207 | minified |
