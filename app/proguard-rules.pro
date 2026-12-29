@@ -26,6 +26,10 @@
     public <init>();
     *** on*(...);
 }
+-keep,allowoptimization class studio.topt.webserver.cloudflare.CloudflareHostingService {
+    public <init>();
+    *** on*(...);
+}
 -keep,allowoptimization class studio.topt.webserver.server.ServerService {
     public <init>();
     *** on*(...);

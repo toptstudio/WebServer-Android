@@ -6,6 +6,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java"
 TEXT = SOURCE.read_text(encoding="utf-8")
+PROGUARD = (ROOT / "app/proguard-rules.pro").read_text(encoding="utf-8")
+BUILD_WORKFLOW = (ROOT / ".github/workflows/android-apk-build.yml").read_text(encoding="utf-8")
 
 
 def method_body(source: str, signature: str, next_signature: str) -> str:
@@ -21,6 +23,18 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
         self.assertIn('android:foregroundServiceType="specialUse"', manifest)
         self.assertIn('android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE', manifest)
         self.assertIn('android.permission.FOREGROUND_SERVICE_SPECIAL_USE', manifest)
+
+    def test_r8_preserves_cloudflare_hosting_service_class_name_and_callbacks(self):
+        start = PROGUARD.index("-keep,allowoptimization class studio.topt.webserver.cloudflare.CloudflareHostingService")
+        end = PROGUARD.index("\n}", start)
+        rule = PROGUARD[start:end]
+        self.assertIn("public <init>();", rule)
+        self.assertIn("*** on*(...);", rule)
+
+    def test_release_verifier_checks_cloudflare_service_manifest_and_dex(self):
+        self.assertIn("studio.topt.webserver.cloudflare.CloudflareHostingService", BUILD_WORKFLOW)
+        self.assertIn("DEX_SERVICE_FOUND", BUILD_WORKFLOW)
+        self.assertIn("CloudflareHostingService bytecode", BUILD_WORKFLOW)
 
     def test_hosting_requests_notification_permission_before_server_start(self):
         activity = (ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java").read_text(encoding="utf-8")
