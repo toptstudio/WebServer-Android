@@ -29,9 +29,9 @@
 
 ## Java source minification
 Files scanned: 51
-Bytes before: 800939
+Bytes before: 800838
 Bytes after: 625472
-Bytes saved: 175467 (21.91%)
+Bytes saved: 175366 (21.90%)
 Mode: write
 
 
