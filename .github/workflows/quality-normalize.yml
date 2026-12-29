@@ -94,6 +94,9 @@ jobs:
       - name: Test XML and SVG source minifier
         run: python3 .github/scripts/test_minify_xml_assets.py
 
+      - name: Test SAF diagnostic log storage
+        run: python3 .github/scripts/test_log_storage_contract.py
+
       - name: Test Android Keystore AES-GCM IV handling
         run: python3 .github/scripts/test_cloudflare_keystore_gcm.py
 
