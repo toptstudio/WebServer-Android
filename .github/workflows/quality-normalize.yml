@@ -129,7 +129,24 @@ jobs:
         run: bash ./app/quality-review.sh validate-temporary-files
 
       - name: Check source diff whitespace
-        run: bash ./app/quality-review.sh validate-diff
+        shell: bash
+        run: |
+          set +e
+          git diff --check > /tmp/quality-diff-check.txt 2>&1
+          check_status=$?
+          set -e
+          if [[ -s /tmp/quality-diff-check.txt ]]; then
+            cat /tmp/quality-diff-check.txt
+          fi
+          exit "$check_status"
+
+      - name: Preserve whitespace diagnostics for review
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-diff-diagnostics-${{ github.sha }}
+          path: /tmp/quality-diff-check.txt
+          if-no-files-found: ignore
 
       - name: Verify optimization reports
         shell: bash
