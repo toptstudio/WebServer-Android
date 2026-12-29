@@ -1,9 +1,9 @@
 # Java source minification
 
 Files scanned: 53
-Bytes before: 832738
-Bytes after: 650503
-Bytes saved: 182235 (21.88%)
+Bytes before: 833986
+Bytes after: 651399
+Bytes saved: 182587 (21.89%)
 Mode: write
 
 String, character, and text-block literals are preserved exactly. License notices, API documentation, compiler directives, security notes, TODO/FIXME markers, and useful code explanations are retained; nontechnical narration is removed.
@@ -16,13 +16,13 @@ Every input passes lexical-safety and idempotence checks before files are writte
 | app/src/studio/topt/webserver/GlobalVars.java | 3859 | 3208 | 651 | minified |
 | app/src/studio/topt/webserver/SettingsManager.java | 9870 | 8027 | 1843 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java | 24381 | 18772 | 5609 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareApiTokenGuideActivity.java | 1632 | 1462 | 170 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareApiTokenGuideActivity.java | 3857 | 3177 | 680 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareConfigStore.java | 6391 | 5316 | 1075 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java | 37519 | 28671 | 8848 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java | 25641 | 20107 | 5534 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java | 4211 | 3439 | 772 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java | 25313 | 20717 | 4596 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 88144 | 67853 | 20291 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 87167 | 67034 | 20133 | minified |
 | app/src/studio/topt/webserver/receiver/MainReceiver.java | 3157 | 2543 | 614 | minified |
 | app/src/studio/topt/webserver/receiver/NotificationActionReceiver.java | 2139 | 1886 | 253 | minified |
 | app/src/studio/topt/webserver/server/AuthManager.java | 13846 | 10999 | 2847 | minified |
