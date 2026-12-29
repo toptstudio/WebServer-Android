@@ -58,11 +58,31 @@ jobs:
         shell: bash
         run: python3 .github/scripts/test_minify_embedded_assets.py
 
-      - name: Normalize source files and web assets
+      - name: Remove high-confidence AI editing narration
+        shell: bash
+        run: bash ./app/quality-review.sh comments
+
+      - name: Initialize optimization report
+        shell: bash
+        run: bash ./app/quality-review.sh report-init
+
+      - name: Minify embedded HTML and CSS
+        shell: bash
+        run: bash ./app/quality-review.sh embedded
+
+      - name: Minify JavaScript and service worker assets
+        shell: bash
+        run: bash ./app/quality-review.sh javascript
+
+      - name: Format Java source
+        shell: bash
+        run: bash ./app/quality-review.sh format-java
+
+      - name: Validate all normalized outputs
         shell: bash
         run: |
           set -Eeuo pipefail
-          bash ./app/quality-review.sh
+          bash ./app/quality-review.sh validate
           git diff --check
 
       - name: Commit normalized sources to the branch
