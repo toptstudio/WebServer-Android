@@ -23,6 +23,8 @@ assert "getPackageManager().resolveActivity(browserIntent" in guide
 assert "<queries><intent><action android:name=\"android.intent.action.VIEW\"/>" in manifest
 assert "// codeql[java/android/missing-certificate-pinning]" in api
 assert "shared API edge rotates its serving certificates" in api
+assert 'String operation=(method==null?"GET":method)+" Cloudflare API";' in api
+assert "CloudflareLogger.redact(path==null?\"/\":path)" not in api
 assert "https://api.cloudflare.com/client/v4" in api
 assert "// codeql[java/potentially-weak-cryptographic-algorithm]" in connector
 assert "RFC 6455 requires SHA-1 for the Sec-WebSocket-Accept" in connector
