@@ -112,7 +112,14 @@ case "${1:-all}" in
   comments) clean_comments ;;
   report-init) initialize_report ;;
   embedded-css) minify_embedded_assets css ;;
-  embedded-html) minify_embedded_assets html ;;
+  embedded-html-prepare) minify_embedded_assets html-prepare ;;
+  embedded-html-minify) minify_embedded_assets html-minify ;;
+  embedded-html-restore) minify_embedded_assets html-restore ;;
+  embedded-html)
+    minify_embedded_assets html-prepare
+    minify_embedded_assets html-minify
+    minify_embedded_assets html-restore
+    ;;
   docs-html) minify_embedded_assets docs ;;
   embedded)
     minify_embedded_assets css
@@ -131,7 +138,7 @@ case "${1:-all}" in
     validate_outputs
     ;;
   *)
-    echo "Usage: $0 {comments|report-init|embedded-css|embedded-html|docs-html|embedded|javascript|format-java|validate|all}" >&2
+    echo "Usage: $0 {comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|validate|all}" >&2
     exit 2
     ;;
 esac

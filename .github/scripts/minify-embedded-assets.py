@@ -178,7 +178,7 @@ def restore_template_fragment(minified: str, expressions):
         raise ValueError("HTML minifier duplicated an embedded WebIcons expression.")
     return pieces, seen
 
-def minify_embedded_html(java_html_path: Path, report_path: Path):
+def html_template_fragments(java_html_path: Path):
     source = java_html_path.read_text(encoding="utf-8")
     head_pieces, _, _ = parse_java_template_constant(source, "FRAG_HEAD")
     top_pieces, _, _ = parse_java_template_constant(source, "FRAG_TOP")
@@ -188,7 +188,6 @@ def minify_embedded_html(java_html_path: Path, report_path: Path):
     head = "".join(value for _, value in head_pieces)
     if "<style>" not in head:
         raise ValueError("FRAG_HEAD no longer contains the expected style insertion point.")
-
     expressions = {}
     marker_index = [0]
     marked_head = make_template_fragment(head_pieces, expressions, marker_index)
@@ -198,7 +197,35 @@ def minify_embedded_html(java_html_path: Path, report_path: Path):
     marked_head = marked_head.replace("<style>", "<style>" + css_marker, 1)
     dynamic_marker = "<!--WEBUI_DYNAMIC_INSERTION_MARKER-->"
     template = marked_head + marked_top + dynamic_marker + marked_bottom + "</body></html>"
-    optimized = minify_text(template, "html")
+    return source, head_pieces, top_pieces, bottom_pieces, expressions, template, css_marker, dynamic_marker
+
+
+def prepare_embedded_html(java_html_path: Path, staging_dir: Path):
+    _, _, _, _, _, template, _, _ = html_template_fragments(java_html_path)
+    staging_dir.mkdir(parents=True, exist_ok=True)
+    input_path = staging_dir / ".webui-template-input.html"
+    input_path.write_text(template, encoding="utf-8")
+    print("Prepared complete Web UI HTML template for minification.")
+
+
+def minify_embedded_html_input(staging_dir: Path):
+    input_path = staging_dir / ".webui-template-input.html"
+    output_path = staging_dir / ".webui-template-minified.html"
+    if not input_path.is_file():
+        raise FileNotFoundError("Prepared Web UI HTML template is missing.")
+    output = minify_text(input_path.read_text(encoding="utf-8"), "html")
+    output_path.write_text(output, encoding="utf-8")
+    print(f"HTML minifier produced {len(output)} characters.")
+
+
+def restore_embedded_html(java_html_path: Path, staging_dir: Path, report_path: Path):
+    source, head_pieces, top_pieces, bottom_pieces, expressions, _, css_marker, dynamic_marker = (
+        html_template_fragments(java_html_path)
+    )
+    output_path = staging_dir / ".webui-template-minified.html"
+    if not output_path.is_file():
+        raise FileNotFoundError("Minified Web UI HTML template is missing.")
+    optimized = output_path.read_text(encoding="utf-8")
     if optimized.count(dynamic_marker) != 1:
         raise ValueError("HTML minifier did not preserve the dynamic insertion marker.")
     before_dynamic, after_dynamic = optimized.split(dynamic_marker, 1)
@@ -212,24 +239,35 @@ def minify_embedded_html(java_html_path: Path, report_path: Path):
     if not minified_head.endswith("<style>") or not minified_top.startswith("</style>"):
         raise ValueError("HTML minifier changed the Web UI style-fragment boundaries.")
 
-    top_pieces, top_seen = restore_template_fragment(minified_top, expressions)
-    bottom_pieces, bottom_seen = restore_template_fragment(minified_bottom, expressions)
+    minified_top_pieces, top_seen = restore_template_fragment(minified_top, expressions)
+    minified_bottom_pieces, bottom_seen = restore_template_fragment(minified_bottom, expressions)
     all_seen = top_seen + bottom_seen
     if len(all_seen) != len(expressions) or set(all_seen) != set(expressions):
         raise ValueError("HTML minifier did not preserve all embedded WebIcons expressions.")
+
     updated, head_size = replace_java_template_constant(source, "FRAG_HEAD", [("text", minified_head)])
-    updated, top_size = replace_java_template_constant(updated, "FRAG_TOP", top_pieces)
-    updated, bottom_size = replace_java_template_constant(updated, "FRAG_BOTTOM", bottom_pieces)
+    updated, top_size = replace_java_template_constant(updated, "FRAG_TOP", minified_top_pieces)
+    updated, bottom_size = replace_java_template_constant(updated, "FRAG_BOTTOM", minified_bottom_pieces)
     java_html_path.write_text(updated, encoding="utf-8")
+    input_path = staging_dir / ".webui-template-input.html"
+    input_path.unlink(missing_ok=True)
+    output_path.unlink(missing_ok=True)
     details = [
         f"- WebUiHtml.FRAG_HEAD: {sum(len(v) for k, v in head_pieces if k == 'text')} -> {head_size} characters.",
-        f"- WebUiHtml.FRAG_TOP: {sum(len(v) for k, v in top_pieces if k == 'text')} -> {top_size} characters.",
-        f"- WebUiHtml.FRAG_BOTTOM: {sum(len(v) for k, v in bottom_pieces if k == 'text')} -> {bottom_size} characters.",
+        f"- WebUiHtml.FRAG_TOP: {sum(len(v) for v in top_pieces if k == 'text')} -> {top_size} characters.",
+        f"- WebUiHtml.FRAG_BOTTOM: {sum(len(v) for v in bottom_pieces if k == 'text')} -> {bottom_size} characters.",
         f"- Embedded WebIcons expressions preserved: {len(expressions)}.",
     ]
     append_report(report_path, "## Embedded HTML minification", details)
     for detail in details:
         print(detail)
+
+
+def minify_embedded_html(java_html_path: Path, report_path: Path):
+    staging_dir = report_path.parent
+    prepare_embedded_html(java_html_path, staging_dir)
+    minify_embedded_html_input(staging_dir)
+    restore_embedded_html(java_html_path, staging_dir, report_path)
 
 def minify_docs_html(html_root: Path, report_path: Path):
     details = []
@@ -248,14 +286,25 @@ def minify_docs_html(html_root: Path, report_path: Path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--phase", choices=("css", "html", "docs", "all"), default="all")
+    parser.add_argument(
+        "--phase",
+        choices=("css", "html-prepare", "html-minify", "html-restore", "html", "docs", "all"),
+        default="all",
+    )
     parser.add_argument("--css-java", type=Path, required=True)
     parser.add_argument("--html-java", type=Path, required=True)
     parser.add_argument("--html-root", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
+    staging_dir = args.report.parent
     if args.phase in ("css", "all"):
         minify_embedded_css(args.css_java, args.report)
+    if args.phase in ("html-prepare",):
+        prepare_embedded_html(args.html_java, staging_dir)
+    if args.phase in ("html-minify",):
+        minify_embedded_html_input(staging_dir)
+    if args.phase in ("html-restore",):
+        restore_embedded_html(args.html_java, staging_dir, args.report)
     if args.phase in ("html", "all"):
         minify_embedded_html(args.html_java, args.report)
     if args.phase in ("docs", "all"):

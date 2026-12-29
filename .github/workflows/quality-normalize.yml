@@ -70,9 +70,17 @@ jobs:
         shell: bash
         run: bash ./app/quality-review.sh embedded-css
 
-      - name: Minify embedded HTML
+      - name: Prepare embedded HTML template
         shell: bash
-        run: bash ./app/quality-review.sh embedded-html
+        run: bash ./app/quality-review.sh embedded-html-prepare
+
+      - name: Run HTML minifier
+        shell: bash
+        run: bash ./app/quality-review.sh embedded-html-minify
+
+      - name: Restore embedded HTML fragments and WebIcons expressions
+        shell: bash
+        run: bash ./app/quality-review.sh embedded-html-restore
 
       - name: Minify documentation HTML
         shell: bash
