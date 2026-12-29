@@ -79,7 +79,7 @@ public final class CloudflareLogger {
         safe = safe.replaceAll("(?i)(Bearer\\s+)[A-Za-z0-9._~+/=-]+", "$1[redacted]");
         safe = safe.replaceAll("(?i)(api[_ -]?token|api[_ -]?key|connector[_ -]?secret|authorization)(\\s*[:=]\\s*)([\"']?)[^\\s,;\"'}]+", "$1$2$3[redacted]");
         safe = safe.replaceAll("(?i)(cfat_|cfut_|cfoat_)[A-Za-z0-9._~-]+", "[redacted-token]");
-        safe = safe.replaceAll("(?i)(\\"(?:api_token|connector_secret)\\"\\s*:\\s*\\")[^\\"]*(\\")", "$1[redacted]$2");
+        safe = safe.replaceAll("(?i)(\"(?:api_token|connector_secret)\"\\s*:\\s*\")[^\"]*(\")", "$1[redacted]$2");
         if (safe.length() > 2000) safe = safe.substring(0, 2000) + "…";
         return safe;
     }
