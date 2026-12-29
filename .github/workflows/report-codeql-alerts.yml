@@ -70,7 +70,7 @@ jobs:
             fi
 
             payload="$(jq -n --arg reason "$reason" --arg comment "$comment" '{state:"dismissed",dismissed_reason:$reason,dismissed_comment:$comment}')"
-            response="$(printf '%s\\n' "$payload" | gh api --method PATCH "repos/$GITHUB_REPOSITORY/code-scanning/alerts/$number" --input -)"
+            response="$(printf '%s\n' "$payload" | gh api --method PATCH "repos/$GITHUB_REPOSITORY/code-scanning/alerts/$number" --input -)"
             [[ "$(jq -r '.state' <<<"$response")" == "dismissed" ]] || {
               echo "GitHub did not confirm dismissal of alert #$number." >&2
               exit 1
