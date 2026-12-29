@@ -1,1 +1,209 @@
-package studio.topt.webserver.util;import android.content.Context;import java.util.ArrayList;import java.util.Collections;import java.util.LinkedHashMap;import java.util.LinkedHashSet;import java.util.List;import java.util.Map;import java.util.regex.Matcher;import java.util.regex.Pattern;import studio.topt.webserver.cloudflare.CloudflareLogger;import studio.topt.webserver.storage.LogFileStorage;public final class LogMerger{private static final Pattern LOG_LINE=Pattern.compile("^(\\d{4}-\\d{2}-\\d{2})(?:[ T]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?)?\\s+(.*)$");private static final Pattern SOURCE_PREFIX=Pattern.compile("^\\[Source:([^\\]]{1,180})\\]\\s*(.*)$");private static final Pattern TAG_PREFIX=Pattern.compile("^\\[[^\\]]{1,180}\\]\\s*(.*)$");private static final int MAX_INPUT_LINES=5000;private static final int MAX_ENTRY_CHARS=16000;private static final int MAX_OUTPUT_CHARS=200000;private LogMerger(){}public static String readLatest(Context context,int maxEntries){if(context==null||maxEntries<=0)return"";int lineLimit=(int)Math.min(MAX_INPUT_LINES,Math.max(100L,(long)maxEntries*8L));String appLog=LogFileStorage.readLatest(context,"log.txt",lineLimit);String cloudflareLog=LogFileStorage.readLatest(context,"cloudflare_log.txt",lineLimit);if(cloudflareLog==null||cloudflareLog.isEmpty()){cloudflareLog=CloudflareLogger.readLatest(context,lineLimit);}return merge(appLog,cloudflareLog,maxEntries);}public static String merge(String appLog,String cloudflareLog,int maxEntries){if(maxEntries<=0)return"";List<Entry>combined=new ArrayList<>();parse(appLog,"Application log","log.txt",combined);parse(cloudflareLog,"Cloudflare log","cloudflare_log.txt",combined);Map<String,Entry>firstByKey=new LinkedHashMap<>();List<Entry>merged=new ArrayList<>();for(Entry entry:combined){String key=entry.date+"\u0000"+canonicalMessage(entry.message);Entry existing=firstByKey.get(key);if(existing!=null&&!existing.fileName.equals(entry.fileName)){existing.sources.addAll(entry.sources);if(entry.message.length()>existing.message.length()){existing.message=entry.message;}}else{merged.add(entry);if(existing==null)firstByKey.put(key,entry);}}Collections.sort(merged,(left,right)->left.date.compareTo(right.date));int start=Math.max(0,merged.size()-maxEntries);StringBuilder output=new StringBuilder();for(int i=start;i<merged.size();i++){Entry entry=merged.get(i);String header=entry.date+" [Source: "+join(entry.sources)+"] ";int required=header.length()+entry.message.length()+(output.length()==0?0:1);if(output.length()+required>MAX_OUTPUT_CHARS){if(output.length()>0)break;int allowed=Math.max(0,MAX_OUTPUT_CHARS-header.length());output.append(header).append(entry.message,0,Math.min(entry.message.length(),allowed));break;}if(output.length()>0)output.append('\n');output.append(header).append(entry.message);}return output.toString();}private static void parse(String sourceText,String fallbackSource,String fileName,List<Entry>output){if(sourceText==null||sourceText.isEmpty())return;Entry current=null;String[]lines=sourceText.split("\\r?\\n",-1);for(String line:lines){Matcher header=LOG_LINE.matcher(line);if(header.matches()){if(current!=null)output.add(current);String date=header.group(1);String payload=header.group(2);String source=fallbackSource;Matcher sourcePrefix=SOURCE_PREFIX.matcher(payload);if(sourcePrefix.matches()){source=sourcePrefix.group(1).trim();payload=sourcePrefix.group(2);}current=new Entry(date,fileName,source,payload);}else if(current!=null&&!line.isEmpty()){current.append(line);}}if(current!=null)output.add(current);}private static String canonicalMessage(String message){if(message==null)return"";String firstLine=message;int newline=firstLine.indexOf('\n');if(newline>=0)firstLine=firstLine.substring(0,newline);firstLine=firstLine.trim();Matcher tag=TAG_PREFIX.matcher(firstLine);while(tag.matches()){firstLine=tag.group(1).trim();tag=TAG_PREFIX.matcher(firstLine);}firstLine=firstLine.replaceAll("\\s+\\[[A-Za-z0-9_$]*(?:Exception|Error)\\]\\s+.*$","").trim();return firstLine.replaceAll("\\s+"," ").toLowerCase(java.util.Locale.ROOT);}private static String join(LinkedHashSet<String>values){StringBuilder result=new StringBuilder();for(String value:values){if(result.length()>0)result.append(" + ");result.append(value);}return result.toString();}private static final class Entry{final String date;final String fileName;final LinkedHashSet<String>sources=new LinkedHashSet<>();String message;Entry(String date,String fileName,String source,String message){this.date=date;this.fileName=fileName;this.sources.add(source==null||source.isEmpty()?fileName:source);this.message=message==null?"":message;if(this.message.length()>MAX_ENTRY_CHARS){this.message=this.message.substring(0,MAX_ENTRY_CHARS)+"\n[entry truncated]";}}void append(String line){if(message.length()>=MAX_ENTRY_CHARS)return;int remaining=MAX_ENTRY_CHARS-message.length();message+="\n"+line.substring(0,Math.min(line.length(),remaining));}}}
+package studio.topt.webserver.util;
+
+import android.content.Context;
+import android.util.Log;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import studio.topt.webserver.storage.LogFileStorage;
+
+public final class LogMerger {
+    private static final String[] LOG_FILES = {"log.txt", "cloudflare_log.txt"};
+    private static final Pattern ENTRY_START = Pattern.compile(
+            "^(\\d{4}-\\d{2}-\\d{2})(?:[ T]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?)?\\s+(.*)$");
+    private static final Pattern SOURCE_PREFIX = Pattern.compile("^\\[Source:[^\\]]{1,180}\\]\\s*(.*)$");
+    private static final Pattern LOGGER_TAG = Pattern.compile("^\\[([A-Za-z0-9_./-]{1,120})\\]\\s*(.*)$");
+    private static final Pattern EXCEPTION_SUMMARY = Pattern.compile(
+            "^(?:Caused by:\\s*)?([A-Za-z_$][A-Za-z0-9_.$]*(?:Exception|Error))(?::\\s*(.*))?$");
+    private static final int MAX_INPUT_LINES = 12000;
+    private static final int MAX_ENTRIES = 4000;
+    private static final int MAX_ENTRY_CHARS = 32000;
+    private static final int MAX_FILE_CHARS = 480000;
+    private static final Map<String, FileState> FILE_STATES = new LinkedHashMap<>();
+
+    private LogMerger() {}
+
+    public static synchronized boolean append(Context context, String fileName, String value) {
+        if (context == null || !isLogFile(fileName) || value == null || value.isEmpty()) return false;
+        FileState state = stateFor(context, fileName);
+        List<Entry> incomingEntries = parse(value);
+        if (incomingEntries.isEmpty()) return false;
+        Entry incoming = incomingEntries.get(incomingEntries.size() - 1);
+        String key = canonicalKey(incoming);
+        if (key.isEmpty()) {
+            LogFileStorage.append(context, fileName, incoming.raw + "\n");
+            return true;
+        }
+
+        Entry previous = state.entries.get(key);
+        if (previous != null) {
+            if (previous.raw.equals(incoming.raw)) return false;
+            state.entries.remove(key);
+            state.entries.put(key, incoming);
+            trim(state.entries);
+            writeState(context, fileName, state);
+            return true;
+        }
+
+        state.entries.put(key, incoming);
+        if (trim(state.entries)) {
+            writeState(context, fileName, state);
+        } else {
+            LogFileStorage.append(context, fileName, incoming.raw + "\n");
+        }
+        return true;
+    }
+
+    public static synchronized void compactAll(Context context) {
+        if (context == null) return;
+        for (String fileName : LOG_FILES) {
+            FILE_STATES.remove(fileName);
+            stateFor(context, fileName);
+        }
+    }
+
+    public static synchronized void compactFile(Context context, String fileName) {
+        if (context == null || !isLogFile(fileName)) return;
+        FILE_STATES.remove(fileName);
+        stateFor(context, fileName);
+    }
+
+    private static FileState stateFor(Context context, String fileName) {
+        FileState cached = FILE_STATES.get(fileName);
+        if (cached != null) return cached;
+
+        String existing = LogFileStorage.readLatest(context, fileName, MAX_INPUT_LINES);
+        LinkedHashMap<String, Entry> entries = new LinkedHashMap<>();
+        for (Entry entry : parse(existing)) {
+            String key = canonicalKey(entry);
+            if (key.isEmpty()) key = "unkeyed:" + normalize(entry.raw);
+            entries.remove(key);
+            entries.put(key, entry);
+        }
+
+        boolean trimmed = trim(entries);
+        FileState state = new FileState(entries);
+        FILE_STATES.put(fileName, state);
+        String normalized = render(entries);
+        if (trimmed || !normalized.equals(existing)) writeState(context, fileName, state);
+        return state;
+    }
+
+    private static List<Entry> parse(String text) {
+        List<Entry> result = new ArrayList<>();
+        if (text == null || text.isEmpty()) return result;
+        Entry current = null;
+        for (String line : text.split("\\r?\\n", -1)) {
+            if (line.isEmpty()) continue;
+            Matcher start = ENTRY_START.matcher(line);
+            if (start.matches()) {
+                if (current != null) result.add(current);
+                current = new Entry(start.group(1) + " " + start.group(2));
+            } else if (current == null) {
+                current = new Entry(line);
+            } else {
+                current.append(line);
+            }
+        }
+        if (current != null) result.add(current);
+        return result;
+    }
+
+    private static String canonicalKey(Entry entry) {
+        String[] lines = entry.raw.split("\\n", -1);
+        if (lines.length == 0) return "";
+        String firstLine = lines[0];
+        Matcher dated = ENTRY_START.matcher(firstLine);
+        if (dated.matches()) firstLine = dated.group(2);
+
+        Matcher source = SOURCE_PREFIX.matcher(firstLine);
+        if (source.matches()) firstLine = source.group(1);
+        Matcher tag = LOGGER_TAG.matcher(firstLine);
+        if (tag.matches() && !isExceptionName(tag.group(1))) firstLine = tag.group(2);
+
+        StringBuilder key = new StringBuilder(normalize(firstLine));
+        for (int i = 1; i < lines.length; i++) {
+            String continuation = lines[i].trim();
+            Matcher exception = EXCEPTION_SUMMARY.matcher(continuation);
+            if (exception.matches()) {
+                key.append('|').append(normalize(exception.group(1) + ": "
+                        + (exception.group(2) == null ? "" : exception.group(2))));
+                break;
+            }
+        }
+        return key.toString();
+    }
+
+    private static boolean isExceptionName(String value) {
+        return value.endsWith("Exception") || value.endsWith("Error");
+    }
+
+    private static String normalize(String value) {
+        if (value == null) return "";
+        return value.replaceAll("\\s+", " ").trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean trim(LinkedHashMap<String, Entry> entries) {
+        boolean changed = false;
+        while (entries.size() > MAX_ENTRIES || characterCount(entries) > MAX_FILE_CHARS) {
+            Iterator<Map.Entry<String, Entry>> iterator = entries.entrySet().iterator();
+            if (!iterator.hasNext()) break;
+            iterator.next();
+            iterator.remove();
+            changed = true;
+        }
+        return changed;
+    }
+
+    private static int characterCount(LinkedHashMap<String, Entry> entries) {
+        int count = 0;
+        for (Entry entry : entries.values()) {
+            count += entry.raw.length() + 1;
+            if (count > MAX_FILE_CHARS) return count;
+        }
+        return count;
+    }
+
+    private static String render(LinkedHashMap<String, Entry> entries) {
+        StringBuilder result = new StringBuilder(Math.min(MAX_FILE_CHARS, characterCount(entries)));
+        for (Entry entry : entries.values()) {
+            if (result.length() > 0) result.append('\n');
+            result.append(entry.raw);
+        }
+        if (result.length() > 0) result.append('\n');
+        return result.toString();
+    }
+
+    private static void writeState(Context context, String fileName, FileState state) {
+        if (!LogFileStorage.replaceContents(context, fileName, render(state.entries))) {
+            Log.e("LogMerger", "Could not compact " + fileName + "; keeping the existing file intact");
+        }
+    }
+
+    private static boolean isLogFile(String fileName) {
+        return "log.txt".equals(fileName) || "cloudflare_log.txt".equals(fileName);
+    }
+
+    private static final class FileState {
+        final LinkedHashMap<String, Entry> entries;
+        FileState(LinkedHashMap<String, Entry> entries) { this.entries = entries; }
+    }
+
+    private static final class Entry {
+        String raw;
+        Entry(String raw) {
+            this.raw = raw.length() > MAX_ENTRY_CHARS
+                    ? raw.substring(0, MAX_ENTRY_CHARS) + "\n[entry truncated]" : raw;
+        }
+        void append(String line) {
+            if (raw.length() >= MAX_ENTRY_CHARS) return;
+            int remaining = MAX_ENTRY_CHARS - raw.length();
+            raw += "\n" + line.substring(0, Math.min(line.length(), remaining));
+        }
+    }
+}
