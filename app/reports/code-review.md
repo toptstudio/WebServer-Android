@@ -22,9 +22,9 @@
 - docs/index.html: 559145 -> 559145 bytes.
 
 ## JavaScript source minification
-- app/res/raw/web_ui_script.js: 95110 -> 95110 bytes.
-- app/worker/worker.mjs: 9887 -> 9887 bytes.
-- docs/sw.js: 2665 -> 2665 bytes.
+- app/res/raw/web_ui_script.js: 95110 -> 89158 bytes (candidate: 89158; minified).
+- app/worker/worker.mjs: 9887 -> 9728 bytes (candidate: 9728; minified).
+- docs/sw.js: 2665 -> 2665 bytes (candidate: 2665; original retained; candidate was not smaller).
 - Java formatting completed for 51 source files.
 
 ## Java source minification
