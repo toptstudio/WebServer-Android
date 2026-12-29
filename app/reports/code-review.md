@@ -6,7 +6,7 @@
 - Exact AI editing-status comments are removed, including inline trailing comments; technical, security, TODO, FIXME, license, and tool comments are preserved.
 
 ## Web asset minification
-- app/res/raw/web_ui_script.js: 95230 -> 95142 bytes.
+- app/res/raw/web_ui_script.js: 95142 -> 95128 bytes.
 - app/worker/worker.mjs: 9887 -> 9887 bytes.
 
 - Java sources are formatted by google-java-format, compiled by javac, and processed by R8.
