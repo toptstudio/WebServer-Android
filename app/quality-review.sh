@@ -63,13 +63,13 @@ minify_script() {
   temp="$temp_dir/output.$extension"
 
   if [[ "$mode" == "module" ]]; then
-    if ! npx --yes terser@5.43.1 "$input" --module --compress passes=3 --mangle --format comments=false --output "$temp"; then
+    if ! npx --yes terser@5.43.1 "$input" --module --compress passes=3 --mangle --output "$temp"; then
       rm -rf "$temp_dir"
       printf 'ERROR: Terser failed for ES module: %s\n' "$input" >&2
       return 1
     fi
   else
-    if ! npx --yes terser@5.43.1 "$input" --compress passes=3 --mangle --format comments=false --output "$temp"; then
+    if ! npx --yes terser@5.43.1 "$input" --compress passes=3 --mangle --output "$temp"; then
       rm -rf "$temp_dir"
       printf 'ERROR: Terser failed for script: %s\n' "$input" >&2
       return 1
