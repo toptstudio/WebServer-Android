@@ -31,19 +31,14 @@ public final class CloudflareLogger {
         log(context, tag, message, null);
     }
     public static synchronized void log(Context context, String tag, String message, Throwable error) {
+        // Never persist API tokens, request bodies, or exception text in diagnostic logs.
         StringBuilder entry = new StringBuilder();
-        entry.append(FORMAT.format(new Date())).append(" [Cloudflare/").append(sanitize(tag == null ? "App" : tag)).append("] ");
-        entry.append(sanitize(message == null ? "" : message)).append('\n');
-        String stackTrace = null;
-        if (error != null) {
-            StringWriter stack = new StringWriter();
-            error.printStackTrace(new PrintWriter(stack));
-            stackTrace = sanitize(stack.toString());
-            entry.append(stackTrace).append('\n');
-        }
+        entry.append(FORMAT.format(new Date())).append(" [Cloudflare/")
+                .append(sanitize(tag == null ? "App" : tag))
+                .append("] Diagnostic details withheld.\n");
         writeBoth(context, entry.toString());
         if (error != null) {
-            Log.e("CloudflareLogger", sanitize(message == null ? "" : message) + " | " + stackTrace);
+            Log.e("CloudflareLogger", "Cloudflare diagnostic error (" + error.getClass().getSimpleName() + ")");
         }
     }
     public static synchronized void importLegacyEntries(Context context, JSONArray entries) {
@@ -67,7 +62,6 @@ public final class CloudflareLogger {
     public static synchronized String readLatest(Context context, int maxLines) {
         if (maxLines <= 0) return "";
         File file = resolveInternalFile(context);
-        if (file == null || !file.isFile()) file = resolveLegacyFile();
         if (file == null || !file.isFile()) return "";
         ArrayDeque<String> lines = new ArrayDeque<>();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
@@ -88,15 +82,19 @@ public final class CloudflareLogger {
         return result.toString();
     }
     public static File getLogFile() {
-        File internal = resolveInternalFile(GlobalVars.appContext);
-        return internal != null ? internal : resolveLegacyFile();
+        return resolveInternalFile(GlobalVars.appContext);
     }
     private static void writeBoth(Context context, String value) {
         File internal = resolveInternalFile(context);
+        append(internal, value);
         File legacy = resolveLegacyFile();
-        File primary = internal != null ? internal : legacy;
-        append(primary, value);
-        if (legacy != null && primary != null && !legacy.equals(primary)) append(legacy, value);
+        if (legacy != null && legacy.exists()) {
+            try {
+                if (!legacy.delete()) Log.w("CloudflareLogger", "Could not remove the old external diagnostic log");
+            } catch (SecurityException ignored) {
+                Log.w("CloudflareLogger", "Could not remove the old external diagnostic log");
+            }
+        }
     }
     private static File resolveInternalFile(Context context) {
         try {
