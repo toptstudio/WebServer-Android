@@ -7,7 +7,6 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-
 def read_java_string(source: str, start: int):
     if source[start] != '"':
         raise ValueError("Expected a Java string literal.")
@@ -20,11 +19,9 @@ def read_java_string(source: str, start: int):
         elif char == "\\":
             escaped = True
         elif char == '"':
-            literal = source[start:cursor + 1]
-            return json.loads(literal), cursor + 1
+            return json.loads(source[start:cursor + 1]), cursor + 1
         cursor += 1
     raise ValueError("Unterminated Java string literal.")
-
 
 def parse_java_template_constant(source: str, name: str):
     declaration = re.search(r"\bString\s+" + re.escape(name) + r"\s*=", source)
@@ -46,11 +43,10 @@ def parse_java_template_constant(source: str, name: str):
             if not expression:
                 raise ValueError("Unsupported Java expression in constant: " + name)
             value = expression.group(0)
-            if not value.startswith("WebIcons.") or not re.fullmatch(r"WebIcons\.[A-Z0-9_]+", value):
+            if not re.fullmatch(r"WebIcons\.[A-Z0-9_]+", value):
                 raise ValueError("Only WebIcons constants are allowed in HTML template: " + value)
             pieces.append(("expr", value))
             cursor += len(value)
-
         while cursor < len(source) and source[cursor].isspace():
             cursor += 1
         if cursor < len(source) and source[cursor] == "+":
@@ -61,13 +57,11 @@ def parse_java_template_constant(source: str, name: str):
         raise ValueError("Unexpected expression terminator in Java constant: " + name)
     raise ValueError("Unterminated Java string constant: " + name)
 
-
 def parse_java_constant(source: str, name: str):
     pieces, start, end = parse_java_template_constant(source, name)
     if any(kind != "text" for kind, _ in pieces):
         raise ValueError("Java constant contains non-literal terms: " + name)
     return "".join(value for _, value in pieces), start, end
-
 
 def java_literal_expression(value: str, indent: str):
     chunks = [value[index:index + 112] for index in range(0, len(value), 112)] or [""]
@@ -77,27 +71,25 @@ def java_literal_expression(value: str, indent: str):
         expression += "\n" + indent + "    + " + term
     return expression
 
-
 def replace_java_constant(source: str, name: str, value: str):
-    _, expression_start, expression_end = parse_java_constant(source, name)
-    line_start = source.rfind("\n", 0, expression_start) + 1
-    indent = re.match(r"\s*", source[line_start:expression_start]).group(0) + "  "
-    expression = java_literal_expression(value, indent)
-    return source[:expression_start] + expression + source[expression_end:], len(value)
-
+    _, start, end = parse_java_constant(source, name)
+    line_start = source.rfind("\n", 0, start) + 1
+    indent = re.match(r"\s*", source[line_start:start]).group(0) + "  "
+    return source[:start] + java_literal_expression(value, indent) + source[end:], len(value)
 
 def replace_java_template_constant(source: str, name: str, pieces):
-    _, expression_start, expression_end = parse_java_template_constant(source, name)
-    line_start = source.rfind("\n", 0, expression_start) + 1
-    indent = re.match(r"\s*", source[line_start:expression_start]).group(0) + "  "
+    _, start, end = parse_java_template_constant(source, name)
+    line_start = source.rfind("\n", 0, start) + 1
+    indent = re.match(r"\s*", source[line_start:start]).group(0) + "  "
     terms = []
     text_length = 0
     for kind, value in pieces:
         if kind == "text":
             text_length += len(value)
-            if value:
-                chunks = [value[index:index + 112] for index in range(0, len(value), 112)]
-                terms.extend(json.dumps(chunk, ensure_ascii=False) for chunk in chunks)
+            terms.extend(
+                json.dumps(value[index:index + 112], ensure_ascii=False)
+                for index in range(0, len(value), 112)
+            )
         else:
             terms.append(value)
     if not terms:
@@ -105,9 +97,7 @@ def replace_java_template_constant(source: str, name: str, pieces):
     expression = "\n" + indent + terms[0]
     for term in terms[1:]:
         expression += "\n" + indent + "    + " + term
-    updated = source[:expression_start] + expression + source[expression_end:]
-    return updated, text_length
-
+    return source[:start] + expression + source[end:], text_length
 
 def run_command(command):
     try:
@@ -116,7 +106,6 @@ def run_command(command):
         details = (error.stderr or error.stdout or str(error)).strip()
         raise RuntimeError("Command failed: " + " ".join(command) + "\n" + details) from error
 
-
 def minify_text(value: str, kind: str):
     with tempfile.TemporaryDirectory(prefix="source-minify-") as temp:
         root = Path(temp)
@@ -124,10 +113,7 @@ def minify_text(value: str, kind: str):
         output_file = root / ("output.css" if kind == "css" else "output.html")
         input_file.write_text(value, encoding="utf-8")
         if kind == "css":
-            command = [
-                "npx", "--yes", "clean-css-cli@5.6.3",
-                "-o", str(output_file), str(input_file),
-            ]
+            command = ["npx", "--yes", "clean-css-cli@5.6.3", "-o", str(output_file), str(input_file)]
         else:
             command = [
                 "npx", "--yes", "html-minifier-terser@7.2.0",
@@ -138,6 +124,27 @@ def minify_text(value: str, kind: str):
         run_command(command)
         return output_file.read_text(encoding="utf-8")
 
+def append_report(report_path: Path, heading: str, details):
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    with report_path.open("a", encoding="utf-8") as report:
+        report.write("\n" + heading + "\n" + "\n".join(details) + "\n")
+
+def minify_embedded_css(java_css_path: Path, report_path: Path):
+    source = java_css_path.read_text(encoding="utf-8")
+    css, _, _ = parse_java_constant(source, "CSS")
+    error_css, _, _ = parse_java_constant(source, "ERROR_404_CSS")
+    optimized_css = minify_text(css, "css")
+    optimized_error_css = minify_text(error_css, "css")
+    updated, main_size = replace_java_constant(source, "CSS", optimized_css)
+    updated, error_size = replace_java_constant(updated, "ERROR_404_CSS", optimized_error_css)
+    java_css_path.write_text(updated, encoding="utf-8")
+    details = [
+        f"- WebUiCss.CSS: {len(css)} -> {main_size} characters.",
+        f"- WebUiCss.ERROR_404_CSS: {len(error_css)} -> {error_size} characters.",
+    ]
+    append_report(report_path, "## Embedded CSS minification", details)
+    for detail in details:
+        print(detail)
 
 def make_template_fragment(pieces, expressions, marker_index):
     output = []
@@ -154,11 +161,10 @@ def make_template_fragment(pieces, expressions, marker_index):
             )
     return "".join(output)
 
-
 def restore_template_fragment(minified: str, expressions):
     pattern = re.compile(
         r"""<webui-java-expression-marker\b[^>]*\bdata-key=(?:"(E[0-9]{3})"|'(E[0-9]{3})'|(E[0-9]{3}))[ \t]*/?>"""
-        r'</webui-java-expression-marker>'
+        r"</webui-java-expression-marker>"
     )
     pieces = []
     cursor = 0
@@ -178,19 +184,16 @@ def restore_template_fragment(minified: str, expressions):
         raise ValueError("HTML minifier duplicated an embedded WebIcons expression.")
     return pieces, seen
 
-
-def minify_embedded_web_ui(java_css_path: Path, java_html_path: Path):
-    css_source = java_css_path.read_text(encoding="utf-8")
-    html_source = java_html_path.read_text(encoding="utf-8")
-    css, _, _ = parse_java_constant(css_source, "CSS")
-    error_css, _, _ = parse_java_constant(css_source, "ERROR_404_CSS")
-    head_pieces, _, _ = parse_java_template_constant(html_source, "FRAG_HEAD")
-    top_pieces, _, _ = parse_java_template_constant(html_source, "FRAG_TOP")
-    bottom_pieces, _, _ = parse_java_template_constant(html_source, "FRAG_BOTTOM")
-
-    head = "".join(value for kind, value in head_pieces if kind == "text")
+def minify_embedded_html(java_html_path: Path, report_path: Path):
+    source = java_html_path.read_text(encoding="utf-8")
+    head_pieces, _, _ = parse_java_template_constant(source, "FRAG_HEAD")
+    top_pieces, _, _ = parse_java_template_constant(source, "FRAG_TOP")
+    bottom_pieces, _, _ = parse_java_template_constant(source, "FRAG_BOTTOM")
+    if any(kind != "text" for kind, _ in head_pieces):
+        raise ValueError("FRAG_HEAD must not contain dynamic Java expressions.")
+    head = "".join(value for _, value in head_pieces)
     if "<style>" not in head:
-        raise ValueError("Web UI HTML head no longer contains the expected style insertion point.")
+        raise ValueError("FRAG_HEAD no longer contains the expected style insertion point.")
 
     expressions = {}
     marker_index = [0]
@@ -200,92 +203,69 @@ def minify_embedded_web_ui(java_css_path: Path, java_html_path: Path):
     css_marker = "__WEBUI_CSS_PAYLOAD_MARKER__"
     marked_head = marked_head.replace("<style>", "<style>" + css_marker, 1)
     dynamic_marker = "<webui-dynamic-insertion-marker></webui-dynamic-insertion-marker>"
-    complete_template = marked_head + marked_top + dynamic_marker + marked_bottom + "</body></html>"
-    minified_template = minify_text(complete_template, "html")
-
-    if minified_template.count(dynamic_marker) != 1:
+    template = marked_head + marked_top + dynamic_marker + marked_bottom + "</body></html>"
+    optimized = minify_text(template, "html")
+    if optimized.count(dynamic_marker) != 1:
         raise ValueError("HTML minifier did not preserve the dynamic insertion marker.")
-    before_dynamic, after_dynamic = minified_template.split(dynamic_marker, 1)
+    before_dynamic, after_dynamic = optimized.split(dynamic_marker, 1)
     if before_dynamic.count(css_marker) != 1:
         raise ValueError("HTML minifier did not preserve the embedded CSS marker.")
     minified_head, minified_top = before_dynamic.split(css_marker, 1)
-    minified_css = minify_text(css, "css")
     closing_document = "</body></html>"
     if not after_dynamic.endswith(closing_document):
-        raise ValueError("Minified HTML template lost its closing document tags.")
+        raise ValueError("HTML minifier lost the closing document tags.")
     minified_bottom = after_dynamic[:-len(closing_document)]
-
     if not minified_head.endswith("<style>") or not minified_top.startswith("</style>"):
         raise ValueError("HTML minifier changed the Web UI style-fragment boundaries.")
 
-    minified_top_pieces, top_seen = restore_template_fragment(minified_top, expressions)
-    minified_bottom_pieces, bottom_seen = restore_template_fragment(minified_bottom, expressions)
+    top_pieces, top_seen = restore_template_fragment(minified_top, expressions)
+    bottom_pieces, bottom_seen = restore_template_fragment(minified_bottom, expressions)
     all_seen = top_seen + bottom_seen
     if len(all_seen) != len(expressions) or set(all_seen) != set(expressions):
         raise ValueError("HTML minifier did not preserve all embedded WebIcons expressions.")
-    new_css_source, css_length = replace_java_constant(css_source, "CSS", minified_css)
-    new_css_source, error_css_length = replace_java_constant(
-        new_css_source, "ERROR_404_CSS", minify_text(error_css, "css")
-    )
-    new_html_source, head_length = replace_java_constant(html_source, "FRAG_HEAD", minified_head)
-    new_html_source, top_length = replace_java_template_constant(
-        new_html_source, "FRAG_TOP", minified_top_pieces
-    )
-    new_html_source, bottom_length = replace_java_template_constant(
-        new_html_source, "FRAG_BOTTOM", minified_bottom_pieces
-    )
+    updated, head_size = replace_java_template_constant(source, "FRAG_HEAD", [("text", minified_head)])
+    updated, top_size = replace_java_template_constant(updated, "FRAG_TOP", top_pieces)
+    updated, bottom_size = replace_java_template_constant(updated, "FRAG_BOTTOM", bottom_pieces)
+    java_html_path.write_text(updated, encoding="utf-8")
+    details = [
+        f"- WebUiHtml.FRAG_HEAD: {sum(len(v) for k, v in head_pieces if k == 'text')} -> {head_size} characters.",
+        f"- WebUiHtml.FRAG_TOP: {sum(len(v) for k, v in top_pieces if k == 'text')} -> {top_size} characters.",
+        f"- WebUiHtml.FRAG_BOTTOM: {sum(len(v) for k, v in bottom_pieces if k == 'text')} -> {bottom_size} characters.",
+        f"- Embedded WebIcons expressions preserved: {len(expressions)}.",
+    ]
+    append_report(report_path, "## Embedded HTML minification", details)
+    for detail in details:
+        print(detail)
 
-    java_css_path.write_text(new_css_source, encoding="utf-8")
-    java_html_path.write_text(new_html_source, encoding="utf-8")
-    return {
-        "WebUiCss.CSS": (len(css), css_length),
-        "WebUiCss.ERROR_404_CSS": (len(error_css), error_css_length),
-        "WebUiHtml.FRAG_HEAD": (
-            sum(len(value) for kind, value in head_pieces if kind == "text"),
-            head_length,
-        ),
-        "WebUiHtml.FRAG_TOP": (
-            sum(len(value) for kind, value in top_pieces if kind == "text"),
-            top_length,
-        ),
-        "WebUiHtml.FRAG_BOTTOM": (
-            sum(len(value) for kind, value in bottom_pieces if kind == "text"),
-            bottom_length,
-        ),
-    }
-
-
-def minify_html_file(path: Path):
-    original = path.read_text(encoding="utf-8")
-    result = minify_text(original, "html")
-    if len(result) < len(original):
-        path.write_text(result, encoding="utf-8")
-        return len(original), len(result)
-    return len(original), len(original)
-
+def minify_docs_html(html_root: Path, report_path: Path):
+    details = []
+    for path in sorted(html_root.rglob("*.html")):
+        original = path.read_text(encoding="utf-8")
+        optimized = minify_text(original, "html")
+        if len(optimized) < len(original):
+            path.write_text(optimized, encoding="utf-8")
+            after = len(optimized)
+        else:
+            after = len(original)
+        details.append(f"- {path}: {len(original)} -> {after} bytes.")
+    append_report(report_path, "## Documentation HTML minification", details or ["- No HTML files found."])
+    for detail in details:
+        print(detail)
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--phase", choices=("css", "html", "docs", "all"), default="all")
     parser.add_argument("--css-java", type=Path, required=True)
     parser.add_argument("--html-java", type=Path, required=True)
     parser.add_argument("--html-root", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
-
-    results = minify_embedded_web_ui(args.css_java, args.html_java)
-    details = []
-    for name, (before, after) in results.items():
-        details.append(f"- {name}: {before} -> {after} characters.")
-    for path in sorted(args.html_root.rglob("*.html")):
-        before, after = minify_html_file(path)
-        details.append(f"- {path}: {before} -> {after} bytes.")
-
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    with args.report.open("a", encoding="utf-8") as report:
-        report.write("\n".join(details) + "\n")
-    for line in details:
-        print(line)
-
+    if args.phase in ("css", "all"):
+        minify_embedded_css(args.css_java, args.report)
+    if args.phase in ("html", "all"):
+        minify_embedded_html(args.html_java, args.report)
+    if args.phase in ("docs", "all"):
+        minify_docs_html(args.html_root, args.report)
 
 if __name__ == "__main__":
     main()
