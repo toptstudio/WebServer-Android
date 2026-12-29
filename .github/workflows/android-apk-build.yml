@@ -143,9 +143,20 @@ jobs:
           bash ./app/build.sh
 
       - name: Run Java security analysis
+        id: codeql-analysis
         uses: github/codeql-action/analyze@v4
         with:
           category: "/language:java"
+          post-processed-sarif-path: codeql-sarif
+
+      - name: Retain CodeQL SARIF results for review
+        if: ${{ always() && steps.codeql-analysis.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: codeql-sarif-${{ github.sha }}
+          path: codeql-sarif/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Verify APK and write build information
         shell: bash
