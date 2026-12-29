@@ -39,9 +39,10 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
         self.assertIn("CloudflareHostingService bytecode", BUILD_WORKFLOW)
 
     def test_cloudflare_loopback_origin_stays_plain_http_when_public_https_is_on(self):
+        connector = (ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java").read_text(encoding="utf-8")
         self.assertIn('new Server("127.0.0.1",port,false)', SERVER_SERVICE)
         self.assertNotIn("localhostHttpsEnabled", SERVER_SERVICE)
-        self.assertIn("CloudflareConnector uses plain HTTP over this private loopback socket", SERVER_SERVICE)
+        self.assertIn('Socket local=new Socket();local.connect(new InetSocketAddress("127.0.0.1",localPort)', connector)
 
     def test_hosting_waits_for_a_real_http_status_line_not_only_a_tcp_port(self):
         self.assertIn("HEAD / HTTP/1.1", HOSTING_SERVICE)
