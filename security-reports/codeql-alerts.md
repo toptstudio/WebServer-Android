@@ -2,8 +2,8 @@
 
 - Repository: `toptstudio/WebServer-Android`
 - Branch scanned: `Online-Mode`
-- Source commit for this report run: `76187eb3ba4fbc1c9e5bf7b76a1e0ff4d34905b2`
-- Generated (UTC): `see workflow run`
+- Source commit for this report run: `9a25c53632e9a2e9632d16a06b7b2d6d32d90ede`
+- Generated (UTC): `2026-12-29T10:29:11Z`
 - Total alert records: **92**
 - Open: **5** | Dismissed: **10** | Fixed: **77**
 
