@@ -207,7 +207,7 @@
                 android:layout_marginTop="5dp"
                 android:background="@color/field_background"
                 android:padding="11dp"
-                android:text="Workers Scripts: Write"
+                android:text="Workers Scripts: Edit"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp" />
 
@@ -279,7 +279,7 @@
                 android:layout_marginTop="5dp"
                 android:background="@color/field_background"
                 android:padding="11dp"
-                android:text="Workers Routes: Write"
+                android:text="Workers Routes: Edit"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp" />
 

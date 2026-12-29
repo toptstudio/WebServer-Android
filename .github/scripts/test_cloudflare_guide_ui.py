@@ -25,9 +25,9 @@ assert "Back to Cloudflare setup" not in guide_xml
 assert "Create API token" in guide_xml
 assert "Account Settings: Read" in guide_xml
 assert "Workers Scripts: Read" in guide_xml
-assert "Workers Scripts: Write" in guide_xml
+assert "Workers Scripts: Edit" in guide_xml
 assert "Zone: Read" in guide_xml
-assert "Workers Routes: Write" in guide_xml
+assert "Workers Routes: Edit" in guide_xml
 assert "All accounts" in guide_xml
 assert "All zones from an account" in guide_xml
 assert "yourname@gmail.com's Account" in guide_xml
