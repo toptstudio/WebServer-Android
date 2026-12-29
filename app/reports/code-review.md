@@ -29,9 +29,9 @@
 
 ## Java source minification
 Files scanned: 51
-Bytes before: 801248
-Bytes after: 645277
-Bytes saved: 155971 (19.47%)
+Bytes before: 801586
+Bytes after: 645517
+Bytes saved: 156069 (19.47%)
 
 
 Java source compaction keeps compiler line positions and preserves required comments and all literal contents.

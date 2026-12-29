@@ -223,9 +223,10 @@ serveFavicon();
 return;
 }
 Map<String,String>query=parseQueryParams(requestedPath);
-boolean authAction="auth-unlock".equals(query.get("action"))
-||"auth-lock".equals(query.get("action"));
-boolean browserWriteRequest="POST".equals(method)
+boolean authAction=
+"auth-unlock".equals(query.get("action"))||"auth-lock".equals(query.get("action"));
+boolean browserWriteRequest=
+"POST".equals(method)
 &&(originHeader!=null
 ||refererHeader!=null
 ||browserSessionToken!=null
