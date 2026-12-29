@@ -1,9 +1,9 @@
 # Java source minification
 
-Files scanned: 51
-Bytes before: 822955
-Bytes after: 642627
-Bytes saved: 180328 (21.91%)
+Files scanned: 52
+Bytes before: 824989
+Bytes after: 644409
+Bytes saved: 180580 (21.89%)
 Mode: write
 
 String, character, and text-block literals are preserved exactly. License notices, API documentation, compiler directives, security notes, TODO/FIXME markers, and useful code explanations are retained; nontechnical narration is removed.
@@ -16,12 +16,13 @@ Every input passes lexical-safety and idempotence checks before files are writte
 | app/src/studio/topt/webserver/GlobalVars.java | 3748 | 3103 | 645 | minified |
 | app/src/studio/topt/webserver/SettingsManager.java | 9870 | 8027 | 1843 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java | 24381 | 18772 | 5609 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareApiTokenGuideActivity.java | 1634 | 1462 | 172 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareConfigStore.java | 6391 | 5316 | 1075 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java | 37519 | 28671 | 8848 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java | 25546 | 20028 | 5518 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java | 25641 | 20107 | 5534 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java | 7354 | 5982 | 1372 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java | 25313 | 20717 | 4596 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 87052 | 67122 | 19930 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 87357 | 67363 | 19994 | minified |
 | app/src/studio/topt/webserver/receiver/MainReceiver.java | 3157 | 2543 | 614 | minified |
 | app/src/studio/topt/webserver/receiver/NotificationActionReceiver.java | 2139 | 1886 | 253 | minified |
 | app/src/studio/topt/webserver/server/AuthManager.java | 13846 | 10999 | 2847 | minified |
