@@ -133,7 +133,7 @@ def minify_text(
 
 def normalize_html_eof(value: str) -> str:
     """Trim only whitespace after the final HTML token and retain one newline."""
-    return value.rstrip(" \\t\\r\\n") + "\\n"
+    return value.rstrip(" \t\r\n") + "\n"
 
 
 def append_report(report_path: Path, heading: str, details):
