@@ -1,11 +1,13 @@
 name: Deploy GitHub Pages
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - Online-Mode
     paths:
       - "docs/**"
+      - ".github/workflows/pages-deploy.yml"
 
 permissions:
   contents: read
@@ -31,10 +33,10 @@ jobs:
         uses: actions/configure-pages@v6
 
       - name: Upload only root docs folder
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ./docs
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
