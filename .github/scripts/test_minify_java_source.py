@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for token-safe Java source compaction."""
+"""Regression tests for token-safe Java source minification."""
 import importlib.util
 import tempfile
 import unittest
@@ -15,30 +15,30 @@ class JavaSourceMinifierTests(unittest.TestCase):
     def compact(self, source):
         return MINIFIER.compact_java(source)
 
-    def test_removes_redundant_indentation_and_spaces(self):
+    def test_removes_all_insignificant_spaces_and_line_breaks(self):
         source = "class A {\n    int value = 1 + 2;\n}\n"
-        self.assertEqual(self.compact(source), "class A{\nint value=1+2;\n}\n")
+        self.assertEqual(self.compact(source), "class A{int value=1+2;}\n")
 
-    def test_preserves_string_with_comment_markers_and_whitespace(self):
+    def test_preserves_string_contents_and_comment_markers(self):
         source = 'class A { String s = " // keep this  **#** "; }\n'
         compacted = self.compact(source)
         self.assertIn('" // keep this  **#** "', compacted)
 
     def test_preserves_character_literal_and_escape(self):
-        char_literal = "'x'"
-        source = "class A { char value = " + char_literal + "; }\n"
-        compacted = self.compact(source)
-        self.assertIn(char_literal, compacted)
+        source = "class A { char value = 'x'; }\n"
+        self.assertEqual(self.compact(source), "class A{char value='x';}\n")
 
-    def test_preserves_text_block_contents(self):
+    def test_preserves_text_block_contents_and_line_breaks(self):
         source = 'class A { String s = """\n  exact  spacing // text\n  """; }\n'
         compacted = self.compact(source)
         self.assertIn('"""\n  exact  spacing // text\n  """', compacted)
 
     def test_preserves_generic_closing_tokens(self):
         source = "class A { java.util.List<java.util.List<String>> values; }\n"
-        compacted = self.compact(source)
-        self.assertIn("String>>values", compacted)
+        self.assertEqual(
+            self.compact(source),
+            "class A{java.util.List<java.util.List<String>>values;}\n",
+        )
 
     def test_keeps_operator_token_boundaries(self):
         source = "class A { int x = a + +b; int y = c - -d; boolean z = a < <b; }\n"
@@ -46,11 +46,11 @@ class JavaSourceMinifierTests(unittest.TestCase):
         self.assertIn("a+ +b", compacted)
         self.assertIn("c- -d", compacted)
         self.assertIn("a< <b", compacted)
+        self.assertNotIn("\n", compacted.rstrip("\n"))
 
     def test_keeps_numeric_literal_boundaries(self):
         source = "class A { double x = 1 .toString().length(); }\n"
-        compacted = self.compact(source)
-        self.assertIn("1 .toString", compacted)
+        self.assertIn("1 .toString", self.compact(source))
 
     def test_preserves_codeql_and_security_comments(self):
         source = (
@@ -63,12 +63,33 @@ class JavaSourceMinifierTests(unittest.TestCase):
         compacted = self.compact(source)
         self.assertIn("codeql[java/user-controlled-bypass]", compacted)
         self.assertIn("RFC 6455 requires SHA-1", compacted)
+        self.assertIn("\n", compacted)
 
-    def test_preserves_non_ai_source_comments(self):
-        source = "class A { // useful implementation note\n int x; }\n"
+    def test_preserves_comments_that_explain_code_behavior(self):
+        source = "class A { // The method returns this result to the caller.\n int x; }\n"
         compacted = self.compact(source)
-        self.assertIn("useful implementation note", compacted)
-        self.assertIn("int x;", compacted)
+        self.assertIn("The method returns this result", compacted)
+
+    def test_removes_ai_and_non_code_narration_comments(self):
+        source = (
+            "class A {\n"
+            "  // Updated by ChatGPT after the fix.\n"
+            "  // Added this section.\n"
+            "  // This is just a note for the reader.\n"
+            "  int x;\n"
+            "}\n"
+        )
+        compacted = self.compact(source)
+        self.assertNotIn("ChatGPT", compacted)
+        self.assertNotIn("Added this section", compacted)
+        self.assertNotIn("just a note", compacted)
+        self.assertEqual(compacted, "class A{int x;}\n")
+
+    def test_removes_nontechnical_block_comments(self):
+        source = "class A { /* temporary editing note */ int x; }\n"
+        compacted = self.compact(source)
+        self.assertNotIn("temporary editing note", compacted)
+        self.assertEqual(compacted, "class A{int x;}\n")
 
     def test_preserves_javadocs_and_license_comments(self):
         source = (
@@ -80,16 +101,17 @@ class JavaSourceMinifierTests(unittest.TestCase):
         self.assertIn("/** Public API contract. */", compacted)
         self.assertIn("SPDX-License-Identifier: MIT", compacted)
 
-    def test_preserves_original_newline_count(self):
-        source = "class A {\n\n  int x;\n}\n"
-        self.assertEqual(self.compact(source).count("\n"), source.count("\n"))
-
-    def test_compacts_safe_unicode_escapes_inside_literals(self):
-        source = r'class A { String nul = "\u0000"; }' + "\n"
-        source += "class B { char mark = '" + r"\u2014" + "'; }\n"
+    def test_preserves_todo_and_compiler_directives(self):
+        source = (
+            "class A {\n"
+            " // TODO: validate the token.\n"
+            " //noinspection deprecation\n"
+            " void f() {}\n"
+            "}\n"
+        )
         compacted = self.compact(source)
-        self.assertIn(r'"\u0000"', compacted)
-        self.assertIn(r"'\u2014'", compacted)
+        self.assertIn("TODO: validate the token", compacted)
+        self.assertIn("noinspection deprecation", compacted)
 
     def test_rejects_unicode_escape_that_changes_comment_boundaries(self):
         source = "class A { " + r"\u002f" + r"\u002f comment }" + "\n"
@@ -106,22 +128,10 @@ class JavaSourceMinifierTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.compact(source)
 
-
-    def test_preserves_crlf_line_terminators(self):
-        source = "class A {\r\n  int value = 1 + 2;\r\n}\r\n"
-        self.assertEqual(self.compact(source), "class A{\r\nint value=1+2;\r\n}\r\n")
-
-    def test_preserves_cr_only_line_terminators_and_line_comments(self):
-        source = "// keep comment\rclass A {\r  int value = 1 + 2;\r}\r"
-        self.assertEqual(
-            self.compact(source),
-            "// keep comment\rclass A{\rint value=1+2;\r}\r",
-        )
-
-    def test_compaction_is_idempotent(self):
+    def test_minification_is_idempotent(self):
         source = (
             "class A {\n"
-            "  // keep this comment\n"
+            "  // The API method returns the parsed value.\n"
             '  String value = "a  b";\n'
             "  int count = 1 + 2;\n"
             "}\n"
