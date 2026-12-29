@@ -97,6 +97,9 @@ jobs:
       - name: Test SAF diagnostic log storage
         run: python3 .github/scripts/test_log_storage_contract.py
 
+      - name: Test Cloudflare guide and edge-to-edge UI
+        run: python3 .github/scripts/test_cloudflare_guide_ui.py
+
       - name: Test Android Keystore AES-GCM IV handling
         run: python3 .github/scripts/test_cloudflare_keystore_gcm.py
 
