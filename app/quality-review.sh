@@ -243,7 +243,7 @@ case "${1:-all}" in
   embedded-html) minify_embedded_assets html ;;
   docs-html) minify_embedded_assets docs ;;
   embedded) minify_embedded_assets all ;;
-  javascript) initialize_report; minify_javascript ;;
+  javascript) if [[ ! -s "$REPORT" ]]; then initialize_report; fi; minify_javascript ;;
   format-java) format_java ;;
   minify-java) minify_java ;;
   validate-javascript) validate_javascript ;;

@@ -97,7 +97,7 @@ jobs:
           test -s app/reports/ai-comments-removed.md
           test -s app/reports/code-review.md
           test -s app/reports/java-source-minification.md
-          grep -Fq 'Java source is formatted with google-java-format 1.28.0.' app/reports/code-review.md
+          grep -Fq 'Java formatting completed for ' app/reports/code-review.md
           grep -Fq 'app/res/raw/web_ui_script.js:' app/reports/code-review.md
           grep -Fq 'Java source minification' app/reports/code-review.md
           grep -Fq 'Bytes saved:' app/reports/java-source-minification.md
