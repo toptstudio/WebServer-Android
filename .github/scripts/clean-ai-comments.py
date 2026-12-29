@@ -16,7 +16,7 @@ EXTENSIONS = {
 
 PROTECTED = re.compile(
     r"(?:SPDX-|copyright|all rights reserved|@license|@preserve|"
-    r"\bTODO\b|\bFIXME\b|\bHACK\b|\bXXX\b|\bBUG\b|\bNOTE\b|"
+    r"\bTODO\b|\bFIXME\b|\bHACK\b|\bXXX\b|\bBUG\b|"
     r"\bSECURITY\b|\bWARNING\b|codeql|eslint|stylelint|prettier|"
     r"sourceMappingURL|istanbul|c8 ignore|noinspection|"
     r"@ts-(?:ignore|expect-error)|\bnoqa\b|type:\s*ignore|"
@@ -43,7 +43,7 @@ ACTION_VERBS = (
 NARRATION = [
     re.compile(r"^(?:i|we)\s+(?:have\s+)?(?:" + ACTION_VERBS + r")\b", re.I),
     re.compile(
-        r"^(?:" + ACTION_VERBS + r")\s+(?:(?:this|the|these|new|a|an)\s+){0,2}"
+        r"^(?:note\s*:\s*)?(?:" + ACTION_VERBS + r")\s+(?:(?:this|the|these|new|a|an)\s+){0,2}"
         r"(?:it|function|method|section|block|logic|code|implementation|"
         r"handler|class|helper|style|styles|feature|change|changes|update|updates|"
         r"comment|comments|condition|flow|branch|validation|check|support)\b",
@@ -68,7 +68,8 @@ NARRATION = [
     ),
 ]
 REPEATED_WORD = re.compile(r"\b([a-z][a-z0-9_-]{2,})\s+\1\b", re.I)
-MARKUP_ARTIFACT = re.compile(r"(?:\*{2,}\s*#\s*\*{1,}|#{1,}\s*\*{2,})")
+MARKUP_ESCAPE = re.compile(r"\\([*#])")
+MARKUP_ARTIFACT = re.compile(r"\*(?:\s*\*)+\s*#+\s*(?:\*\s*)+")
 
 
 def normalize_comment(raw: str) -> str:
@@ -93,7 +94,8 @@ def ai_comment_reason(raw: str, token_type) -> str:
     body = normalize_comment(raw)
     if not body:
         return ""
-    if MARKUP_ARTIFACT.search(body) and not PROTECTED.search(body):
+    artifact_body = MARKUP_ESCAPE.sub(r"\1", body)
+    if MARKUP_ARTIFACT.search(artifact_body) and not PROTECTED.search(body):
         return "decorative comment marker artifact"
     if PROTECTED.search(body):
         return ""
