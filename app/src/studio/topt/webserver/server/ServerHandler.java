@@ -223,9 +223,10 @@ serveFavicon();
 return;
 }
 Map<String,String>query=parseQueryParams(requestedPath);
-boolean authAction="auth-unlock".equals(query.get("action"))
-||"auth-lock".equals(query.get("action"));
-boolean browserWriteRequest="POST".equals(method)
+boolean authAction=
+"auth-unlock".equals(query.get("action"))||"auth-lock".equals(query.get("action"));
+boolean browserWriteRequest=
+"POST".equals(method)
 &&(originHeader!=null
 ||refererHeader!=null
 ||browserSessionToken!=null
@@ -1714,7 +1715,6 @@ return"unknown";
 }
 }
 
-
 private static String createCspNonce(){
 byte[]nonce=new byte[18];
 CSP_NONCE_RANDOM.nextBytes(nonce);
@@ -1730,7 +1730,8 @@ return encoded.toString();
 
 private boolean isSameOriginWriteRequest(
 String originHeader,String refererHeader,String hostHeader,String forwardedProtoHeader){
-String source=originHeader!=null&&!originHeader.trim().isEmpty()
+String source=
+originHeader!=null&&!originHeader.trim().isEmpty()
 ?originHeader.trim()
 :refererHeader==null?"":refererHeader.trim();
 if(source.isEmpty()||hostHeader==null||hostHeader.trim().isEmpty())return false;
@@ -1755,7 +1756,8 @@ if(requestAuthority.getHost()==null
 ||requestAuthority.getRawUserInfo()!=null
 ||requestAuthority.getRawQuery()!=null
 ||requestAuthority.getRawFragment()!=null
-||(requestAuthority.getRawPath()!=null&&!requestAuthority.getRawPath().isEmpty()))return false;
+||(requestAuthority.getRawPath()!=null&&!requestAuthority.getRawPath().isEmpty()))
+return false;
 String sourceHost=normalizeOriginHost(sourceUri.getHost());
 String requestHost=normalizeOriginHost(requestAuthority.getHost());
 if(!sourceHost.equals(requestHost))return false;
@@ -1770,13 +1772,13 @@ return false;
 }
 
 private String getRequestScheme(String forwardedProtoHeader){
-if(toClient instanceof javax.net.ssl.SSLSocket)return "https";
+if(toClient instanceof javax.net.ssl.SSLSocket)return"https";
 InetAddress peer=toClient==null?null:toClient.getInetAddress();
 if(peer!=null&&peer.isLoopbackAddress()&&forwardedProtoHeader!=null){
 String forwarded=forwardedProtoHeader.split(",",2)[0].trim().toLowerCase(Locale.ROOT);
 if("http".equals(forwarded)||"https".equals(forwarded))return forwarded;
 }
-return "http";
+return"http";
 }
 
 private static String normalizeOriginHost(String host){
@@ -2270,10 +2272,18 @@ this.rawOut.write(
 "Cache-Control: no-store, no-cache, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n"
 .getBytes(StandardCharsets.UTF_8));
 this.rawOut.write(
-"Content-Security-Policy: default-src 'self'; script-src 'nonce-"+cspNonce+"'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'\\r\\n"
-+"X-Content-Type-Options: nosniff\\r\\n"
-+"X-Frame-Options: DENY\\r\\n"
-+"Referrer-Policy: same-origin\\r\\n"
+"Content-Security-Policy: default-src 'self'; script-src 'nonce-"
++cspNonce
++"'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
++" blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self';"
++" form-action 'self'; frame-ancestors 'none'\\r"
++"\\n"
++"X-Content-Type-Options: nosniff\\r"
++"\\n"
++"X-Frame-Options: DENY\\r"
++"\\n"
++"Referrer-Policy: same-origin\\r"
++"\\n"
 +"Permissions-Policy: camera=(), microphone=(), geolocation=()\\r\\n"
 .getBytes(StandardCharsets.UTF_8));
 this.rawOut.write("Connection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8));
