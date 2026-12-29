@@ -1,1 +1,256 @@
-package studio.topt.webserver.server;import studio.topt.webserver.GlobalVars;import studio.topt.webserver.util.AppLogger;import java.io.ByteArrayOutputStream;import java.io.IOException;import java.net.DatagramPacket;import java.net.DatagramSocket;import java.net.InetAddress;import java.net.InetSocketAddress;import java.nio.charset.StandardCharsets;import java.util.Arrays;import java.util.Locale;import java.util.concurrent.ArrayBlockingQueue;import java.util.concurrent.RejectedExecutionException;import java.util.concurrent.ThreadFactory;import java.util.concurrent.ThreadPoolExecutor;import java.util.concurrent.TimeUnit;import java.util.concurrent.atomic.AtomicInteger;public class LocalDnsServer extends Thread{private static final String TAG="LocalDnsServer";public static final int INTERNAL_PORT=5353;private static final int TYPE_A=1;private static final int DEFAULT_TTL=60;private static final int UPSTREAM_TIMEOUT_MS=3000;private static final String DEFAULT_UPSTREAM_DNS="8.8.8.8";private static final int MAX_PACKET_SIZE=4096;private final DatagramSocket socket;private volatile boolean running=true;private final ThreadPoolExecutor packetWorkers=new ThreadPoolExecutor(2,4,30L,TimeUnit.SECONDS,new ArrayBlockingQueue<>(64),new ThreadFactory(){private final AtomicInteger nextId=new AtomicInteger(1);@Override public Thread newThread(Runnable task){Thread thread=new Thread(task,"DnsHandler-"+nextId.getAndIncrement());thread.setDaemon(true);return thread;}},new ThreadPoolExecutor.AbortPolicy());public LocalDnsServer(String bindIp)throws IOException{DatagramSocket s=new DatagramSocket(null);s.setReuseAddress(true);s.bind(new InetSocketAddress(InetAddress.getByName(bindIp),INTERNAL_PORT));this.socket=s;}@Override public void run(){while(running){try{byte[]recvBuf=new byte[MAX_PACKET_SIZE];DatagramPacket packet=new DatagramPacket(recvBuf,recvBuf.length);socket.receive(packet);final byte[]data=Arrays.copyOf(packet.getData(),packet.getLength());final InetAddress clientAddr=packet.getAddress();final int clientPort=packet.getPort();try{packetWorkers.execute(()->handlePacket(data,clientAddr,clientPort));}catch(RejectedExecutionException overloaded){}}catch(IOException e){if(!running)break;AppLogger.log(TAG,"DNS receive failed",e);}catch(Exception e){AppLogger.log(TAG,"Unexpected DNS handling error",e);}}}public void stopServer(){running=false;try{socket.close();}catch(Exception ignored){}packetWorkers.shutdownNow();}private void handlePacket(byte[]data,InetAddress clientAddr,int clientPort){ParsedQuery q;try{q=parseQuery(data);}catch(Exception e){q=null;}if(q==null)return;CustomDomainManager.DomainEntry entry=CustomDomainManager.match(GlobalVars.appContext,q.qname);if(entry!=null){String ip=(q.qtype==TYPE_A)?GlobalVars.ip:null;byte[]response=buildResponse(data,q,ip);if(response!=null)sendResponse(response,clientAddr,clientPort);return;}forwardUpstream(data,clientAddr,clientPort);}private void forwardUpstream(byte[]queryData,InetAddress clientAddr,int clientPort){try(DatagramSocket upstreamSocket=new DatagramSocket()){upstreamSocket.setSoTimeout(UPSTREAM_TIMEOUT_MS);InetAddress upstream=resolveUpstreamAddress();upstreamSocket.send(new DatagramPacket(queryData,queryData.length,upstream,53));byte[]respBuf=new byte[MAX_PACKET_SIZE];DatagramPacket respPacket=new DatagramPacket(respBuf,respBuf.length);upstreamSocket.receive(respPacket);sendResponse(Arrays.copyOf(respPacket.getData(),respPacket.getLength()),clientAddr,clientPort);}catch(Exception e){}}private void sendResponse(byte[]data,InetAddress addr,int port){try{if(socket.isClosed())return;socket.send(new DatagramPacket(data,data.length,addr,port));}catch(IOException ignored){}}private static final java.util.regex.Pattern IPV4_LITERAL=java.util.regex.Pattern.compile("^(25[0-5]|2[0-4]\\d|1?\\d?\\d)(\\.(25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}$");private InetAddress resolveUpstreamAddress(){String configured=GlobalVars.dnsUpstream;if(configured!=null)configured=configured.trim();String candidate=(configured!=null&&IPV4_LITERAL.matcher(configured).matches())?configured:DEFAULT_UPSTREAM_DNS;try{return InetAddress.getByName(candidate);}catch(Exception e){try{return InetAddress.getByName(DEFAULT_UPSTREAM_DNS);}catch(Exception fallbackFailed){throw new RuntimeException("Unable to resolve any upstream DNS address",fallbackFailed);}}}private static final class ParsedQuery{int id;String qname;int qtype;int questionEnd;}private static ParsedQuery parseQuery(byte[]data){if(data.length<12)return null;int qdcount=((data[4]&0xFF)<<8)|(data[5]&0xFF);if(qdcount<1)return null;int[]endOffset=new int[1];String name=parseName(data,12,endOffset);if(name==null)return null;int pos=endOffset[0];if(pos+4>data.length)return null;ParsedQuery q=new ParsedQuery();q.id=((data[0]&0xFF)<<8)|(data[1]&0xFF);q.qname=name.toLowerCase(Locale.ROOT);q.qtype=((data[pos]&0xFF)<<8)|(data[pos+1]&0xFF);q.questionEnd=pos+4;return q;}private static String parseName(byte[]data,int offset,int[]endOffsetOut){StringBuilder name=new StringBuilder();int pos=offset;int iterations=0;while(pos<data.length&&iterations<128){iterations++;int len=data[pos]&0xFF;if(len==0){pos++;break;}if((len&0xC0)==0xC0){return null;}pos++;if(pos+len>data.length)return null;if(name.length()>0)name.append('.');name.append(new String(data,pos,len,StandardCharsets.US_ASCII));pos+=len;}if(endOffsetOut!=null)endOffsetOut[0]=pos;return name.toString();}private static byte[]buildResponse(byte[]originalQuery,ParsedQuery q,String ipAddress){byte[]ipBytes=null;if(ipAddress!=null){String[]parts=ipAddress.split("\\.");if(parts.length==4){byte[]candidate=new byte[4];boolean ok=true;for(int i=0;i<4;i++){try{int v=Integer.parseInt(parts[i]);if(v<0||v>255){ok=false;break;}candidate[i]=(byte)v;}catch(NumberFormatException e){ok=false;break;}}if(ok)ipBytes=candidate;}}ByteArrayOutputStream out=new ByteArrayOutputStream();out.write((q.id>>8)&0xFF);out.write(q.id&0xFF);int requestFlagsHigh=originalQuery[2]&0xFF;int rd=requestFlagsHigh&0x01;out.write(0x80|0x04|rd);out.write(0x80);out.write(0);out.write(1);out.write(0);out.write(ipBytes!=null?1:0);out.write(0);out.write(0);out.write(0);out.write(0);out.write(originalQuery,12,q.questionEnd-12);if(ipBytes!=null){out.write(0xC0);out.write(0x0C);out.write(0);out.write(1);out.write(0);out.write(1);out.write((DEFAULT_TTL>>24)&0xFF);out.write((DEFAULT_TTL>>16)&0xFF);out.write((DEFAULT_TTL>>8)&0xFF);out.write(DEFAULT_TTL&0xFF);out.write(0);out.write(4);out.write(ipBytes,0,4);}return out.toByteArray();}}
+package studio.topt.webserver.server;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import studio.topt.webserver.GlobalVars;
+import studio.topt.webserver.util.AppLogger;
+
+public class LocalDnsServer extends Thread {
+  private static final String TAG = "LocalDnsServer";
+  public static final int INTERNAL_PORT = 5353;
+  private static final int TYPE_A = 1;
+  private static final int DEFAULT_TTL = 60;
+  private static final int UPSTREAM_TIMEOUT_MS = 3000;
+  private static final String DEFAULT_UPSTREAM_DNS = "8.8.8.8";
+  private static final int MAX_PACKET_SIZE = 4096;
+  private final DatagramSocket socket;
+  private volatile boolean running = true;
+  private final ThreadPoolExecutor packetWorkers =
+      new ThreadPoolExecutor(
+          2,
+          4,
+          30L,
+          TimeUnit.SECONDS,
+          new ArrayBlockingQueue<>(64),
+          new ThreadFactory() {
+            private final AtomicInteger nextId = new AtomicInteger(1);
+
+            @Override
+            public Thread newThread(Runnable task) {
+              Thread thread = new Thread(task, "DnsHandler-" + nextId.getAndIncrement());
+              thread.setDaemon(true);
+              return thread;
+            }
+          },
+          new ThreadPoolExecutor.AbortPolicy());
+
+  public LocalDnsServer(String bindIp) throws IOException {
+    DatagramSocket s = new DatagramSocket(null);
+    s.setReuseAddress(true);
+    s.bind(new InetSocketAddress(InetAddress.getByName(bindIp), INTERNAL_PORT));
+    this.socket = s;
+  }
+
+  @Override
+  public void run() {
+    while (running) {
+      try {
+        byte[] recvBuf = new byte[MAX_PACKET_SIZE];
+        DatagramPacket packet = new DatagramPacket(recvBuf, recvBuf.length);
+        socket.receive(packet);
+        final byte[] data = Arrays.copyOf(packet.getData(), packet.getLength());
+        final InetAddress clientAddr = packet.getAddress();
+        final int clientPort = packet.getPort();
+        try {
+          packetWorkers.execute(() -> handlePacket(data, clientAddr, clientPort));
+        } catch (RejectedExecutionException overloaded) {
+        }
+      } catch (IOException e) {
+        if (!running) break;
+        AppLogger.log(TAG, "DNS receive failed", e);
+      } catch (Exception e) {
+        AppLogger.log(TAG, "Unexpected DNS handling error", e);
+      }
+    }
+  }
+
+  public void stopServer() {
+    running = false;
+    try {
+      socket.close();
+    } catch (Exception ignored) {
+    }
+    packetWorkers.shutdownNow();
+  }
+
+  private void handlePacket(byte[] data, InetAddress clientAddr, int clientPort) {
+    ParsedQuery q;
+    try {
+      q = parseQuery(data);
+    } catch (Exception e) {
+      q = null;
+    }
+    if (q == null) return;
+    CustomDomainManager.DomainEntry entry =
+        CustomDomainManager.match(GlobalVars.appContext, q.qname);
+    if (entry != null) {
+      String ip = (q.qtype == TYPE_A) ? GlobalVars.ip : null;
+      byte[] response = buildResponse(data, q, ip);
+      if (response != null) sendResponse(response, clientAddr, clientPort);
+      return;
+    }
+    forwardUpstream(data, clientAddr, clientPort);
+  }
+
+  private void forwardUpstream(byte[] queryData, InetAddress clientAddr, int clientPort) {
+    try (DatagramSocket upstreamSocket = new DatagramSocket()) {
+      upstreamSocket.setSoTimeout(UPSTREAM_TIMEOUT_MS);
+      InetAddress upstream = resolveUpstreamAddress();
+      upstreamSocket.send(new DatagramPacket(queryData, queryData.length, upstream, 53));
+      byte[] respBuf = new byte[MAX_PACKET_SIZE];
+      DatagramPacket respPacket = new DatagramPacket(respBuf, respBuf.length);
+      upstreamSocket.receive(respPacket);
+      sendResponse(
+          Arrays.copyOf(respPacket.getData(), respPacket.getLength()), clientAddr, clientPort);
+    } catch (Exception e) {
+    }
+  }
+
+  private void sendResponse(byte[] data, InetAddress addr, int port) {
+    try {
+      if (socket.isClosed()) return;
+      socket.send(new DatagramPacket(data, data.length, addr, port));
+    } catch (IOException ignored) {
+    }
+  }
+
+  private static final java.util.regex.Pattern IPV4_LITERAL =
+      java.util.regex.Pattern.compile(
+          "^(25[0-5]|2[0-4]\\d|1?\\d?\\d)(\\.(25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}$");
+
+  private InetAddress resolveUpstreamAddress() {
+    String configured = GlobalVars.dnsUpstream;
+    if (configured != null) configured = configured.trim();
+    String candidate =
+        (configured != null && IPV4_LITERAL.matcher(configured).matches())
+            ? configured
+            : DEFAULT_UPSTREAM_DNS;
+    try {
+      return InetAddress.getByName(candidate);
+    } catch (Exception e) {
+      try {
+        return InetAddress.getByName(DEFAULT_UPSTREAM_DNS);
+      } catch (Exception fallbackFailed) {
+        throw new RuntimeException("Unable to resolve any upstream DNS address", fallbackFailed);
+      }
+    }
+  }
+
+  private static final class ParsedQuery {
+    int id;
+    String qname;
+    int qtype;
+    int questionEnd;
+  }
+
+  private static ParsedQuery parseQuery(byte[] data) {
+    if (data.length < 12) return null;
+    int qdcount = ((data[4] & 0xFF) << 8) | (data[5] & 0xFF);
+    if (qdcount < 1) return null;
+    int[] endOffset = new int[1];
+    String name = parseName(data, 12, endOffset);
+    if (name == null) return null;
+    int pos = endOffset[0];
+    if (pos + 4 > data.length) return null;
+    ParsedQuery q = new ParsedQuery();
+    q.id = ((data[0] & 0xFF) << 8) | (data[1] & 0xFF);
+    q.qname = name.toLowerCase(Locale.ROOT);
+    q.qtype = ((data[pos] & 0xFF) << 8) | (data[pos + 1] & 0xFF);
+    q.questionEnd = pos + 4;
+    return q;
+  }
+
+  private static String parseName(byte[] data, int offset, int[] endOffsetOut) {
+    StringBuilder name = new StringBuilder();
+    int pos = offset;
+    int iterations = 0;
+    while (pos < data.length && iterations < 128) {
+      iterations++;
+      int len = data[pos] & 0xFF;
+      if (len == 0) {
+        pos++;
+        break;
+      }
+      if ((len & 0xC0) == 0xC0) {
+        return null;
+      }
+      pos++;
+      if (pos + len > data.length) return null;
+      if (name.length() > 0) name.append('.');
+      name.append(new String(data, pos, len, StandardCharsets.US_ASCII));
+      pos += len;
+    }
+    if (endOffsetOut != null) endOffsetOut[0] = pos;
+    return name.toString();
+  }
+
+  private static byte[] buildResponse(byte[] originalQuery, ParsedQuery q, String ipAddress) {
+    byte[] ipBytes = null;
+    if (ipAddress != null) {
+      String[] parts = ipAddress.split("\\.");
+      if (parts.length == 4) {
+        byte[] candidate = new byte[4];
+        boolean ok = true;
+        for (int i = 0; i < 4; i++) {
+          try {
+            int v = Integer.parseInt(parts[i]);
+            if (v < 0 || v > 255) {
+              ok = false;
+              break;
+            }
+            candidate[i] = (byte) v;
+          } catch (NumberFormatException e) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) ipBytes = candidate;
+      }
+    }
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    out.write((q.id >> 8) & 0xFF);
+    out.write(q.id & 0xFF);
+    int requestFlagsHigh = originalQuery[2] & 0xFF;
+    int rd = requestFlagsHigh & 0x01;
+    out.write(0x80 | 0x04 | rd);
+    out.write(0x80);
+    out.write(0);
+    out.write(1);
+    out.write(0);
+    out.write(ipBytes != null ? 1 : 0);
+    out.write(0);
+    out.write(0);
+    out.write(0);
+    out.write(0);
+    out.write(originalQuery, 12, q.questionEnd - 12);
+    if (ipBytes != null) {
+      out.write(0xC0);
+      out.write(0x0C);
+      out.write(0);
+      out.write(1);
+      out.write(0);
+      out.write(1);
+      out.write((DEFAULT_TTL >> 24) & 0xFF);
+      out.write((DEFAULT_TTL >> 16) & 0xFF);
+      out.write((DEFAULT_TTL >> 8) & 0xFF);
+      out.write(DEFAULT_TTL & 0xFF);
+      out.write(0);
+      out.write(4);
+      out.write(ipBytes, 0, 4);
+    }
+    return out.toByteArray();
+  }
+}
