@@ -157,7 +157,7 @@ def make_template_fragment(pieces, expressions, marker_index):
 
 def restore_template_fragment(minified: str, expressions):
     pattern = re.compile(
-        r'<webui-java-expression-marker\b[^>]*\bdata-key="(E[0-9]{3})"[^>]*>'
+        r'<webui-java-expression-marker\\b[^>]*\\bdata-key=(?:"(E[0-9]{3})"|\'(E[0-9]{3})\'|(E[0-9]{3}))[\\s]*/?>'
         r'</webui-java-expression-marker>'
     )
     pieces = []
@@ -166,7 +166,7 @@ def restore_template_fragment(minified: str, expressions):
     for match in pattern.finditer(minified):
         if match.start() > cursor:
             pieces.append(("text", minified[cursor:match.start()]))
-        key = match.group(1)
+        key = next(group for group in match.groups() if group is not None)
         if key not in expressions:
             raise ValueError("HTML minifier produced an unknown Java expression marker: " + key)
         pieces.append(("expr", expressions[key]))
