@@ -43,21 +43,10 @@ public final class CloudflareLogger {
     }
     public static synchronized void importLegacyEntries(Context context, JSONArray entries) {
         if (entries == null || entries.length() == 0) return;
-        StringBuilder output = new StringBuilder();
-        for (int i = 0; i < entries.length(); i++) {
-            String value = entries.optString(i, "");
-            int separator = value.indexOf('|');
-            long timestamp = 0L;
-            String message = value;
-            if (separator >= 0) {
-                try { timestamp = Long.parseLong(value.substring(0, separator)); }
-                catch (NumberFormatException ignored) {}
-                message = value.substring(separator + 1);
-            }
-            output.append(FORMAT.format(timestamp > 0 ? new Date(timestamp) : new Date()));
-            output.append(" [Cloudflare/Legacy] ").append(sanitize(message)).append('\n');
-        }
-        writeBoth(context, output.toString());
+        // Older diagnostic entries may contain request metadata or credentials; migrate only a count.
+        String summary = FORMAT.format(new Date()) + " [Cloudflare/Legacy] "
+                + entries.length() + " legacy entries imported; details withheld.\n";
+        writeBoth(context, summary);
     }
     public static synchronized String readLatest(Context context, int maxLines) {
         if (maxLines <= 0) return "";
@@ -110,7 +99,6 @@ public final class CloudflareLogger {
     private static File resolveLegacyFile() {
         try {
             File directory = new File(Environment.getExternalStorageDirectory(), FOLDER_NAME);
-            if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) return null;
             return new File(directory, FILE_NAME);
         } catch (Throwable ignored) {
             return null;
