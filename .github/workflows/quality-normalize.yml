@@ -59,8 +59,37 @@ jobs:
       - name: Test AI comment cleaner
         run: python3 .github/scripts/test_clean_ai_comments.py
 
-      - name: Test embedded HTML and CSS minifier
-        run: python3 .github/scripts/test_minify_embedded_assets.py
+      - name: Test embedded minifier case 1 (test normalizes only whitespace after document end)
+        working-directory: .github/scripts
+        run: python3 -m unittest test_minify_embedded_assets.EmbeddedAssetMinifierTests.test_normalizes_only_whitespace_after_document_end
+
+      - name: Test embedded minifier case 2 (test adds newline when minified html has no final newline)
+        working-directory: .github/scripts
+        run: python3 -m unittest test_minify_embedded_assets.EmbeddedAssetMinifierTests.test_adds_newline_when_minified_html_has_no_final_newline
+
+      - name: Test embedded minifier case 3 (test parses concatenated java string literals)
+        working-directory: .github/scripts
+        run: python3 -m unittest test_minify_embedded_assets.EmbeddedAssetMinifierTests.test_parses_concatenated_java_string_literals
+
+      - name: Test embedded minifier case 4 (test decodes java escapes)
+        working-directory: .github/scripts
+        run: python3 -m unittest test_minify_embedded_assets.EmbeddedAssetMinifierTests.test_decodes_java_escapes
+
+      - name: Test embedded minifier case 5 (test replaces constant without touching neighbor)
+        working-directory: .github/scripts
+        run: python3 -m unittest test_minify_embedded_assets.EmbeddedAssetMinifierTests.test_replaces_constant_without_touching_neighbor
+
+      - name: Test embedded minifier case 6 (test round trips embedded web icon expressions)
+        working-directory: .github/scripts
+        run: python3 -m unittest test_minify_embedded_assets.EmbeddedAssetMinifierTests.test_round_trips_embedded_web_icon_expressions
+
+      - name: Test embedded minifier case 7 (test restores html comment expression markers)
+        working-directory: .github/scripts
+        run: python3 -m unittest test_minify_embedded_assets.EmbeddedAssetMinifierTests.test_restores_html_comment_expression_markers
+
+      - name: Test embedded minifier case 8 (test rejects non literal java expression)
+        working-directory: .github/scripts
+        run: python3 -m unittest test_minify_embedded_assets.EmbeddedAssetMinifierTests.test_rejects_non_literal_java_expression
 
       - name: Test token-safe Java source compactor
         run: python3 .github/scripts/test_minify_java_source.py
