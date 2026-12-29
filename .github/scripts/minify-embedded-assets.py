@@ -157,7 +157,7 @@ def make_template_fragment(pieces, expressions, marker_index):
 
 def restore_template_fragment(minified: str, expressions):
     pattern = re.compile(
-        r'<webui-java-expression-marker\\b[^>]*\\bdata-key=(?:"(E[0-9]{3})"|\'(E[0-9]{3})\'|(E[0-9]{3}))[\\s]*/?>'
+        r"""<webui-java-expression-marker\b[^>]*\bdata-key=(?:"(E[0-9]{3})"|'(E[0-9]{3})'|(E[0-9]{3}))[ \t]*/?>"""
         r'</webui-java-expression-marker>'
     )
     pieces = []
