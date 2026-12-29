@@ -1564,25 +1564,21 @@ private void openCloudflareApiTokenPage(){
 final Uri tokenPage=Uri.parse("https://dash.cloudflare.com/profile/api-tokens");
 Intent browserIntent=new Intent(Intent.ACTION_VIEW,tokenPage);
 browserIntent.addCategory(Intent.CATEGORY_BROWSABLE);
-java.util.List<android.content.pm.ResolveInfo>browsers=
-getPackageManager().queryIntentActivities(browserIntent,0);
-for(android.content.pm.ResolveInfo browser:browsers){
-if(browser.activityInfo!=null
-&&browser.activityInfo.exported
-&&!getPackageName().equals(browser.activityInfo.packageName)){
-browserIntent.setClassName(browser.activityInfo.packageName,browser.activityInfo.name);
 try{
 startActivity(browserIntent);
-return;
-}catch(Exception ignored){
-}
-}
-}
+}catch(Exception error){
+CloudflareLogger.log(
+this,
+"Browser",
+"Unable to open the Cloudflare API token page",
+error);
 Toast.makeText(
-this,"No compatible browser is available to open Cloudflare.",Toast.LENGTH_LONG)
+this,
+"Could not open Cloudflare. Check that Chrome or another browser is enabled.",
+Toast.LENGTH_LONG)
 .show();
 }
-
+}
 private void verifyPublicConnection(){
 String base=SettingsManager.loadSettings(this).optString("cloudflare_public_url","");
 if(base.isEmpty()){

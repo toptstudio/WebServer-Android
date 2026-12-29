@@ -66,10 +66,10 @@ private static final String FRAG_TOP=
 +" </button> <button class=\"sort-order-btn\" id=\"sortOrderBtn\" aria-label=\"Sort"
 +" order\" title=\"Sorted by name (asc)\"> "
 +WebIcons.SORT_ORDER_BTN
-+" </button> <div class=\"view-toggle ml-2\"> <button class=\"active\""
-+" id=\"gridViewBtn\" aria-label=\"Grid view\" aria-pressed=\"true\"> "
++" </button> <div class=\"view-toggle ml-2\"> <button"
++" id=\"gridViewBtn\" aria-label=\"Grid view\" aria-pressed=\"false\"> "
 +WebIcons.GRID_VIEW_BTN
-+" </button> <button id=\"listViewBtn\" aria-label=\"List view\" aria-pressed=\"false\">"
++" </button> <button class=\"active\" id=\"listViewBtn\" aria-label=\"List view\" aria-pressed=\"true\">"
 +" "
 +WebIcons.LIST_VIEW_BTN
 +" </button> </div> </div> </header> <div class=\"flex flex-1 overflow-hidden\""
