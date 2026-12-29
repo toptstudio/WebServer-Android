@@ -79,5 +79,5 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          gh workflow run android-apk-build.yml --ref "$GITHUB_REF_NAME"
+          gh workflow run android-apk-build.yml --ref "$GITHUB_REF_NAME" --field normalized=true
           echo "Dispatched Android APK Build for $GITHUB_REF_NAME."
