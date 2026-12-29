@@ -283,7 +283,7 @@ def verify_html_style_closing(staging_dir: Path):
     if not boundary_path.is_file():
         raise FileNotFoundError("Web UI style opening boundary check has not completed.")
     payload = json.loads(boundary_path.read_text(encoding="utf-8"))
-    if not payload["top"].startswith("</style>"):
+    if not re.match(r"\s*</style>", payload["top"]):
         raise ValueError("HTML minifier changed the Web UI style closing boundary.")
     (staging_dir / ".webui-template-split.json").write_text(
         json.dumps(payload), encoding="utf-8"
