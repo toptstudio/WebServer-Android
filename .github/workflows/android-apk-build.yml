@@ -2,24 +2,6 @@ name: Android APK Build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - Online-Mode
-    paths:
-      - "app/src/**"
-      - "app/worker/**"
-      - "app/quality-review.sh"
-      - "app/proguard-rules.pro"
-      - ".github/scripts/**"
-      - "app/res/**"
-      - "app/AndroidManifest.xml"
-      - "app/build.sh"
-      - "app/gen-debug-key.sh"
-      - "app/r8.jar"
-      - "app/documentfile/classes.jar"
-      - "app/debug.keystore"
-      - ".gitignore"
-      - ".github/workflows/android-apk-build.yml"
 
 permissions:
   contents: read
@@ -96,6 +78,16 @@ jobs:
 
       - name: Remove AI status comments and minify web assets
         run: bash ./app/quality-review.sh
+
+      - name: Verify source quality changes are committed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet -- app/src app/worker/worker.mjs app/res/raw/web_ui_script.js app/res/raw/cloudflare_worker_mjs.js app/reports; then
+            echo "Source quality changes are not committed. Run the Normalize Online-Mode Source workflow before building." >&2
+            git status --short
+            exit 1
+          fi
 
       - name: Validate repository build inputs
         shell: bash
