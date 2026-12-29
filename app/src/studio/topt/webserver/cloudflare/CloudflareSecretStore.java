@@ -16,6 +16,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 import java.security.MessageDigest;
@@ -311,22 +312,31 @@ public final class CloudflareSecretStore {
             throw new IllegalStateException("Legacy Cloudflare credential key is unavailable; reconnect the account");
         }
 
-        // codeql[java/rsa-without-oaep] Schema-v1 compatibility reader only. New credentials are always written using RSA-OAEP.
-        Cipher rsa = Cipher.getInstance("RSA/ECB/PKCS1Padding");
-        rsa.init(Cipher.DECRYPT_MODE, privateKey);
-        byte[] aesMaterial = rsa.doFinal(wrapped);
+        byte[] aesMaterial;
+        try {
+            Cipher rsaOaep = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
+            rsaOaep.init(Cipher.DECRYPT_MODE, privateKey);
+            aesMaterial = rsaOaep.doFinal(wrapped);
+        } catch (GeneralSecurityException oaepFailure) {
+            // Legacy schema-v1 data was wrapped using PKCS#1 v1.5; this fallback is read-only.
+            // codeql[java/rsa-without-oaep]
+            Cipher legacyRsa = Cipher.getInstance("RSA/ECB/PKCS1Padding");
+            legacyRsa.init(Cipher.DECRYPT_MODE, privateKey);
+            aesMaterial = legacyRsa.doFinal(wrapped);
+        }
         byte[] clearBytes = null;
         try {
             if (aesMaterial.length != 32 || iv.length != 16) {
                 throw new SecurityException("Legacy Cloudflare credentials have invalid encryption metadata");
             }
 
-            // codeql[java/weak-cryptographic-algorithm] Schema-v1 compatibility reader only; HMAC is verified before CBC decryption.
+            // Authenticate the legacy ciphertext before any CBC decryption.
             byte[] actualMac = hmac(slice(aesMaterial, 16, 16), concat(iv, encrypted));
             if (!MessageDigest.isEqual(expectedMac, actualMac)) {
                 throw new SecurityException("Legacy Cloudflare credentials failed integrity verification");
             }
 
+            // codeql[java/weak-cryptographic-algorithm]
             Cipher aes = Cipher.getInstance("AES/CBC/PKCS5Padding");
             aes.init(
                     Cipher.DECRYPT_MODE,
