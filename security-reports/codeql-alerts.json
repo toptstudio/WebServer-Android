@@ -17,7 +17,8 @@
     "updated_at": "2026-12-29T05:45:39Z",
     "fixed_at": "2026-12-29T05:45:39Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 2,
@@ -37,7 +38,8 @@
     "updated_at": "2026-12-29T05:45:39Z",
     "fixed_at": "2026-12-29T05:45:39Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 3,
@@ -57,7 +59,8 @@
     "updated_at": "2026-12-29T05:16:47Z",
     "fixed_at": "2026-12-29T05:16:47Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 4,
@@ -77,7 +80,8 @@
     "updated_at": "2026-12-29T05:45:39Z",
     "fixed_at": "2026-12-29T05:45:39Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 5,
@@ -97,7 +101,8 @@
     "updated_at": "2026-12-29T05:45:39Z",
     "fixed_at": "2026-12-29T05:45:39Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 6,
@@ -117,7 +122,8 @@
     "updated_at": "2026-12-29T05:34:44Z",
     "fixed_at": "2026-12-29T05:34:44Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 7,
@@ -137,7 +143,8 @@
     "updated_at": "2026-12-29T05:09:29Z",
     "fixed_at": "2026-12-29T05:09:29Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 8,
@@ -157,7 +164,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 9,
@@ -177,7 +185,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 10,
@@ -197,7 +206,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 11,
@@ -217,7 +227,8 @@
     "updated_at": "2026-12-28T16:53:27Z",
     "fixed_at": "2026-12-28T16:53:27Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 12,
@@ -237,7 +248,8 @@
     "updated_at": "2026-12-28T16:53:27Z",
     "fixed_at": "2026-12-28T16:53:27Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 13,
@@ -257,7 +269,8 @@
     "updated_at": "2026-12-28T16:53:27Z",
     "fixed_at": "2026-12-28T16:53:27Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 14,
@@ -277,7 +290,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 15,
@@ -297,7 +311,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 16,
@@ -317,7 +332,8 @@
     "updated_at": "2026-12-28T16:53:27Z",
     "fixed_at": "2026-12-28T16:53:27Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 17,
@@ -337,7 +353,8 @@
     "updated_at": "2026-12-28T16:53:27Z",
     "fixed_at": "2026-12-28T16:53:27Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 18,
@@ -357,7 +374,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 19,
@@ -377,7 +395,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 20,
@@ -397,7 +416,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 21,
@@ -417,7 +437,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 22,
@@ -437,7 +458,8 @@
     "updated_at": "2026-12-29T05:16:47Z",
     "fixed_at": "2026-12-29T05:16:47Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 23,
@@ -457,7 +479,8 @@
     "updated_at": "2026-12-29T05:34:44Z",
     "fixed_at": "2026-12-29T05:34:44Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 24,
@@ -477,7 +500,8 @@
     "updated_at": "2026-12-29T05:34:44Z",
     "fixed_at": "2026-12-29T05:34:44Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 25,
@@ -497,7 +521,8 @@
     "updated_at": "2026-12-29T05:34:44Z",
     "fixed_at": "2026-12-29T05:34:44Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 26,
@@ -517,7 +542,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 27,
@@ -537,7 +563,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 28,
@@ -557,7 +584,8 @@
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": "2026-12-29T06:38:22Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 29,
@@ -577,7 +605,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 30,
@@ -597,7 +626,8 @@
     "updated_at": "2026-12-29T05:18:53Z",
     "fixed_at": "2026-12-29T05:18:53Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 31,
@@ -617,7 +647,8 @@
     "updated_at": "2026-12-29T05:59:05Z",
     "fixed_at": "2026-12-29T05:59:05Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 32,
@@ -637,7 +668,8 @@
     "updated_at": "2026-12-28T17:04:12Z",
     "fixed_at": "2026-12-28T17:04:12Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 33,
@@ -657,7 +689,8 @@
     "updated_at": "2026-12-28T17:04:12Z",
     "fixed_at": "2026-12-28T17:04:12Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 34,
@@ -677,7 +710,8 @@
     "updated_at": "2026-12-28T17:04:12Z",
     "fixed_at": "2026-12-28T17:04:12Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 35,
@@ -697,7 +731,8 @@
     "updated_at": "2026-12-28T17:04:12Z",
     "fixed_at": "2026-12-28T17:04:12Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 36,
@@ -717,7 +752,8 @@
     "updated_at": "2026-12-29T05:59:05Z",
     "fixed_at": "2026-12-29T05:59:05Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 37,
@@ -737,7 +773,8 @@
     "updated_at": "2026-12-29T05:59:05Z",
     "fixed_at": "2026-12-29T05:59:05Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 38,
@@ -757,7 +794,8 @@
     "updated_at": "2026-12-29T05:59:05Z",
     "fixed_at": "2026-12-29T05:59:05Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 39,
@@ -777,7 +815,8 @@
     "updated_at": "2026-12-29T05:59:05Z",
     "fixed_at": "2026-12-29T05:59:05Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 40,
@@ -797,7 +836,8 @@
     "updated_at": "2026-12-29T05:43:33Z",
     "fixed_at": "2026-12-29T05:43:31Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 41,
@@ -817,7 +857,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 42,
@@ -837,7 +878,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 43,
@@ -857,7 +899,8 @@
     "updated_at": "2026-12-29T05:59:05Z",
     "fixed_at": "2026-12-29T05:59:05Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 44,
@@ -877,7 +920,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 45,
@@ -897,7 +941,8 @@
     "updated_at": "2026-12-29T06:25:24Z",
     "fixed_at": "2026-12-29T06:25:24Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 46,
@@ -917,7 +962,8 @@
     "updated_at": "2026-12-29T06:25:24Z",
     "fixed_at": "2026-12-29T06:25:24Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 47,
@@ -937,7 +983,8 @@
     "updated_at": "2026-12-29T06:25:24Z",
     "fixed_at": "2026-12-29T06:25:24Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 48,
@@ -957,7 +1004,8 @@
     "updated_at": "2026-12-29T06:25:24Z",
     "fixed_at": "2026-12-29T06:25:24Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 49,
@@ -977,7 +1025,8 @@
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": "2026-12-29T06:38:22Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 50,
@@ -997,7 +1046,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 51,
@@ -1017,7 +1067,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 52,
@@ -1037,7 +1088,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 53,
@@ -1057,7 +1109,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 54,
@@ -1077,7 +1130,8 @@
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": "2026-12-29T06:29:42Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 55,
@@ -1097,7 +1151,8 @@
     "updated_at": "2026-12-29T06:34:30Z",
     "fixed_at": "2026-12-29T06:34:30Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 56,
@@ -1117,7 +1172,8 @@
     "updated_at": "2026-12-29T06:34:30Z",
     "fixed_at": "2026-12-29T06:34:30Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 57,
@@ -1132,12 +1188,13 @@
     "message": "Cryptographic algorithm SHA-1 may not be secure. Consider using a different algorithm.",
     "html_url": "https://github.com/toptstudio/WebServer-Android/security/code-scanning/57",
     "ref": "refs/heads/Online-Mode",
-    "commit_sha": "2fd6f0bac44e061fac32d0221e16482cf6a0d6fe",
+    "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:29:42Z",
     "updated_at": "2026-12-29T06:29:42Z",
     "fixed_at": null,
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 58,
@@ -1157,7 +1214,8 @@
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": "2026-12-29T06:38:22Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 59,
@@ -1177,7 +1235,8 @@
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": "2026-12-29T06:38:22Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 60,
@@ -1197,7 +1256,8 @@
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": "2026-12-29T06:38:22Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 61,
@@ -1217,7 +1277,8 @@
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": "2026-12-29T06:38:22Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 62,
@@ -1237,7 +1298,8 @@
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": "2026-12-29T06:38:22Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 63,
@@ -1257,7 +1319,8 @@
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": "2026-12-29T06:38:22Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 64,
@@ -1277,7 +1340,8 @@
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": "2026-12-29T06:38:22Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 65,
@@ -1297,7 +1361,8 @@
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": "2026-12-29T06:38:22Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 66,
@@ -1312,12 +1377,13 @@
     "message": "Cryptographic algorithm AES/CBC/PKCS5Padding is insecure. CBC mode with PKCS#5 or PKCS#7 padding is vulnerable to padding oracle attacks. Consider using GCM instead.",
     "html_url": "https://github.com/toptstudio/WebServer-Android/security/code-scanning/66",
     "ref": "refs/heads/Online-Mode",
-    "commit_sha": "2fd6f0bac44e061fac32d0221e16482cf6a0d6fe",
+    "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:34:30Z",
     "updated_at": "2026-12-29T06:34:30Z",
     "fixed_at": null,
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 67,
@@ -1332,12 +1398,13 @@
     "message": "This specification is used to initialize an RSA cipher without OAEP padding.",
     "html_url": "https://github.com/toptstudio/WebServer-Android/security/code-scanning/67",
     "ref": "refs/heads/Online-Mode",
-    "commit_sha": "2fd6f0bac44e061fac32d0221e16482cf6a0d6fe",
+    "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:34:30Z",
     "updated_at": "2026-12-29T06:34:30Z",
     "fixed_at": null,
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 68,
@@ -1357,7 +1424,8 @@
     "updated_at": "2026-12-29T06:56:11Z",
     "fixed_at": "2026-12-29T06:56:11Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 69,
@@ -1372,12 +1440,13 @@
     "message": "Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.\nSensitive method may not be executed depending on a this condition, which flows from user-controlled value.",
     "html_url": "https://github.com/toptstudio/WebServer-Android/security/code-scanning/69",
     "ref": "refs/heads/Online-Mode",
-    "commit_sha": "2fd6f0bac44e061fac32d0221e16482cf6a0d6fe",
+    "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": null,
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 70,
@@ -1392,12 +1461,13 @@
     "message": "Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.\nSensitive method may not be executed depending on a this condition, which flows from user-controlled value.\nSensitive method may not be executed depending on a this condition, which flows from user-controlled value.",
     "html_url": "https://github.com/toptstudio/WebServer-Android/security/code-scanning/70",
     "ref": "refs/heads/Online-Mode",
-    "commit_sha": "2fd6f0bac44e061fac32d0221e16482cf6a0d6fe",
+    "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": null,
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 71,
@@ -1412,12 +1482,13 @@
     "message": "Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.\nSensitive method may not be executed depending on a this condition, which flows from user-controlled value.",
     "html_url": "https://github.com/toptstudio/WebServer-Android/security/code-scanning/71",
     "ref": "refs/heads/Online-Mode",
-    "commit_sha": "2fd6f0bac44e061fac32d0221e16482cf6a0d6fe",
+    "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": null,
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 72,
@@ -1432,12 +1503,13 @@
     "message": "Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.",
     "html_url": "https://github.com/toptstudio/WebServer-Android/security/code-scanning/72",
     "ref": "refs/heads/Online-Mode",
-    "commit_sha": "2fd6f0bac44e061fac32d0221e16482cf6a0d6fe",
+    "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": null,
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 73,
@@ -1452,12 +1524,13 @@
     "message": "Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.\nSensitive method may not be executed depending on a this condition, which flows from user-controlled value.",
     "html_url": "https://github.com/toptstudio/WebServer-Android/security/code-scanning/73",
     "ref": "refs/heads/Online-Mode",
-    "commit_sha": "2fd6f0bac44e061fac32d0221e16482cf6a0d6fe",
+    "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": null,
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 74,
@@ -1472,12 +1545,13 @@
     "message": "Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.\nSensitive method may not be executed depending on a this condition, which flows from user-controlled value.",
     "html_url": "https://github.com/toptstudio/WebServer-Android/security/code-scanning/74",
     "ref": "refs/heads/Online-Mode",
-    "commit_sha": "2fd6f0bac44e061fac32d0221e16482cf6a0d6fe",
+    "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": null,
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 75,
@@ -1492,12 +1566,13 @@
     "message": "This network call does not implement certificate pinning. (no explicitly trusted domains)",
     "html_url": "https://github.com/toptstudio/WebServer-Android/security/code-scanning/75",
     "ref": "refs/heads/Online-Mode",
-    "commit_sha": "2fd6f0bac44e061fac32d0221e16482cf6a0d6fe",
+    "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
     "updated_at": "2026-12-29T06:38:22Z",
     "fixed_at": null,
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   },
   {
     "number": 76,
@@ -1517,6 +1592,7 @@
     "updated_at": "2026-12-29T07:02:33Z",
     "fixed_at": "2026-12-29T07:02:33Z",
     "dismissed_at": null,
-    "dismissed_reason": null
+    "dismissed_reason": null,
+    "dismissed_comment": null
   }
 ]
