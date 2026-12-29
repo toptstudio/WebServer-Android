@@ -234,7 +234,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="9dp"
                 android:lineSpacingExtra="3dp"
-                android:text="Account Settings Read lets the app list your Cloudflare accounts. Workers Scripts Read lets it find and inspect an existing Worker. Workers Scripts Write lets it create a Worker and deploy its script."
+                android:text="Account Settings Read lets the app list your Cloudflare accounts. Workers Scripts Read lets it find and inspect an existing Worker. Workers Scripts Edit lets it create a Worker and deploy its script."
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -306,7 +306,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="9dp"
                 android:lineSpacingExtra="3dp"
-                android:text="Zone Read lets the app list and validate the domain zones in the selected account. Workers Routes Write lets it add or update Worker routes and custom-domain connections for the selected zone."
+                android:text="Zone Read lets the app list and validate the domain zones in the selected account. Workers Routes Edit lets it add or update Worker routes and custom-domain connections for the selected zone."
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
