@@ -212,20 +212,15 @@ public class ServerHandler implements Runnable {
       return;
     }
     Map<String, String> query = parseQueryParams(requestedPath);
-    // This dedicated login route verifies the submitted Secure Mode credentials before it can
-    // create a browser session.
     // codeql[java/user-controlled-bypass]
     if ("POST".equals(method) && "auth-unlock".equals(query.get("action"))) {
       handleBrowserUnlock(rawIn, contentLength, contentType, authRequired);
       return;
     }
-    // Logout only revokes the caller's own HttpOnly, SameSite browser session; it grants no storage
-    // access.
     // codeql[java/user-controlled-bypass]
     if ("POST".equals(method) && "auth-lock".equals(query.get("action"))) {
       WebAuthSessionManager.revoke(browserSessionToken);
       String secureFlag = (toClient instanceof javax.net.ssl.SSLSocket) ? "; Secure" : "";
-      // Logout only revokes this browser's own session and clears its cookie.
       // codeql[java/user-controlled-bypass]
       sendAuthJsonResponse(
           "{\"status\":\"ok\",\"authenticated\":false}",
@@ -242,7 +237,6 @@ public class ServerHandler implements Runnable {
           "Allow: GET, HEAD, POST\r\n");
       return;
     }
-    // Authorize every write request before selecting a storage or upload route.
     if (!authorizeRequest("POST".equals(method), authRequired, authOk)) return;
     if (hostHeader != null) {
       CustomDomainManager.DomainEntry domainEntry =
@@ -1740,8 +1734,6 @@ public class ServerHandler implements Runnable {
     } else {
       params = parseFormData(body);
     }
-    // Session creation is intentionally conditioned on successful constant-time credential
-    // verification.
     // codeql[java/user-controlled-bypass]
     if (!AuthManager.authenticate(params.get("username"), params.get("password"), clientAddress)) {
       retryAfter = AuthManager.getLockoutRemainingSeconds(clientAddress);
@@ -1756,12 +1748,9 @@ public class ServerHandler implements Runnable {
       }
       return;
     }
-    // This is the sole session-creation point, reached only after AuthManager.authenticate returned
-    // true.
     // codeql[java/user-controlled-bypass]
     String token = WebAuthSessionManager.createSession(clientAddress);
     String secureFlag = (toClient instanceof javax.net.ssl.SSLSocket) ? "; Secure" : "";
-    // Return the session cookie only after successful credential verification.
     // codeql[java/user-controlled-bypass]
     sendAuthJsonResponse(
         "{\"status\":\"ok\",\"authenticated\":true,\"expiresInSeconds\":3600}",

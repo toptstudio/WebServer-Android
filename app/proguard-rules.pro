@@ -1,20 +1,65 @@
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
 
--keep class studio.topt.webserver.GlobalVars { *; }
--keep class studio.topt.webserver.ui.MainActivity { *; }
--keep class studio.topt.webserver.ui.SettingsActivity { *; }
--keep class studio.topt.webserver.cloudflare.CloudflareSetupActivity { *; }
--keep class studio.topt.webserver.receiver.MainReceiver { *; }
--keep class studio.topt.webserver.receiver.NotificationActionReceiver { *; }
--keep class studio.topt.webserver.server.ServerService { *; }
--keep class studio.topt.webserver.server.DiscoveryService { *; }
--keep class studio.topt.webserver.ui.IconTextButton { *; }
--keep class studio.topt.webserver.ui.SingleLineTextView { *; }
--keep class studio.topt.webserver.ui.SingleLineTextView2 { *; }
--keep class androidx.documentfile.provider.** { *; }
--dontwarn androidx.annotation.**
+# Preserve manifest entry-point names and framework callbacks while allowing R8 to optimize
+# method bodies and remove unreferenced members.
+-keep,allowoptimization class studio.topt.webserver.GlobalVars {
+    public <init>();
+    *** on*(...);
+}
+-keep,allowoptimization class studio.topt.webserver.ui.MainActivity {
+    public <init>();
+    *** on*(...);
+}
+-keep,allowoptimization class studio.topt.webserver.ui.SettingsActivity {
+    public <init>();
+    *** on*(...);
+}
+-keep,allowoptimization class studio.topt.webserver.cloudflare.CloudflareSetupActivity {
+    public <init>();
+    *** on*(...);
+}
+-keep,allowoptimization class studio.topt.webserver.receiver.MainReceiver {
+    public <init>();
+    *** on*(...);
+}
+-keep,allowoptimization class studio.topt.webserver.receiver.NotificationActionReceiver {
+    public <init>();
+    *** on*(...);
+}
+-keep,allowoptimization class studio.topt.webserver.server.ServerService {
+    public <init>();
+    *** on*(...);
+}
+-keep,allowoptimization class studio.topt.webserver.server.DiscoveryService {
+    public <init>();
+    *** on*(...);
+}
 
--keepclassmembers class * extends android.app.Activity { public void *(android.view.View); }
--keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+# Preserve custom-view constructors used by Android XML inflation and their framework callbacks.
+-keep,allowoptimization class studio.topt.webserver.ui.IconTextButton {
+    public <init>(...);
+    *** on*(...);
+}
+-keep,allowoptimization class studio.topt.webserver.ui.SingleLineTextView {
+    public <init>(...);
+    *** on*(...);
+}
+-keep,allowoptimization class studio.topt.webserver.ui.SingleLineTextView2 {
+    public <init>(...);
+    *** on*(...);
+}
+
+# Keep only callbacks invoked by Android or XML/WebView reflection.
+-keepclassmembers,allowoptimization class * extends android.content.BroadcastReceiver {
+    void onReceive(android.content.Context, android.content.Intent);
+}
+-keepclassmembers,allowoptimization class * extends android.app.Activity {
+    public void *(android.view.View);
+}
+-keepclassmembers,allowoptimization class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+-dontwarn androidx.annotation.**
 -printusage gen/removed-code.txt
 -printmapping gen/mapping.txt
