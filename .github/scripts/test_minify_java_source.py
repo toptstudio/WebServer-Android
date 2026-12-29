@@ -83,11 +83,27 @@ class JavaSourceMinifierTests(unittest.TestCase):
         source = "class A {\n\n  int x;\n}\n"
         self.assertEqual(self.compact(source).count("\n"), source.count("\n"))
 
-    def test_rejects_unicode_escape_prelexing_hazard(self):
-        source = "class A { " + "\\\\u002f" + "\\\\u002f comment }\n"
+    def test_compacts_safe_unicode_escapes_inside_literals(self):
+        source = r'class A { String nul = "\u0000"; }' + "\n"
+        source += "class B { char mark = '" + r"\u2014" + "'; }\n"
+        compacted = self.compact(source)
+        self.assertIn(r'"\u0000"', compacted)
+        self.assertIn(r"'\u2014'", compacted)
+
+    def test_rejects_unicode_escape_that_changes_comment_boundaries(self):
+        source = "class A { " + r"\u002f" + r"\u002f comment }" + "\n"
         with self.assertRaises(ValueError):
             self.compact(source)
 
+    def test_rejects_unicode_escape_that_changes_literal_delimiters(self):
+        source = 'class A { String value = "' + r"\u0022" + '"; }\n'
+        with self.assertRaises(ValueError):
+            self.compact(source)
+
+    def test_rejects_unicode_escape_inside_comments(self):
+        source = "class A { // " + r"\u000a" + " code }\n"
+        with self.assertRaises(ValueError):
+            self.compact(source)
 
 if __name__ == "__main__":
     unittest.main()
