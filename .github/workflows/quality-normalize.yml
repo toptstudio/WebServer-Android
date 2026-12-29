@@ -90,9 +90,13 @@ jobs:
         shell: bash
         run: bash ./app/quality-review.sh embedded-html-closing-boundary
 
-      - name: Validate embedded style fragment boundaries
+      - name: Validate style opening fragment
         shell: bash
-        run: bash ./app/quality-review.sh embedded-html-style-boundary
+        run: bash ./app/quality-review.sh embedded-html-style-opening
+
+      - name: Validate style closing fragment
+        shell: bash
+        run: bash ./app/quality-review.sh embedded-html-style-closing
 
       - name: Restore embedded WebIcons expressions
         shell: bash

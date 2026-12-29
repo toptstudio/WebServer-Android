@@ -265,19 +265,35 @@ def verify_html_closing_document(staging_dir: Path):
     print("Closing body and html tags preserved.")
 
 
-def verify_html_style_boundaries(staging_dir: Path):
+def verify_html_style_opening(staging_dir: Path):
     boundary_path = staging_dir / ".webui-boundary-close.json"
     if not boundary_path.is_file():
         raise FileNotFoundError("Closing HTML boundary check has not completed.")
     payload = json.loads(boundary_path.read_text(encoding="utf-8"))
     if not payload["head"].endswith("<style>"):
         raise ValueError("HTML minifier changed the Web UI style opening boundary.")
+    (staging_dir / ".webui-boundary-style-open.json").write_text(
+        json.dumps(payload), encoding="utf-8"
+    )
+    print("Web UI style opening boundary preserved.")
+
+
+def verify_html_style_closing(staging_dir: Path):
+    boundary_path = staging_dir / ".webui-boundary-style-open.json"
+    if not boundary_path.is_file():
+        raise FileNotFoundError("Web UI style opening boundary check has not completed.")
+    payload = json.loads(boundary_path.read_text(encoding="utf-8"))
     if not payload["top"].startswith("</style>"):
         raise ValueError("HTML minifier changed the Web UI style closing boundary.")
     (staging_dir / ".webui-template-split.json").write_text(
         json.dumps(payload), encoding="utf-8"
     )
-    print("Web UI style boundaries preserved.")
+    print("Web UI style closing boundary preserved.")
+
+
+def verify_html_style_boundaries(staging_dir: Path):
+    verify_html_style_opening(staging_dir)
+    verify_html_style_closing(staging_dir)
 
 
 def split_embedded_html_minified(staging_dir: Path):
@@ -385,7 +401,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--phase",
-        choices=("css", "html-prepare", "html-minify", "html-dynamic", "html-css-boundary", "html-closing-boundary", "html-style-boundary", "html-split", "html-icons", "html-write", "html-restore", "html", "docs", "all"),
+        choices=("css", "html-prepare", "html-minify", "html-dynamic", "html-css-boundary", "html-closing-boundary", "html-style-opening", "html-style-closing", "html-style-boundary", "html-split", "html-icons", "html-write", "html-restore", "html", "docs", "all"),
         default="all",
     )
     parser.add_argument("--css-java", type=Path, required=True)
@@ -406,6 +422,10 @@ def main():
         verify_html_css_marker(staging_dir)
     if args.phase == "html-closing-boundary":
         verify_html_closing_document(staging_dir)
+    if args.phase == "html-style-opening":
+        verify_html_style_opening(staging_dir)
+    if args.phase == "html-style-closing":
+        verify_html_style_closing(staging_dir)
     if args.phase == "html-style-boundary":
         verify_html_style_boundaries(staging_dir)
     if args.phase == "html-split":
