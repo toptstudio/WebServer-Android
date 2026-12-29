@@ -152,11 +152,11 @@ format_java() {
   require_tool sha256sum
   local version="1.28.0"
   local expected_sha="32342e7c1b4600f80df3471da46aee8012d3e1445d5ea1be1fb71289b07cc735"
-  local jar="\${RUNNER_TEMP:-\${TMPDIR:-/tmp}}/google-java-format-\${version}-all-deps.jar"
+  local jar="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/google-java-format-${version}-all-deps.jar"
 
   if [[ ! -s "$jar" ]]; then
     curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 \
-      "https://github.com/google/google-java-format/releases/download/v\${version}/google-java-format-\${version}-all-deps.jar" \
+      "https://github.com/google/google-java-format/releases/download/v${version}/google-java-format-${version}-all-deps.jar" \
       --output "$jar"
   fi
   printf '%s  %s\n' "$expected_sha" "$jar" | sha256sum --check --status || {
