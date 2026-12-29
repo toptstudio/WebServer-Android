@@ -2,14 +2,14 @@
 
 - Repository: `toptstudio/WebServer-Android`
 - Branch scanned: `Online-Mode`
-- Source commit for this report run: `f2db2a9d2f8a96e86eeb20716feb9aea46fd939a`
+- Source commit for this report run: `2fd6f0bac44e061fac32d0221e16482cf6a0d6fe`
 - Generated (UTC): `see workflow run`
 - Total alert records: **76**
-- Open: **11** | Dismissed: **0** | Fixed: **65**
+- Open: **10** | Dismissed: **0** | Fixed: **66**
 
 ## Open alert severity
 
-- high: 10
+- high: 9
 - medium: 1
 
 ## Alert details
@@ -91,7 +91,7 @@
 | [#73](https://github.com/toptstudio/WebServer-Android/security/code-scanning/73) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:16` | User-controlled bypass of sensitive method |
 | [#74](https://github.com/toptstudio/WebServer-Android/security/code-scanning/74) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:19` | User-controlled bypass of sensitive method |
 | [#75](https://github.com/toptstudio/WebServer-Android/security/code-scanning/75) | open | medium | `java/android/missing-certificate-pinning` | `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:3` | Android missing certificate pinning |
-| [#76](https://github.com/toptstudio/WebServer-Android/security/code-scanning/76) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/AuthManager.java:3` | User-controlled bypass of sensitive method |
+| [#76](https://github.com/toptstudio/WebServer-Android/security/code-scanning/76) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/AuthManager.java:3` | User-controlled bypass of sensitive method |
 
 ## Full finding messages
 
@@ -806,7 +806,7 @@ This network call does not implement certificate pinning. (no explicitly trusted
 
 ### Alert #76 — java/user-controlled-bypass
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/server/AuthManager.java:3`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/76
