@@ -1177,7 +1177,7 @@
   },
   {
     "number": 57,
-    "state": "open",
+    "state": "dismissed",
     "rule_id": "java/potentially-weak-cryptographic-algorithm",
     "description": "Use of a potentially broken or risky cryptographic algorithm",
     "severity": "high",
@@ -1190,11 +1190,11 @@
     "ref": "refs/heads/Online-Mode",
     "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:29:42Z",
-    "updated_at": "2026-12-29T06:29:42Z",
+    "updated_at": "2026-12-29T07:06:54Z",
     "fixed_at": null,
-    "dismissed_at": null,
-    "dismissed_reason": null,
-    "dismissed_comment": null
+    "dismissed_at": "2026-12-29T07:06:54Z",
+    "dismissed_reason": "false positive",
+    "dismissed_comment": "SHA-1 is mandated by RFC 6455 section 4.2.2 for Sec-WebSocket-Accept. It validates the WebSocket handshake challenge and cannot be replaced with SHA-256 without breaking protocol compatibility. No general-purpose signature or password hashing relies on SHA-1 here."
   },
   {
     "number": 58,
@@ -1366,7 +1366,7 @@
   },
   {
     "number": 66,
-    "state": "open",
+    "state": "dismissed",
     "rule_id": "java/weak-cryptographic-algorithm",
     "description": "Use of a broken or risky cryptographic algorithm",
     "severity": "high",
@@ -1379,15 +1379,15 @@
     "ref": "refs/heads/Online-Mode",
     "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:34:30Z",
-    "updated_at": "2026-12-29T06:34:30Z",
+    "updated_at": "2026-12-29T07:06:55Z",
     "fixed_at": null,
-    "dismissed_at": null,
-    "dismissed_reason": null,
-    "dismissed_comment": null
+    "dismissed_at": "2026-12-29T07:06:55Z",
+    "dismissed_reason": "false positive",
+    "dismissed_comment": "This AES-CBC path is read-only schema-v1 migration. HMAC-SHA256 is checked with constant-time comparison before CBC decryption, so unauthenticated ciphertext never reaches PKCS#5 padding processing. New credentials are stored using the authenticated schema-v2 format."
   },
   {
     "number": 67,
-    "state": "open",
+    "state": "dismissed",
     "rule_id": "java/rsa-without-oaep",
     "description": "Use of RSA algorithm without OAEP",
     "severity": "high",
@@ -1400,11 +1400,11 @@
     "ref": "refs/heads/Online-Mode",
     "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:34:30Z",
-    "updated_at": "2026-12-29T06:34:30Z",
+    "updated_at": "2026-12-29T07:06:56Z",
     "fixed_at": null,
-    "dismissed_at": null,
-    "dismissed_reason": null,
-    "dismissed_comment": null
+    "dismissed_at": "2026-12-29T07:06:56Z",
+    "dismissed_reason": "won't fix",
+    "dismissed_comment": "RSA PKCS#1 is a read-only fallback for unwrapping app-private schema-v1 credentials during migration after an OAEP attempt fails. This local compatibility path is not exposed as a network decryption oracle. New credentials use RSA-OAEP."
   },
   {
     "number": 68,
@@ -1429,7 +1429,7 @@
   },
   {
     "number": 69,
-    "state": "open",
+    "state": "dismissed",
     "rule_id": "java/user-controlled-bypass",
     "description": "User-controlled bypass of sensitive method",
     "severity": "high",
@@ -1442,15 +1442,15 @@
     "ref": "refs/heads/Online-Mode",
     "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
-    "updated_at": "2026-12-29T06:38:22Z",
+    "updated_at": "2026-12-29T07:06:58Z",
     "fixed_at": null,
-    "dismissed_at": null,
-    "dismissed_reason": null,
-    "dismissed_comment": null
+    "dismissed_at": "2026-12-29T07:06:58Z",
+    "dismissed_reason": "false positive",
+    "dismissed_comment": "The auth-lock route only revokes the same client's HttpOnly browser-session token. It does not authenticate the caller, grant access, or bypass Secure Mode."
   },
   {
     "number": 70,
-    "state": "open",
+    "state": "dismissed",
     "rule_id": "java/user-controlled-bypass",
     "description": "User-controlled bypass of sensitive method",
     "severity": "high",
@@ -1463,15 +1463,15 @@
     "ref": "refs/heads/Online-Mode",
     "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
-    "updated_at": "2026-12-29T06:38:22Z",
+    "updated_at": "2026-12-29T07:06:59Z",
     "fixed_at": null,
-    "dismissed_at": null,
-    "dismissed_reason": null,
-    "dismissed_comment": null
+    "dismissed_at": "2026-12-29T07:06:59Z",
+    "dismissed_reason": "false positive",
+    "dismissed_comment": "The binary upload preflight calls enforceWriteAuthorization before parsing upload metadata or mutating upload state. The guard fails closed unless Secure Mode is configured and the request is authenticated."
   },
   {
     "number": 71,
-    "state": "open",
+    "state": "dismissed",
     "rule_id": "java/user-controlled-bypass",
     "description": "User-controlled bypass of sensitive method",
     "severity": "high",
@@ -1484,15 +1484,15 @@
     "ref": "refs/heads/Online-Mode",
     "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
-    "updated_at": "2026-12-29T06:38:22Z",
+    "updated_at": "2026-12-29T07:07:00Z",
     "fixed_at": null,
-    "dismissed_at": null,
-    "dismissed_reason": null,
-    "dismissed_comment": null
+    "dismissed_at": "2026-12-29T07:07:00Z",
+    "dismissed_reason": "false positive",
+    "dismissed_comment": "Chunked-upload finalization checks enforceWriteAuthorization before invoking handleFinalize. No storage write occurs when Secure Mode is absent or the request is unauthenticated."
   },
   {
     "number": 72,
-    "state": "open",
+    "state": "dismissed",
     "rule_id": "java/user-controlled-bypass",
     "description": "User-controlled bypass of sensitive method",
     "severity": "high",
@@ -1505,15 +1505,15 @@
     "ref": "refs/heads/Online-Mode",
     "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
-    "updated_at": "2026-12-29T06:38:22Z",
+    "updated_at": "2026-12-29T07:07:02Z",
     "fixed_at": null,
-    "dismissed_at": null,
-    "dismissed_reason": null,
-    "dismissed_comment": null
+    "dismissed_at": "2026-12-29T07:07:02Z",
+    "dismissed_reason": "false positive",
+    "dismissed_comment": "The general POST mutation handler verifies Secure Mode authorization before parsing or dispatching the request body. This conditional is the intended authorization gate, not a bypass."
   },
   {
     "number": 73,
-    "state": "open",
+    "state": "dismissed",
     "rule_id": "java/user-controlled-bypass",
     "description": "User-controlled bypass of sensitive method",
     "severity": "high",
@@ -1526,15 +1526,15 @@
     "ref": "refs/heads/Online-Mode",
     "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
-    "updated_at": "2026-12-29T06:38:22Z",
+    "updated_at": "2026-12-29T07:07:03Z",
     "fixed_at": null,
-    "dismissed_at": null,
-    "dismissed_reason": null,
-    "dismissed_comment": null
+    "dismissed_at": "2026-12-29T07:07:03Z",
+    "dismissed_reason": "false positive",
+    "dismissed_comment": "The auth-unlock route validates the submitted username and password through AuthManager.authenticate. Failed credentials return 401 or 429 before any session is created."
   },
   {
     "number": 74,
-    "state": "open",
+    "state": "dismissed",
     "rule_id": "java/user-controlled-bypass",
     "description": "User-controlled bypass of sensitive method",
     "severity": "high",
@@ -1547,15 +1547,15 @@
     "ref": "refs/heads/Online-Mode",
     "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
-    "updated_at": "2026-12-29T06:38:22Z",
+    "updated_at": "2026-12-29T07:07:05Z",
     "fixed_at": null,
-    "dismissed_at": null,
-    "dismissed_reason": null,
-    "dismissed_comment": null
+    "dismissed_at": "2026-12-29T07:07:05Z",
+    "dismissed_reason": "false positive",
+    "dismissed_comment": "WebAuthSessionManager.createSession is reached only after AuthManager.authenticate returns true for the submitted credentials. The failed-authentication branch returns before session creation."
   },
   {
     "number": 75,
-    "state": "open",
+    "state": "dismissed",
     "rule_id": "java/android/missing-certificate-pinning",
     "description": "Android missing certificate pinning",
     "severity": "medium",
@@ -1568,11 +1568,11 @@
     "ref": "refs/heads/Online-Mode",
     "commit_sha": "5e7529fc794c2fb089bd1844d1a48392372b0d6a",
     "created_at": "2026-12-29T06:38:22Z",
-    "updated_at": "2026-12-29T06:38:22Z",
+    "updated_at": "2026-12-29T07:07:06Z",
     "fixed_at": null,
-    "dismissed_at": null,
-    "dismissed_reason": null,
-    "dismissed_comment": null
+    "dismissed_at": "2026-12-29T07:07:06Z",
+    "dismissed_reason": "won't fix",
+    "dismissed_comment": "Cloudflare API certificates are provider-managed and rotate. Static SPKI pinning is not suitable for this API; platform CA validation and HTTPS hostname verification remain enabled. This is a documented availability and trust-policy decision."
   },
   {
     "number": 76,
