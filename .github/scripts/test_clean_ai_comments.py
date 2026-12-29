@@ -112,6 +112,24 @@ class CleanAiCommentsTests(unittest.TestCase):
         self.assertEqual(cleaned, source)
         self.assertEqual(findings, [])
 
+    def test_removes_escaped_ai_markup_comment_artifacts(self):
+        source = r"// **\*\*#**\*" + "\n"
+        cleaned, findings = self.clean(source, "file.java")
+        self.assertNotIn("#", cleaned)
+        self.assertEqual(len(findings), 1)
+
+    def test_removes_note_prefixed_ai_editing_narration(self):
+        source = "// NOTE: Added a new validation helper for this section.\n"
+        cleaned, findings = self.clean(source, "AuthManager.java")
+        self.assertEqual(cleaned, "\n")
+        self.assertEqual(len(findings), 1)
+
+    def test_preserves_informational_note_comments(self):
+        source = "// NOTE: Requests are authenticated before the body is parsed.\n"
+        cleaned, findings = self.clean(source, "ServerHandler.java")
+        self.assertEqual(cleaned, source)
+        self.assertEqual(findings, [])
+
     def test_removes_duplicated_word_artifact(self):
         source = "// new new section\n"
         cleaned, findings = self.clean(source, "file.js")
