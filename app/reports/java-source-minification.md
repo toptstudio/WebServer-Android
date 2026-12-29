@@ -1,9 +1,9 @@
 # Java source minification
 
 Files scanned: 51
-Bytes before: 800838
-Bytes after: 625472
-Bytes saved: 175366 (21.90%)
+Bytes before: 805296
+Bytes after: 628675
+Bytes saved: 176621 (21.93%)
 Mode: write
 
 String, character, and text-block literals are preserved exactly. License notices, API documentation, compiler directives, security notes, TODO/FIXME markers, and useful code explanations are retained; nontechnical narration is removed.
@@ -14,14 +14,14 @@ Every input passes lexical-safety and idempotence checks before files are writte
 | File | Bytes before | Candidate bytes | Bytes saved | Result |
 |---|---:|---:|---:|---|
 | app/src/studio/topt/webserver/GlobalVars.java | 3748 | 3103 | 645 | minified |
-| app/src/studio/topt/webserver/SettingsManager.java | 9591 | 7781 | 1810 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java | 23782 | 18353 | 5429 | minified |
+| app/src/studio/topt/webserver/SettingsManager.java | 9870 | 8027 | 1843 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java | 24093 | 18591 | 5502 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareConfigStore.java | 6391 | 5316 | 1075 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java | 37625 | 28773 | 8852 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java | 22116 | 17390 | 4726 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java | 4303 | 3616 | 687 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java | 16196 | 13520 | 2676 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 80807 | 62298 | 18509 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java | 5653 | 4630 | 1023 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java | 16977 | 14105 | 2872 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 82544 | 63418 | 19126 | minified |
 | app/src/studio/topt/webserver/receiver/MainReceiver.java | 3157 | 2543 | 614 | minified |
 | app/src/studio/topt/webserver/receiver/NotificationActionReceiver.java | 2139 | 1886 | 253 | minified |
 | app/src/studio/topt/webserver/server/AuthManager.java | 13846 | 10999 | 2847 | minified |
