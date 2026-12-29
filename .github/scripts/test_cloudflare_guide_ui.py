@@ -12,6 +12,17 @@ assert 'button("Create API token"' not in setup
 assert "createTokenButton" not in setup
 assert "openCloudflareApiTokenPage" not in setup
 assert "API token setup guide" in setup
+assert "Need help choosing the right permissions?" not in setup
+assert "step-by-step Cloudflare API token" not in setup
+assert "Folow these steps to create a token." in guide_xml
+assert "Follow these steps to create a token for WebServer Android." not in guide_xml
+assert "choose API tokens. This takes you to the API Tokens page." in guide_xml
+assert "User settings" not in guide_xml
+assert "API credentials" not in guide_xml
+assert "User API Tokens page" not in guide_xml
+assert "This button opens the Cloudflare API Tokens page directly." not in guide_xml
+assert "such as WebServer API" in guide_xml
+assert "WebServer Android Hosting" not in guide_xml
 assert "With Host HTML OFF" not in setup
 assert 'Start hosting' in setup
 assert 'Deployment is automatic' in setup
@@ -29,7 +40,7 @@ assert "Workers Scripts: Edit" in guide_xml
 assert "Zone: Read" in guide_xml
 assert "Workers Routes: Edit" in guide_xml
 assert "All accounts" in guide_xml
-assert "All zones from an account" in guide_xml
+assert "All Zones from an account" in guide_xml
 assert "yourname@gmail.com's Account" in guide_xml
 assert "Specific zone" in guide_xml
 assert "Memberships" not in guide_xml

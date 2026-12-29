@@ -135,8 +135,6 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
         self.assertIn("setContentView(R.layout.activity_cloudflare_api_token_guide)", guide_activity)
         for expected in (
             "Start from scratch",
-            "User settings",
-            "API credentials",
             "Account Settings: Read",
             "Workers Scripts: Read",
             "Workers Scripts: Edit",
@@ -149,6 +147,12 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
             "yourname@gmail.com's Account",
         ):
             self.assertIn(expected, guide_layout)
+        self.assertIn("API tokens", guide_layout)
+        self.assertNotIn("User settings", guide_layout)
+        self.assertNotIn("API credentials", guide_layout)
+        self.assertNotIn("User API Tokens page", guide_layout)
+        self.assertNotIn("WebServer Android Hosting", guide_layout)
+        self.assertIn("such as WebServer API", guide_layout)
         self.assertNotIn("All zones across all accounts", guide_layout)
         self.assertNotIn("Memberships", guide_layout)
         self.assertNotIn("Back to Cloudflare setup", guide_layout)
