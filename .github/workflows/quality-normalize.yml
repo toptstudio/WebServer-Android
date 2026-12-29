@@ -66,9 +66,17 @@ jobs:
         shell: bash
         run: bash ./app/quality-review.sh report-init
 
-      - name: Minify embedded HTML and CSS
+      - name: Minify embedded CSS
         shell: bash
-        run: bash ./app/quality-review.sh embedded
+        run: bash ./app/quality-review.sh embedded-css
+
+      - name: Minify embedded HTML
+        shell: bash
+        run: bash ./app/quality-review.sh embedded-html
+
+      - name: Minify documentation HTML
+        shell: bash
+        run: bash ./app/quality-review.sh docs-html
 
       - name: Minify JavaScript and service worker assets
         shell: bash

@@ -25,7 +25,9 @@ initialize_report() {
 }
 
 minify_embedded_assets() {
+  PHASE="$1"
   python3 .github/scripts/minify-embedded-assets.py \
+    --phase "$PHASE" \
     --css-java app/src/studio/topt/webserver/web/WebUiCss.java \
     --html-java app/src/studio/topt/webserver/web/WebUiHtml.java \
     --html-root docs \
@@ -109,7 +111,14 @@ validate_outputs() {
 case "${1:-all}" in
   comments) clean_comments ;;
   report-init) initialize_report ;;
-  embedded) minify_embedded_assets ;;
+  embedded-css) minify_embedded_assets css ;;
+  embedded-html) minify_embedded_assets html ;;
+  docs-html) minify_embedded_assets docs ;;
+  embedded)
+    minify_embedded_assets css
+    minify_embedded_assets html
+    minify_embedded_assets docs
+    ;;
   javascript) minify_javascript ;;
   format-java) format_java ;;
   validate) validate_outputs ;;
@@ -122,7 +131,7 @@ case "${1:-all}" in
     validate_outputs
     ;;
   *)
-    echo "Usage: $0 {comments|report-init|embedded|javascript|format-java|validate|all}" >&2
+    echo "Usage: $0 {comments|report-init|embedded-css|embedded-html|docs-html|embedded|javascript|format-java|validate|all}" >&2
     exit 2
     ;;
 esac
