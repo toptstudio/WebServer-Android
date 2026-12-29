@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Regression tests for Android Keystore AES-GCM encryption parameters."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java"
+TEXT = SOURCE.read_text(encoding="utf-8")
+
+
+def method_body(source: str, signature: str, next_signature: str) -> str:
+    start = source.index(signature)
+    end = source.index(next_signature, start + len(signature))
+    return source[start:end]
+
+
+class AndroidKeystoreGcmTests(unittest.TestCase):
+    def test_encryption_lets_android_keystore_generate_the_iv(self):
+        body = method_body(
+            TEXT,
+            "private static void saveAesGcm(",
+            "private static void saveLegacyRsa(",
+        )
+        self.assertIn("cipher.init(Cipher.ENCRYPT_MODE,key);", body)
+        self.assertIn("iv=cipher.getIV();", body)
+        self.assertIn("iv==null||iv.length!=GCM_IV_BYTES", body)
+        self.assertNotIn("GCMParameterSpec(128,iv)", body)
+        self.assertNotIn("new SecureRandom().nextBytes(iv)", body)
+
+    def test_decryption_uses_the_iv_saved_with_the_ciphertext(self):
+        body = method_body(
+            TEXT,
+            "private static Credentials decryptAesGcmEnvelope(",
+            "private static synchronized void ensureAesGcmKey(",
+        )
+        self.assertIn("new GCMParameterSpec(128,iv)", body)
+        self.assertIn("cipher.init(Cipher.DECRYPT_MODE,key,", body)
+
+    def test_keystore_key_requires_randomized_encryption(self):
+        body = method_body(
+            TEXT,
+            "private static synchronized void ensureAesGcmKey(",
+            "private static void writeCredentialBackup(",
+        )
+        self.assertIn("setRandomizedEncryptionRequired(true)", body)
+        self.assertIn("BLOCK_MODE_GCM", body)
+        self.assertIn("ENCRYPTION_PADDING_NONE", body)
+
+    def test_encrypted_credential_readback_is_still_verified(self):
+        body = method_body(
+            TEXT,
+            "private static void saveAesGcm(",
+            "private static void saveLegacyRsa(",
+        )
+        self.assertIn("Credentials restored=load(context)", body)
+        self.assertIn("save-and-restore verification", body)
+
+
+if __name__ == "__main__":
+    unittest.main()

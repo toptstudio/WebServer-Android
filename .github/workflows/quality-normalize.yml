@@ -91,6 +91,9 @@ jobs:
         working-directory: .github/scripts
         run: python3 -m unittest test_minify_embedded_assets.EmbeddedAssetMinifierTests.test_rejects_non_literal_java_expression
 
+      - name: Test Android Keystore AES-GCM IV handling
+        run: python3 .github/scripts/test_cloudflare_keystore_gcm.py
+
       - name: Test token-safe Java source minifier
         run: python3 .github/scripts/test_minify_java_source.py
 
