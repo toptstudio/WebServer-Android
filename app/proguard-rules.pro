@@ -18,6 +18,10 @@
     public <init>();
     *** on*(...);
 }
+-keep,allowoptimization class studio.topt.webserver.cloudflare.CloudflareApiTokenGuideActivity {
+    public <init>();
+    *** on*(...);
+}
 -keep,allowoptimization class studio.topt.webserver.receiver.MainReceiver {
     public <init>();
     *** on*(...);

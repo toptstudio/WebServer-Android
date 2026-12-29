@@ -28,6 +28,7 @@ run_tests() {
   python3 .github/scripts/test_minify_java_source.py
   python3 .github/scripts/test_unminify_java_source.py
   python3 .github/scripts/test_minify_xml_assets.py
+  python3 .github/scripts/test_log_storage_contract.py
   bash -n app/quality-review.sh
 }
 
