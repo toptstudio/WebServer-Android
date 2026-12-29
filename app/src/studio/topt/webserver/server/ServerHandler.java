@@ -160,7 +160,7 @@ throw new IOException("Incomplete request headers");
 this.toClient.setSoTimeout(900000);
 byte[]headerBytes=headerBuf.toByteArray();
 String headerStr=new String(headerBytes,"ISO-8859-1");
-String[]lines=headerStr.split("\r?\n");
+String[]lines=headerStr.split("\\r?\\n");
 String method="GET";
 String requestedPath="";
 long contentLength=0;
@@ -2042,7 +2042,7 @@ File real=resolveArchiveFileIfReal(storage,relPath);
 if(real!=null&&real.isFile())return real;
 long size=storage.length(relPath);
 long modified=storage.lastModified(relPath);
-String identity=relPath+"\n"+size+"\n"+modified;
+String identity=relPath+"\\n"+size+"\\n"+modified;
 String key;
 try{
 byte[]digest=
@@ -2324,7 +2324,7 @@ return text.replace("\\","\\\\")
 .replace("\"","\\\"")
 .replace("<","\\x3c")
 .replace(">","\\x3e")
-.replace("\n","\n");
+.replace("\n","\\n");
 }
 
 private Map<String,String>parseFormData(String body){
@@ -2372,7 +2372,7 @@ sendJsonHttpError(
 "Method Not Allowed",
 "This is a static website route. Use the Secure Mode-protected storage API to create or"
 +" modify stored files.",
-"Allow: GET, HEAD\r\n");
+"Allow: GET, HEAD\\r\\n");
 return;
 }
 Map<String,String>query=parseQueryParams(requestedPath);
@@ -2547,10 +2547,10 @@ case'\f':
 sb.append("\\f");
 break;
 case'\n':
-sb.append("\n");
+sb.append("\\n");
 break;
 case'\r':
-sb.append("\r");
+sb.append("\\r");
 break;
 case'\t':
 sb.append("\\t");
