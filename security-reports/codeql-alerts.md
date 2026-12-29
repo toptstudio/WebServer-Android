@@ -2,10 +2,10 @@
 
 - Repository: `toptstudio/WebServer-Android`
 - Branch scanned: `Online-Mode`
-- Source commit for this report run: `16f182b34349757f5765c00a11d2d5a525ed3fe2`
+- Source commit for this report run: `c2104a06dd3728922f023ff7d37c88a3fb5a298d`
 - Generated (UTC): `see workflow run`
-- Total alert records: **87**
-- Open: **5** | Dismissed: **10** | Fixed: **72**
+- Total alert records: **92**
+- Open: **5** | Dismissed: **10** | Fixed: **77**
 
 ## Open alert severity
 
@@ -94,15 +94,20 @@
 | [#76](https://github.com/toptstudio/WebServer-Android/security/code-scanning/76) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/AuthManager.java:3` | User-controlled bypass of sensitive method |
 | [#77](https://github.com/toptstudio/WebServer-Android/security/code-scanning/77) | fixed | high | `java/weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:363` | Use of a broken or risky cryptographic algorithm |
 | [#78](https://github.com/toptstudio/WebServer-Android/security/code-scanning/78) | fixed | high | `java/rsa-without-oaep` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:354` | Use of RSA algorithm without OAEP |
-| [#79](https://github.com/toptstudio/WebServer-Android/security/code-scanning/79) | open | high | `java/potentially-weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:230` | Use of a potentially broken or risky cryptographic algorithm |
-| [#80](https://github.com/toptstudio/WebServer-Android/security/code-scanning/80) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:226` | User-controlled bypass of sensitive method |
+| [#79](https://github.com/toptstudio/WebServer-Android/security/code-scanning/79) | fixed | high | `java/potentially-weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:230` | Use of a potentially broken or risky cryptographic algorithm |
+| [#80](https://github.com/toptstudio/WebServer-Android/security/code-scanning/80) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:226` | User-controlled bypass of sensitive method |
 | [#81](https://github.com/toptstudio/WebServer-Android/security/code-scanning/81) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:300` | User-controlled bypass of sensitive method |
 | [#82](https://github.com/toptstudio/WebServer-Android/security/code-scanning/82) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:534` | User-controlled bypass of sensitive method |
 | [#83](https://github.com/toptstudio/WebServer-Android/security/code-scanning/83) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:544` | User-controlled bypass of sensitive method |
-| [#84](https://github.com/toptstudio/WebServer-Android/security/code-scanning/84) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1739` | User-controlled bypass of sensitive method |
-| [#85](https://github.com/toptstudio/WebServer-Android/security/code-scanning/85) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1756` | User-controlled bypass of sensitive method |
+| [#84](https://github.com/toptstudio/WebServer-Android/security/code-scanning/84) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1739` | User-controlled bypass of sensitive method |
+| [#85](https://github.com/toptstudio/WebServer-Android/security/code-scanning/85) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1756` | User-controlled bypass of sensitive method |
 | [#86](https://github.com/toptstudio/WebServer-Android/security/code-scanning/86) | fixed | medium | `java/android/missing-certificate-pinning` | `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:495` | Android missing certificate pinning |
-| [#87](https://github.com/toptstudio/WebServer-Android/security/code-scanning/87) | open | medium | `java/android/missing-certificate-pinning` | `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:499` | Android missing certificate pinning |
+| [#87](https://github.com/toptstudio/WebServer-Android/security/code-scanning/87) | fixed | medium | `java/android/missing-certificate-pinning` | `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:499` | Android missing certificate pinning |
+| [#88](https://github.com/toptstudio/WebServer-Android/security/code-scanning/88) | open | high | `java/potentially-weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:230` | Use of a potentially broken or risky cryptographic algorithm |
+| [#89](https://github.com/toptstudio/WebServer-Android/security/code-scanning/89) | open | medium | `java/android/missing-certificate-pinning` | `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:481` | Android missing certificate pinning |
+| [#90](https://github.com/toptstudio/WebServer-Android/security/code-scanning/90) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:226` | User-controlled bypass of sensitive method |
+| [#91](https://github.com/toptstudio/WebServer-Android/security/code-scanning/91) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1739` | User-controlled bypass of sensitive method |
+| [#92](https://github.com/toptstudio/WebServer-Android/security/code-scanning/92) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1756` | User-controlled bypass of sensitive method |
 
 ## Full finding messages
 
@@ -844,7 +849,7 @@ This specification is used to initialize an RSA cipher without OAEP padding.
 
 ### Alert #79 — java/potentially-weak-cryptographic-algorithm
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:230`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/79
@@ -853,7 +858,7 @@ Cryptographic algorithm SHA-1 may not be secure. Consider using a different algo
 
 ### Alert #80 — java/user-controlled-bypass
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/server/ServerHandler.java:226`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/80
@@ -893,7 +898,7 @@ Sensitive method may not be executed depending on a this condition, which flows 
 
 ### Alert #84 — java/user-controlled-bypass
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1739`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/84
@@ -903,7 +908,7 @@ Sensitive method may not be executed depending on a this condition, which flows 
 
 ### Alert #85 — java/user-controlled-bypass
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1756`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/85
@@ -922,10 +927,58 @@ This network call does not implement certificate pinning. (no explicitly trusted
 
 ### Alert #87 — java/android/missing-certificate-pinning
 
-- State: open
+- State: fixed
 - Severity: medium
 - Location: `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:499`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/87
 
 This network call does not implement certificate pinning. (no explicitly trusted domains)
+
+### Alert #88 — java/potentially-weak-cryptographic-algorithm
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:230`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/88
+
+Cryptographic algorithm SHA-1 may not be secure. Consider using a different algorithm.
+
+### Alert #89 — java/android/missing-certificate-pinning
+
+- State: open
+- Severity: medium
+- Location: `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:481`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/89
+
+This network call does not implement certificate pinning. (no explicitly trusted domains)
+
+### Alert #90 — java/user-controlled-bypass
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:226`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/90
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #91 — java/user-controlled-bypass
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1739`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/91
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #92 — java/user-controlled-bypass
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1756`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/92
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
 
