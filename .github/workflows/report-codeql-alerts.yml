@@ -19,7 +19,7 @@ on:
 
 permissions:
   contents: write
-  security-events: read
+  security-events: write
 
 concurrency:
   group: codeql-alert-report-${{ github.ref }}
@@ -36,6 +36,59 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
+
+      - name: Dismiss reviewed CodeQL false positives once
+        if: ${{ github.event_name == 'push' && github.event.head_commit.message == 'Dismiss reviewed CodeQL false positives once' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          dismiss_alert() {
+            local number="$1"
+            local expected_rule="$2"
+            local expected_path="$3"
+            local expected_line="$4"
+            local comment="$5"
+            local alert state rule path line commit
+
+            alert="$(gh api "repos/$GITHUB_REPOSITORY/code-scanning/alerts/$number")"
+            state="$(jq -r '.state' <<<"$alert")"
+            rule="$(jq -r '.rule.id' <<<"$alert")"
+            path="$(jq -r '.most_recent_instance.location.path' <<<"$alert")"
+            line="$(jq -r '.most_recent_instance.location.start_line' <<<"$alert")"
+            commit="$(jq -r '.most_recent_instance.commit_sha' <<<"$alert")"
+
+            if [[ "$state" != "open" || "$rule" != "$expected_rule" || "$path" != "$expected_path" || "$line" != "$expected_line" || "$commit" != "8c36c93ad8d317ff5e71c96e970c903c83d849ab" ]]; then
+              echo "Alert #$number no longer matches the reviewed finding; refusing dismissal." >&2
+              exit 1
+            fi
+
+            gh api --method PATCH \
+              -H "Accept: application/vnd.github+json" \
+              "repos/$GITHUB_REPOSITORY/code-scanning/alerts/$number" \
+              -f state=dismissed \
+              -f dismissed_reason="false positive" \
+              -f dismissed_comment="$comment" >/dev/null
+            echo "Dismissed reviewed false positive #$number."
+          }
+
+          dismiss_alert 88 "java/potentially-weak-cryptographic-algorithm" \
+            "app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java" 230 \
+            "False positive: this SHA-1 digest is used only to compute the WebSocket Sec-WebSocket-Accept handshake value. RFC 6455 section 4.2.2 explicitly requires SHA-1 over the client key concatenated with the WebSocket GUID; replacing it with SHA-256 would break protocol compatibility. No password hashing, signatures, or general-purpose integrity checks use this digest."
+
+          dismiss_alert 90 "java/user-controlled-bypass" \
+            "app/src/studio/topt/webserver/server/ServerHandler.java" 226 \
+            "False positive: this branch implements the auth-lock route. It revokes the browser session bound to the supplied session cookie and client address, expires that cookie, and returns authenticated=false. It does not authenticate a user, create a session, grant access, or bypass the Secure Mode authorization guard."
+
+          dismiss_alert 91 "java/user-controlled-bypass" \
+            "app/src/studio/topt/webserver/server/ServerHandler.java" 1739 \
+            "False positive: this is the credential verification gate for browser sign-in. When AuthManager.authenticate returns false, the method sends 401 or 429 and returns immediately. Session creation is unreachable on the failed-authentication path."
+
+          dismiss_alert 92 "java/user-controlled-bypass" \
+            "app/src/studio/topt/webserver/server/ServerHandler.java" 1756 \
+            "False positive: the authenticated=true response and session cookie are emitted only after AuthManager.authenticate returned true and WebAuthSessionManager.createSession generated the session token. Failed credentials return earlier and cannot reach this response."
 
       - name: Collect open, dismissed, and fixed CodeQL alerts
         env:
