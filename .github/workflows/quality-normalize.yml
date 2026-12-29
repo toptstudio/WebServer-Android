@@ -8,7 +8,7 @@ on:
     paths:
       - "app/src/**"
       - "app/worker/**"
-      - "app/res/raw/**"
+      - "app/res/**"
       - "app/quality-review.sh"
       - "app/build.sh"
       - "app/AndroidManifest.xml"
@@ -91,6 +91,9 @@ jobs:
         working-directory: .github/scripts
         run: python3 -m unittest test_minify_embedded_assets.EmbeddedAssetMinifierTests.test_rejects_non_literal_java_expression
 
+      - name: Test XML and SVG source minifier
+        run: python3 .github/scripts/test_minify_xml_assets.py
+
       - name: Test Android Keystore AES-GCM IV handling
         run: python3 .github/scripts/test_cloudflare_keystore_gcm.py
 
@@ -147,6 +150,12 @@ jobs:
 
       - name: Minify runtime JavaScript and service worker
         run: bash ./app/quality-review.sh javascript
+
+      - name: Minify Android XML and SVG resources
+        run: bash ./app/quality-review.sh xml
+
+      - name: Validate Android XML and SVG resources
+        run: bash ./app/quality-review.sh validate-xml
 
       - name: Restore readable Java source formatting
         run: bash ./app/quality-review.sh format-java
@@ -209,6 +218,7 @@ jobs:
           test -s app/reports/java-source-minification.md
           grep -Fq 'Java source minification' app/reports/code-review.md
           grep -Fq 'Bytes saved:' app/reports/java-source-minification.md
+          grep -Fq 'XML and SVG resource minification' app/reports/code-review.md
 
       - name: Commit normalized sources to the branch
         shell: bash
@@ -216,7 +226,7 @@ jobs:
           set -Eeuo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- app/src app/worker/worker.mjs app/res/raw app/reports docs
+          git add -- app/src app/AndroidManifest.xml app/worker/worker.mjs app/res app/reports docs
 
           if git diff --cached --quiet; then
             echo "No source changes were necessary."

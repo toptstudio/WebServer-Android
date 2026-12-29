@@ -27,6 +27,7 @@ run_tests() {
   python3 .github/scripts/test_minify_embedded_assets.py
   python3 .github/scripts/test_minify_java_source.py
   python3 .github/scripts/test_unminify_java_source.py
+  python3 .github/scripts/test_minify_xml_assets.py
   bash -n app/quality-review.sh
 }
 
@@ -34,7 +35,7 @@ initialize_report() {
   {
     echo '# Automated source cleanup and production optimization'
     echo
-    echo '- JavaScript, embedded JavaScript, CSS, HTML, and documentation assets are minified with pinned tools.'
+    echo '- JavaScript, CSS, HTML, Java, Android XML, SVG, and documentation assets use language-aware minification.'
     echo '- Java source is restored to readable formatting with a separate unminifier, then token-aware minification removes insignificant whitespace and nontechnical comments.'
     echo '- Javadocs, legal notices, CodeQL/compiler directives, TODO/FIXME markers, and useful technical/security explanations are preserved.'
     echo '- Java bytecode is independently shrunk, optimized, and obfuscated by R8 during APK compilation.'
@@ -103,6 +104,16 @@ minify_script() {
 
   printf -- '- %s: %s -> %s bytes (candidate: %s; %s).\n' \
     "$input" "$before" "$after" "$candidate" "$disposition" | tee -a "$REPORT"
+}
+
+minify_xml_assets() {
+  require_tool python3
+  python3 .github/scripts/minify-xml-assets.py app/AndroidManifest.xml app/res docs/sitemap.xml --report "$REPORT"
+}
+
+validate_xml_assets() {
+  require_tool python3
+  python3 .github/scripts/minify-xml-assets.py --check app/AndroidManifest.xml app/res docs/sitemap.xml
 }
 
 minify_javascript() {
@@ -222,8 +233,8 @@ validate_worker_sync() {
 }
 
 validate_temporary_files() {
-  if find app/src app/res/raw app/worker docs -type f \
-      \( -name '*.quality-temp.*' -o -name '*.quality-minify.*' -o -name '*.tmp.js' -o -name '*.tmp.mjs' \) \
+  if find app/src app/res app/worker docs -type f \
+      \( -name '*.quality-temp.*' -o -name '*.quality-minify.*' -o -name '.xml-minify-*' -o -name '*.tmp.js' -o -name '*.tmp.mjs' \) \
       -print -quit | grep -q .; then
     echo 'Temporary minification files were left in the repository.' >&2
     exit 1
@@ -242,6 +253,7 @@ validate_outputs() {
     echo '## Final validation'
   } >> "$REPORT"
   validate_javascript
+  validate_xml_assets
   validate_worker_sync
   validate_temporary_files
   validate_diff
@@ -258,6 +270,7 @@ all() {
   initialize_report
   minify_embedded_assets all
   minify_javascript
+  minify_xml_assets
   format_java
   minify_java
   validate_outputs
@@ -286,6 +299,8 @@ case "${1:-all}" in
   docs-html) minify_embedded_assets docs ;;
   embedded) minify_embedded_assets all ;;
   javascript) if [[ ! -s "$REPORT" ]]; then initialize_report; fi; minify_javascript ;;
+  xml) if [[ ! -s "$REPORT" ]]; then initialize_report; fi; minify_xml_assets ;;
+  validate-xml) validate_xml_assets ;;
   format-java|unminify-java) format_java ;;
   minify-java) minify_java ;;
   validate-javascript) validate_javascript ;;
@@ -295,7 +310,7 @@ case "${1:-all}" in
   validate) validate_outputs ;;
   all) all ;;
   *)
-    echo "Usage: $0 {tests|comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-minify-js|embedded-html-minify-css|embedded-html-dynamic|embedded-html-css-boundary|embedded-html-closing-boundary|embedded-html-style-opening|embedded-html-style-closing|embedded-html-style-boundary|embedded-html-split|embedded-html-icons|embedded-html-write|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|unminify-java|minify-java|validate-javascript|validate-worker-sync|validate-temporary-files|validate-diff|validate|all}" >&2
+    echo "Usage: $0 {tests|comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-minify-js|embedded-html-minify-css|embedded-html-dynamic|embedded-html-css-boundary|embedded-html-closing-boundary|embedded-html-style-opening|embedded-html-style-closing|embedded-html-style-boundary|embedded-html-split|embedded-html-icons|embedded-html-write|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|unminify-java|minify-java|validate-javascript|xml|validate-xml|validate-worker-sync|validate-temporary-files|validate-diff|validate|all}" >&2
     exit 2
     ;;
 esac
