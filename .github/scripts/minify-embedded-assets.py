@@ -218,14 +218,13 @@ def minify_embedded_html_input(staging_dir: Path):
     print(f"HTML minifier produced {len(output)} characters.")
 
 
-def restore_embedded_html(java_html_path: Path, staging_dir: Path, report_path: Path):
-    source, head_pieces, top_pieces, bottom_pieces, expressions, _, css_marker, dynamic_marker = (
-        html_template_fragments(java_html_path)
-    )
+def split_embedded_html_minified(staging_dir: Path):
     output_path = staging_dir / ".webui-template-minified.html"
     if not output_path.is_file():
         raise FileNotFoundError("Minified Web UI HTML template is missing.")
     optimized = output_path.read_text(encoding="utf-8")
+    css_marker = "__WEBUI_CSS_PAYLOAD_MARKER__"
+    dynamic_marker = "<!--WEBUI_DYNAMIC_INSERTION_MARKER-->"
     if optimized.count(dynamic_marker) != 1:
         raise ValueError("HTML minifier did not preserve the dynamic insertion marker.")
     before_dynamic, after_dynamic = optimized.split(dynamic_marker, 1)
@@ -236,32 +235,94 @@ def restore_embedded_html(java_html_path: Path, staging_dir: Path, report_path: 
     if not after_dynamic.endswith(closing_document):
         raise ValueError("HTML minifier lost the closing document tags.")
     minified_bottom = after_dynamic[:-len(closing_document)]
-    if not minified_head.endswith("<style>") or not minified_top.startswith("</style>"):
-        raise ValueError("HTML minifier changed the Web UI style-fragment boundaries.")
+    if not minified_head.endswith("<style>"):
+        raise ValueError("HTML minifier changed the Web UI style opening boundary.")
+    if not minified_top.startswith("</style>"):
+        raise ValueError("HTML minifier changed the Web UI style closing boundary.")
+    split_payload = {
+        "head": minified_head,
+        "top": minified_top,
+        "bottom": minified_bottom,
+    }
+    (staging_dir / ".webui-template-split.json").write_text(
+        json.dumps(split_payload), encoding="utf-8"
+    )
+    print("HTML template boundaries validated and separated.")
 
-    minified_top_pieces, top_seen = restore_template_fragment(minified_top, expressions)
-    minified_bottom_pieces, bottom_seen = restore_template_fragment(minified_bottom, expressions)
+
+def restore_embedded_html_icons(java_html_path: Path, staging_dir: Path):
+    source, head_pieces, top_pieces, bottom_pieces, expressions, _, _, _ = (
+        html_template_fragments(java_html_path)
+    )
+    split_path = staging_dir / ".webui-template-split.json"
+    if not split_path.is_file():
+        raise FileNotFoundError("Validated Web UI HTML fragments are missing.")
+    split_payload = json.loads(split_path.read_text(encoding="utf-8"))
+    minified_top_pieces, top_seen = restore_template_fragment(split_payload["top"], expressions)
+    minified_bottom_pieces, bottom_seen = restore_template_fragment(
+        split_payload["bottom"], expressions
+    )
     all_seen = top_seen + bottom_seen
     if len(all_seen) != len(expressions) or set(all_seen) != set(expressions):
         raise ValueError("HTML minifier did not preserve all embedded WebIcons expressions.")
+    restored_payload = {
+        "source_sha256": __import__("hashlib").sha256(source.encode("utf-8")).hexdigest(),
+        "head": split_payload["head"],
+        "top": minified_top_pieces,
+        "bottom": minified_bottom_pieces,
+        "head_before": sum(len(value) for kind, value in head_pieces if kind == "text"),
+        "top_before": sum(len(value) for kind, value in top_pieces if kind == "text"),
+        "bottom_before": sum(len(value) for kind, value in bottom_pieces if kind == "text"),
+        "icon_expressions": len(expressions),
+    }
+    (staging_dir / ".webui-template-restored.json").write_text(
+        json.dumps(restored_payload), encoding="utf-8"
+    )
+    print(f"Restored {len(expressions)} WebIcons expressions.")
 
-    updated, head_size = replace_java_template_constant(source, "FRAG_HEAD", [("text", minified_head)])
-    updated, top_size = replace_java_template_constant(updated, "FRAG_TOP", minified_top_pieces)
-    updated, bottom_size = replace_java_template_constant(updated, "FRAG_BOTTOM", minified_bottom_pieces)
+
+def write_restored_embedded_html(java_html_path: Path, staging_dir: Path, report_path: Path):
+    import hashlib
+
+    payload_path = staging_dir / ".webui-template-restored.json"
+    if not payload_path.is_file():
+        raise FileNotFoundError("Restored Web UI HTML payload is missing.")
+    payload = json.loads(payload_path.read_text(encoding="utf-8"))
+    source = java_html_path.read_text(encoding="utf-8")
+    actual_hash = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    if actual_hash != payload["source_sha256"]:
+        raise RuntimeError("WebUiHtml.java changed after the minified template was prepared.")
+
+    updated, head_size = replace_java_template_constant(
+        source, "FRAG_HEAD", [("text", payload["head"])]
+    )
+    updated, top_size = replace_java_template_constant(updated, "FRAG_TOP", payload["top"])
+    updated, bottom_size = replace_java_template_constant(updated, "FRAG_BOTTOM", payload["bottom"])
     java_html_path.write_text(updated, encoding="utf-8")
-    input_path = staging_dir / ".webui-template-input.html"
-    input_path.unlink(missing_ok=True)
-    output_path.unlink(missing_ok=True)
+
     details = [
-        f"- WebUiHtml.FRAG_HEAD: {sum(len(v) for k, v in head_pieces if k == 'text')} -> {head_size} characters.",
-        f"- WebUiHtml.FRAG_TOP: {sum(len(v) for v in top_pieces if k == 'text')} -> {top_size} characters.",
-        f"- WebUiHtml.FRAG_BOTTOM: {sum(len(v) for v in bottom_pieces if k == 'text')} -> {bottom_size} characters.",
-        f"- Embedded WebIcons expressions preserved: {len(expressions)}.",
+        f"- WebUiHtml.FRAG_HEAD: {payload['head_before']} -> {head_size} characters.",
+        f"- WebUiHtml.FRAG_TOP: {payload['top_before']} -> {top_size} characters.",
+        f"- WebUiHtml.FRAG_BOTTOM: {payload['bottom_before']} -> {bottom_size} characters.",
+        f"- Embedded WebIcons expressions preserved: {payload['icon_expressions']}.",
     ]
     append_report(report_path, "## Embedded HTML minification", details)
     for detail in details:
         print(detail)
 
+    for name in (
+        ".webui-template-input.html",
+        ".webui-template-minified.html",
+        ".webui-template-split.json",
+        ".webui-template-restored.json",
+    ):
+        (staging_dir / name).unlink(missing_ok=True)
+
+
+def restore_embedded_html(java_html_path: Path, staging_dir: Path, report_path: Path):
+    split_embedded_html_minified(staging_dir)
+    restore_embedded_html_icons(java_html_path, staging_dir)
+    write_restored_embedded_html(java_html_path, staging_dir, report_path)
 
 def minify_embedded_html(java_html_path: Path, report_path: Path):
     staging_dir = report_path.parent
@@ -288,7 +349,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--phase",
-        choices=("css", "html-prepare", "html-minify", "html-restore", "html", "docs", "all"),
+        choices=("css", "html-prepare", "html-minify", "html-split", "html-icons", "html-write", "html-restore", "html", "docs", "all"),
         default="all",
     )
     parser.add_argument("--css-java", type=Path, required=True)
@@ -303,7 +364,13 @@ def main():
         prepare_embedded_html(args.html_java, staging_dir)
     if args.phase in ("html-minify",):
         minify_embedded_html_input(staging_dir)
-    if args.phase in ("html-restore",):
+    if args.phase == "html-split":
+        split_embedded_html_minified(staging_dir)
+    if args.phase == "html-icons":
+        restore_embedded_html_icons(args.html_java, staging_dir)
+    if args.phase == "html-write":
+        write_restored_embedded_html(args.html_java, staging_dir, args.report)
+    if args.phase == "html-restore":
         restore_embedded_html(args.html_java, staging_dir, args.report)
     if args.phase in ("html", "all"):
         minify_embedded_html(args.html_java, args.report)

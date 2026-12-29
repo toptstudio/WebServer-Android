@@ -114,11 +114,20 @@ case "${1:-all}" in
   embedded-css) minify_embedded_assets css ;;
   embedded-html-prepare) minify_embedded_assets html-prepare ;;
   embedded-html-minify) minify_embedded_assets html-minify ;;
-  embedded-html-restore) minify_embedded_assets html-restore ;;
+  embedded-html-split) minify_embedded_assets html-split ;;
+  embedded-html-icons) minify_embedded_assets html-icons ;;
+  embedded-html-write) minify_embedded_assets html-write ;;
+  embedded-html-restore)
+    minify_embedded_assets html-split
+    minify_embedded_assets html-icons
+    minify_embedded_assets html-write
+    ;;
   embedded-html)
     minify_embedded_assets html-prepare
     minify_embedded_assets html-minify
-    minify_embedded_assets html-restore
+    minify_embedded_assets html-split
+    minify_embedded_assets html-icons
+    minify_embedded_assets html-write
     ;;
   docs-html) minify_embedded_assets docs ;;
   embedded)
@@ -138,7 +147,7 @@ case "${1:-all}" in
     validate_outputs
     ;;
   *)
-    echo "Usage: $0 {comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|validate|all}" >&2
+    echo "Usage: $0 {comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-split|embedded-html-icons|embedded-html-write|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|validate|all}" >&2
     exit 2
     ;;
 esac

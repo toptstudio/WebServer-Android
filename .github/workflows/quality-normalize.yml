@@ -78,9 +78,17 @@ jobs:
         shell: bash
         run: bash ./app/quality-review.sh embedded-html-minify
 
-      - name: Restore embedded HTML fragments and WebIcons expressions
+      - name: Validate minified HTML boundaries
         shell: bash
-        run: bash ./app/quality-review.sh embedded-html-restore
+        run: bash ./app/quality-review.sh embedded-html-split
+
+      - name: Restore embedded WebIcons expressions
+        shell: bash
+        run: bash ./app/quality-review.sh embedded-html-icons
+
+      - name: Rewrite embedded HTML Java constants
+        shell: bash
+        run: bash ./app/quality-review.sh embedded-html-write
 
       - name: Minify documentation HTML
         shell: bash
