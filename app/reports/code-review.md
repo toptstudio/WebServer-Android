@@ -8,10 +8,23 @@
 
 ## Embedded CSS, HTML, and documentation minification
 
+## Embedded CSS minification
+- WebUiCss.CSS: 49346 -> 49346 characters.
+- WebUiCss.ERROR_404_CSS: 1374 -> 1374 characters.
+
+## Embedded HTML minification
+- WebUiHtml.FRAG_HEAD: 948 -> 948 characters.
+- WebUiHtml.FRAG_TOP: 4117 -> 4117 characters.
+- WebUiHtml.FRAG_BOTTOM: 8176 -> 8176 characters.
+- Embedded WebIcons expressions preserved: 23.
+
+## Documentation HTML minification
+- docs/index.html: 559242 -> 559145 bytes.
+
 ## JavaScript source minification
-- app/res/raw/web_ui_script.js: 95128 -> 95110 bytes.
+- app/res/raw/web_ui_script.js: 95110 -> 95110 bytes.
 - app/worker/worker.mjs: 9887 -> 9887 bytes.
-- docs/sw.js: 2667 -> 2665 bytes.
+- docs/sw.js: 2665 -> 2665 bytes.
 - Java formatting completed for 51 source files.
 
 ## Java source minification
