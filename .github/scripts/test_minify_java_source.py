@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression tests for token-safe Java source compaction."""
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -104,6 +105,57 @@ class JavaSourceMinifierTests(unittest.TestCase):
         source = "class A { // " + r"\u000a" + " code }\n"
         with self.assertRaises(ValueError):
             self.compact(source)
+
+
+    def test_preserves_crlf_line_terminators(self):
+        source = "class A {\r\n  int value = 1 + 2;\r\n}\r\n"
+        self.assertEqual(self.compact(source), "class A{\r\nint value=1+2;\r\n}\r\n")
+
+    def test_preserves_cr_only_line_terminators_and_line_comments(self):
+        source = "// keep comment\rclass A {\r  int value = 1 + 2;\r}\r"
+        self.assertEqual(
+            self.compact(source),
+            "// keep comment\rclass A{\rint value=1+2;\r}\r",
+        )
+
+    def test_compaction_is_idempotent(self):
+        source = (
+            "class A {\n"
+            "  // keep this comment\n"
+            '  String value = "a  b";\n'
+            "  int count = 1 + 2;\n"
+            "}\n"
+        )
+        once = self.compact(source)
+        self.assertEqual(self.compact(once), once)
+
+    def test_preflight_prevents_partial_writes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            safe = root / "Safe.java"
+            unsafe = root / "Unsafe.java"
+            original_safe = "class Safe {\n  int value = 1;\n}\n"
+            original_unsafe = "class Unsafe { // " + r"\u000a" + "\n}\n"
+            safe.write_text(original_safe, encoding="utf-8")
+            unsafe.write_text(original_unsafe, encoding="utf-8")
+
+            files, before, after, skipped, details = MINIFIER.minify_roots([root])
+
+            self.assertEqual(files, 2)
+            self.assertEqual(len(skipped), 1)
+            self.assertGreaterEqual(before, after)
+            self.assertTrue(details)
+            self.assertEqual(safe.read_text(encoding="utf-8"), original_safe)
+            self.assertEqual(unsafe.read_text(encoding="utf-8"), original_unsafe)
+
+    def test_check_mode_does_not_write_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_path = Path(directory) / "Sample.java"
+            original = "class Sample {\n  int value = 1 + 2;\n}\n"
+            source_path.write_text(original, encoding="utf-8")
+            MINIFIER.minify_roots([source_path], write=False)
+            self.assertEqual(source_path.read_text(encoding="utf-8"), original)
+
 
 if __name__ == "__main__":
     unittest.main()
