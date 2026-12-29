@@ -15,6 +15,29 @@ def method_body(source: str, signature: str, next_signature: str) -> str:
 
 
 class AndroidKeystoreGcmTests(unittest.TestCase):
+    def test_cloudflare_hosting_service_is_declared_as_foreground_service(self):
+        manifest = (ROOT / "app/AndroidManifest.xml").read_text(encoding="utf-8")
+        self.assertIn('android:name="studio.topt.webserver.cloudflare.CloudflareHostingService"', manifest)
+        self.assertIn('android:foregroundServiceType="specialUse"', manifest)
+        self.assertIn('android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE', manifest)
+        self.assertIn('android.permission.FOREGROUND_SERVICE_SPECIAL_USE', manifest)
+
+    def test_hosting_requests_notification_permission_before_server_start(self):
+        activity = (ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java").read_text(encoding="utf-8")
+        self.assertIn("REQUEST_CLOUDFLARE_NOTIFICATIONS", activity)
+        self.assertIn('requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}', activity)
+        self.assertIn("onCloudflareHostingPermissionResult(grantResults)", activity)
+
+    def test_service_logs_all_startup_stages(self):
+        service = (ROOT / "app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java").read_text(encoding="utf-8")
+        self.assertIn("CloudflareHostingService onCreate entered", service)
+        self.assertIn("CloudflareHostingService received action:", service)
+        self.assertIn("Requested the local ServerService", service)
+        self.assertIn("Local Android origin accepted loopback connections", service)
+        self.assertIn("Starting authenticated Cloudflare WebSocket connector", service)
+        self.assertIn('CloudflareLogger.log(this,"Hosting","Hosting startup failed",e)', service)
+
+
     def test_encryption_lets_android_keystore_generate_the_iv(self):
         body = method_body(
             TEXT,
