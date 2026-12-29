@@ -91,8 +91,11 @@ jobs:
         working-directory: .github/scripts
         run: python3 -m unittest test_minify_embedded_assets.EmbeddedAssetMinifierTests.test_rejects_non_literal_java_expression
 
-      - name: Test token-safe Java source compactor
+      - name: Test token-safe Java source minifier
         run: python3 .github/scripts/test_minify_java_source.py
+
+      - name: Test reversible Java source unminifier
+        run: python3 .github/scripts/test_unminify_java_source.py
 
       - name: Validate shell pipeline syntax
         run: bash -n app/quality-review.sh
@@ -142,10 +145,10 @@ jobs:
       - name: Minify runtime JavaScript and service worker
         run: bash ./app/quality-review.sh javascript
 
-      - name: Format Java source
+      - name: Restore readable Java source formatting
         run: bash ./app/quality-review.sh format-java
 
-      - name: Compact Java source without changing tokens
+      - name: Minify Java source without changing tokens or literals
         run: bash ./app/quality-review.sh minify-java
 
       - name: Validate JavaScript syntax

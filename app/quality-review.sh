@@ -26,6 +26,7 @@ run_tests() {
   python3 .github/scripts/test_clean_ai_comments.py
   python3 .github/scripts/test_minify_embedded_assets.py
   python3 .github/scripts/test_minify_java_source.py
+  python3 .github/scripts/test_unminify_java_source.py
   bash -n app/quality-review.sh
 }
 
@@ -34,8 +35,8 @@ initialize_report() {
     echo '# Automated source cleanup and production optimization'
     echo
     echo '- JavaScript, embedded JavaScript, CSS, HTML, and documentation assets are minified with pinned tools.'
-    echo '- Java source is token-safely compacted after formatting; literals and original newline positions are preserved.'
-    echo '- Javadocs, license notices, CodeQL directives, TODO/FIXME markers, and protocol/security explanations are preserved.'
+    echo '- Java source is restored to readable formatting with a separate unminifier, then token-aware minification removes insignificant whitespace and nontechnical comments.'
+    echo '- Javadocs, legal notices, CodeQL/compiler directives, TODO/FIXME markers, and useful technical/security explanations are preserved.'
     echo '- Java bytecode is independently shrunk, optimized, and obfuscated by R8 during APK compilation.'
     echo '- AI editing narration is removed using language-aware lexers without editing string literals.'
     echo
@@ -145,16 +146,17 @@ minify_javascript() {
 }
 
 format_java() {
+  require_tool python3
   require_tool java
   require_tool curl
   require_tool sha256sum
   local version="1.28.0"
   local expected_sha="32342e7c1b4600f80df3471da46aee8012d3e1445d5ea1be1fb71289b07cc735"
-  local jar="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/google-java-format-${version}-all-deps.jar"
+  local jar="\${RUNNER_TEMP:-\${TMPDIR:-/tmp}}/google-java-format-\${version}-all-deps.jar"
 
   if [[ ! -s "$jar" ]]; then
     curl --fail --location --retry 3 --retry-all-errors --connect-timeout 20 \
-      "https://github.com/google/google-java-format/releases/download/v${version}/google-java-format-${version}-all-deps.jar" \
+      "https://github.com/google/google-java-format/releases/download/v\${version}/google-java-format-\${version}-all-deps.jar" \
       --output "$jar"
   fi
   printf '%s  %s\n' "$expected_sha" "$jar" | sha256sum --check --status || {
@@ -163,15 +165,9 @@ format_java() {
     exit 1
   }
 
-  mapfile -d '' local_files < <(find app/src -type f -name '*.java' -print0 | sort -z)
-  if (( ${#local_files[@]} == 0 )); then
-    echo "No Java source files were found under app/src." >&2
-    exit 1
-  fi
-  java -jar "$jar" --replace "${local_files[@]}"
-  printf -- '- Java formatting completed for %s source files.\n' "${#local_files[@]}" >> "$REPORT"
+  python3 .github/scripts/unminify-java-source.py app/src --formatter-jar "$jar"
+  printf -- '- Readable Java formatting restored for the complete source tree using google-java-format %s.\n' "$version" >> "$REPORT"
 }
-
 minify_java() {
   require_tool python3
   local expected_files reported_files
@@ -197,8 +193,8 @@ minify_java() {
     echo '## Java source minification'
     sed -n '3,8p' "$JAVA_REPORT"
     echo
-    echo 'Every Java file is preflighted before changes; the report records its byte-level result.'
-    echo 'String, character, and text-block contents plus original CR/LF line endings are preserved.'
+    echo 'Every Java file is preflighted before changes; insignificant whitespace and nontechnical narration comments are removed.'
+    echo 'String, character, and text-block contents plus required legal, documentation, security, and tooling comments are preserved.'
   } >> "$REPORT"
 }
 
@@ -290,7 +286,7 @@ case "${1:-all}" in
   docs-html) minify_embedded_assets docs ;;
   embedded) minify_embedded_assets all ;;
   javascript) if [[ ! -s "$REPORT" ]]; then initialize_report; fi; minify_javascript ;;
-  format-java) format_java ;;
+  format-java|unminify-java) format_java ;;
   minify-java) minify_java ;;
   validate-javascript) validate_javascript ;;
   validate-worker-sync) validate_worker_sync ;;
@@ -299,7 +295,7 @@ case "${1:-all}" in
   validate) validate_outputs ;;
   all) all ;;
   *)
-    echo "Usage: $0 {tests|comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-minify-js|embedded-html-minify-css|embedded-html-dynamic|embedded-html-css-boundary|embedded-html-closing-boundary|embedded-html-style-opening|embedded-html-style-closing|embedded-html-style-boundary|embedded-html-split|embedded-html-icons|embedded-html-write|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|minify-java|validate-javascript|validate-worker-sync|validate-temporary-files|validate-diff|validate|all}" >&2
+    echo "Usage: $0 {tests|comments|report-init|embedded-css|embedded-html-prepare|embedded-html-minify|embedded-html-minify-js|embedded-html-minify-css|embedded-html-dynamic|embedded-html-css-boundary|embedded-html-closing-boundary|embedded-html-style-opening|embedded-html-style-closing|embedded-html-style-boundary|embedded-html-split|embedded-html-icons|embedded-html-write|embedded-html-restore|embedded-html|docs-html|embedded|javascript|format-java|unminify-java|minify-java|validate-javascript|validate-worker-sync|validate-temporary-files|validate-diff|validate|all}" >&2
     exit 2
     ;;
 esac
