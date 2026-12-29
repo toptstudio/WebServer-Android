@@ -1,98 +1,142 @@
 #!/usr/bin/env python3
-"""Remove exact AI editing-status comments without touching technical comments or strings."""
+"""Find and remove high-confidence AI editing narration using language lexers."""
 import argparse
 import re
 from pathlib import Path
 
-EXTENSIONS = {".java", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".css", ".html", ".htm", ".xml", ".py", ".sh", ".bash", ".jsonc"}
-STATUS = re.compile(
-    r"(?:added it|done it|updated this|fixed this section|changes made by (?:ai|chatgpt)|"
-    r"added this function|updated by (?:ai|chatgpt)|changes completed)[.!]?",
+from pygments import lex
+from pygments.lexers import get_lexer_for_filename
+from pygments.token import Comment
+
+EXTENSIONS = {
+    ".java", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".css",
+    ".html", ".htm", ".xml", ".py", ".sh", ".bash", ".jsonc",
+    ".yml", ".yaml",
+}
+
+PROTECTED = re.compile(
+    r"(?:SPDX-|copyright|all rights reserved|@license|@preserve|"
+    r"\bTODO\b|\bFIXME\b|\bHACK\b|\bXXX\b|\bBUG\b|\bNOTE\b|"
+    r"\bSECURITY\b|\bWARNING\b|codeql|eslint|stylelint|prettier|"
+    r"sourceMappingURL|istanbul|c8 ignore|noinspection|"
+    r"@ts-(?:ignore|expect-error)|\bnoqa\b|type:\s*ignore|"
+    r"region\b|endregion\b|pragma\b|@formatter\b)",
     re.IGNORECASE,
 )
-LINE_COMMENT_EXTENSIONS = {
-    ".java": ("//", "/*"),
-    ".js": ("//", "/*"),
-    ".mjs": ("//", "/*"),
-    ".cjs": ("//", "/*"),
-    ".ts": ("//", "/*"),
-    ".tsx": ("//", "/*"),
-    ".jsx": ("//", "/*"),
-    ".css": ("/*",),
-    ".py": ("#",),
-    ".sh": ("#",),
-    ".bash": ("#",),
-    ".jsonc": ("//", "/*"),
-}
-HTML_COMMENT_EXTENSIONS = {".html", ".htm", ".xml"}
+EXPLICIT_USER_EXAMPLE = re.compile(
+    r"^malformed\s+basic\s+credentials\s+are\s+still\s+failed\s+authentication\s+attempts[.!]?$",
+    re.IGNORECASE,
+)
+STATUS_ONLY = re.compile(
+    r"^(?:added\s+it|done\s+it|updated\s+this|fixed\s+this\s+section|"
+    r"changes?\s+made\s+by\s+(?:ai|chatgpt|copilot)|added\s+this\s+function|"
+    r"updated\s+by\s+(?:ai|chatgpt|copilot)|changes?\s+completed|"
+    r"task\s+completed|implementation\s+completed|work\s+completed)[.!]?$",
+    re.IGNORECASE,
+)
+ACTION_VERBS = (
+    r"added|updated|modified|changed|fixed|implemented|created|refactored|"
+    r"optimized|improved|enhanced|removed|replaced|adjusted|corrected|"
+    r"completed|finished|introduced|integrated|configured|reworked|rewrote|"
+    r"revised|simplified|cleaned\s+up|converted|migrated"
+)
+NARRATION = [
+    re.compile(r"^(?:i|we)\s+(?:have\s+)?(?:" + ACTION_VERBS + r")\b", re.I),
+    re.compile(
+        r"^(?:" + ACTION_VERBS + r")\s+(?:(?:this|the|these|new|a|an)\s+){0,2}"
+        r"(?:it|function|method|section|block|logic|code|implementation|"
+        r"handler|class|helper|style|styles|feature|change|changes|update|updates|"
+        r"comment|comments|condition|flow|branch|validation|check|support)\b",
+        re.I,
+    ),
+    re.compile(
+        r"^(?:here(?:'s|\s+is)|as\s+requested|for\s+completeness|"
+        r"in\s+this\s+(?:update|change|implementation)|"
+        r"the\s+following\s+(?:code|logic|implementation|section|method|function))\b",
+        re.I,
+    ),
+    re.compile(
+        r"^(?:this|the)\s+(?:new\s+)?(?:change|update|implementation|section|block|"
+        r"code)\b.*\b(?:" + ACTION_VERBS + r")\b",
+        re.I,
+    ),
+    re.compile(
+        r"^(?:new|updated|added|modified|improved|enhanced)\s+"
+        r"(?:[a-z0-9_-]+\s+){0,4}(?:helper|function|method|class|logic|handler|"
+        r"block|section|code|style|rule|feature)\b",
+        re.I,
+    ),
+]
+REPEATED_WORD = re.compile(r"\b([a-z][a-z0-9_-]{2,})\s+\1\b", re.I)
 
 
-def find_comment(line: str, extension: str):
-    """Find the first valid comment delimiter outside quoted strings."""
-    if extension in HTML_COMMENT_EXTENSIONS:
-        markers = ("<!--",)
-    else:
-        markers = LINE_COMMENT_EXTENSIONS.get(extension, ())
-
-    quote = None
-    escaped = False
-    index = 0
-    while index < len(line):
-        if quote is not None:
-            if escaped:
-                escaped = False
-            elif line[index] == "\\":
-                escaped = True
-            elif quote == '"""' and line.startswith('"""', index):
-                quote = None
-                index += 2
-            elif quote != '"""' and line[index] == quote:
-                quote = None
-        else:
-            if line.startswith('"""', index):
-                quote = '"""'
-                index += 2
-            elif line[index] in ("'", '"') or line[index] == chr(96):
-                quote = line[index]
-            else:
-                for marker in markers:
-                    if line.startswith(marker, index):
-                        return index, marker
-        index += 1
-    return None
+def normalize_comment(raw: str) -> str:
+    text = raw.strip()
+    for start, end in (("//", ""), ("#", ""), ("/*", "*/"), ("<!--", "-->")):
+        if text.startswith(start):
+            text = text[len(start):]
+            if end and text.endswith(end):
+                text = text[:-len(end)]
+            break
+    lines = []
+    for line in text.splitlines():
+        line = re.sub(r"^\s*\*\s?", "", line).strip()
+        if line:
+            lines.append(line)
+    return re.sub(r"\s+", " ", " ".join(lines)).strip()
 
 
-def comment_text(line: str, start: int, marker: str):
-    """Return the comment body only when it is a single-line comment."""
-    tail = line[start + len(marker):].strip()
-    if marker == "/*":
-        if not tail.endswith("*/"):
-            return None
-        return tail[:-2].strip()
-    if marker == "<!--":
-        if not tail.endswith("-->"):
-            return None
-        return tail[:-3].strip()
-    return tail
+def ai_comment_reason(raw: str, token_type) -> str:
+    stripped = raw.lstrip()
+    # Keep documentation blocks even when their prose is descriptive.
+    if stripped.startswith("/**") or stripped.startswith("'''") or stripped.startswith('"""'):
+        return ""
+    if "Hashbang" in str(token_type) or "Preproc" in str(token_type) or "Special" in str(token_type):
+        return ""
+    body = normalize_comment(raw)
+    if not body or PROTECTED.search(body):
+        return ""
+    if EXPLICIT_USER_EXAMPLE.fullmatch(body):
+        return "explicitly identified AI narration example"
+    if STATUS_ONLY.fullmatch(body):
+        return "generic editing-status narration"
+    if re.search(r"\b(?:ai-generated|generated\s+by\s+ai|chatgpt|copilot\s+added|"
+                 r"as\s+an\s+ai|language\s+model)\b", body, re.I):
+        return "AI authorship or assistant narration"
+    for pattern in NARRATION:
+        if pattern.search(body):
+            return "implementation/editing narration"
+    if REPEATED_WORD.search(body):
+        return "duplicated-word comment artifact"
+    return ""
 
 
-def clean_line(line: str, extension: str):
-    """Remove a status-only comment, including an inline trailing comment."""
-    body = line.rstrip("\r\n")
-    newline = line[len(body):]
-    match = find_comment(body, extension)
-    if match is None:
-        return line
+def clean_source(source: str, filename: str):
+    lexer = get_lexer_for_filename(filename, stripnl=False, ensurenl=False)
+    edits = []
+    offset = 0
+    removed = []
+    for token_type, value in lex(source, lexer):
+        end = offset + len(value)
+        if token_type in Comment:
+            reason = ai_comment_reason(value, token_type)
+            if reason:
+                line = source.count("\n", 0, offset) + 1
+                start = offset
+                line_start = source.rfind("\n", 0, offset) + 1
+                if not source[line_start:offset].strip():
+                    start = line_start
+                else:
+                    while start > line_start and source[start - 1] in " \t":
+                        start -= 1
+                replacement = re.sub(r"[^\r\n]", "", source[start:end])
+                edits.append((start, end, replacement))
+                removed.append((line, reason, normalize_comment(value)[:180]))
+        offset = end
 
-    start, marker = match
-    status = comment_text(body, start, marker)
-    if status is None or not STATUS.fullmatch(status):
-        return line
-
-    code = body[:start]
-    if not code.strip():
-        return None
-    return code.rstrip() + newline
+    for start, end, replacement in reversed(edits):
+        source = source[:start] + replacement + source[end:]
+    return source, removed
 
 
 def main():
@@ -101,6 +145,7 @@ def main():
     parser.add_argument("--report", required=True, type=Path)
     args = parser.parse_args()
     removed = []
+    scanned = 0
 
     for root in args.roots:
         if not root.exists():
@@ -111,37 +156,27 @@ def main():
                 continue
             try:
                 source = path.read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError):
+                cleaned, findings = clean_source(source, path.name)
+            except (OSError, UnicodeDecodeError, LookupError, ValueError):
                 continue
-
-            kept = []
-            changed = False
-            for number, line in enumerate(source.splitlines(keepends=True), 1):
-                cleaned = clean_line(line, path.suffix.lower())
-                if cleaned is None:
-                    removed.append(f"{path}:{number}")
-                    changed = True
-                elif cleaned != line:
-                    removed.append(f"{path}:{number} (inline status comment)")
-                    kept.append(cleaned)
-                    changed = True
-                else:
-                    kept.append(line)
-
-            if changed:
-                path.write_text("".join(kept), encoding="utf-8")
+            scanned += 1
+            if findings:
+                path.write_text(cleaned, encoding="utf-8")
+                for line, reason, excerpt in findings:
+                    removed.append(f"{path}:{line} | {reason} | {excerpt}")
 
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    details = "\n".join("- " + item for item in removed) if removed else "- No matching comments found."
+    details = "\n".join("- " + item for item in removed) if removed else "- No high-confidence AI narration found."
     args.report.write_text(
-        "# AI status-comment cleanup\n\nRemoved: "
+        "# AI comment detection and cleanup\n\n"
+        + f"Files scanned: {scanned}\n\nRemoved: "
         + str(len(removed))
         + "\n\n"
         + details
         + "\n",
         encoding="utf-8",
     )
-    print("Removed", len(removed), "meaningless AI status comment(s).")
+    print(f"Scanned {scanned} source files; removed {len(removed)} high-confidence AI narration comment(s).")
 
 
 if __name__ == "__main__":

@@ -95,9 +95,12 @@ jobs:
 
           test -s app/reports/ai-comments-removed.md
           test -s app/reports/code-review.md
-          grep -Fq 'Java source formatting uses google-java-format 1.28.0.' app/reports/code-review.md
+          grep -Fq 'Java source is formatted with google-java-format 1.28.0.' app/reports/code-review.md
           grep -Fq 'app/res/raw/web_ui_script.js:' app/reports/code-review.md
           grep -Fq 'app/worker/worker.mjs:' app/reports/code-review.md
+          grep -Fq 'WebUiCss.CSS:' app/reports/code-review.md
+          grep -Fq 'WebUiHtml.FRAG_HEAD:' app/reports/code-review.md
+          grep -Fq 'docs/index.html:' app/reports/code-review.md
           cmp -s app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js
           node --check app/res/raw/web_ui_script.js
           node --check app/worker/worker.mjs
@@ -115,6 +118,10 @@ jobs:
             app/proguard-rules.pro \
             app/worker/worker.mjs \
             app/res/raw/cloudflare_worker_mjs.js \
+            docs/index.html \
+            docs/sw.js \
+            .github/scripts/requirements-quality.txt \
+            .github/scripts/minify-embedded-assets.py \
             app/r8.jar \
             app/documentfile/classes.jar \
             app/debug.keystore

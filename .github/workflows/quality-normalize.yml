@@ -16,6 +16,7 @@ on:
       - "app/build.sh"
       - "app/AndroidManifest.xml"
       - "app/proguard-rules.pro"
+      - "docs/**"
 
 permissions:
   contents: write
@@ -62,7 +63,8 @@ jobs:
             app/src \
             app/worker/worker.mjs \
             app/res/raw \
-            app/reports
+            app/reports \
+            docs
 
           if git diff --cached --quiet; then
             echo "No source cleanup changes were necessary."

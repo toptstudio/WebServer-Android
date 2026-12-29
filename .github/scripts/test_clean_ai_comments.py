@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for the exact-status-comment cleaner."""
+"""Regression tests for language-aware AI narration cleanup."""
 import importlib.util
 import unittest
 from pathlib import Path
@@ -11,41 +11,93 @@ SPEC.loader.exec_module(CLEANER)
 
 
 class CleanAiCommentsTests(unittest.TestCase):
-    def test_removes_standalone_java_status_comment(self):
-        self.assertIsNone(CLEANER.clean_line("    // Added it\n", ".java"))
+    def clean(self, source, name):
+        return CLEANER.clean_source(source, name)
 
-    def test_removes_inline_java_status_comment(self):
-        self.assertEqual(
-            CLEANER.clean_line("return true; // Updated this\n", ".java"),
-            "return true;\n",
+    def test_removes_the_user_supplied_authmanager_comment(self):
+        source = (
+            "catch (Exception invalidHeader) {\n"
+            "  // Malformed Basic credentials are still failed authentication attempts.\n"
+            '  decoded = "";\n'
+            "}\n"
         )
+        cleaned, findings = self.clean(source, "AuthManager.java")
+        self.assertNotIn("Malformed Basic credentials", cleaned)
+        self.assertIn('decoded = "";', cleaned)
+        self.assertEqual(len(findings), 1)
 
-    def test_preserves_status_text_inside_java_string(self):
-        line = 'String value = "// Added it";\n'
-        self.assertEqual(CLEANER.clean_line(line, ".java"), line)
+    def test_removes_newly_worded_ai_editing_narration(self):
+        source = "// Added a new validation helper to this section.\n"
+        cleaned, findings = self.clean(source, "AuthManager.java")
+        self.assertEqual(cleaned, "\n")
+        self.assertEqual(len(findings), 1)
 
-    def test_preserves_security_explanation(self):
-        line = "// Malformed Basic credentials still count as failed attempts.\n"
-        self.assertEqual(CLEANER.clean_line(line, ".java"), line)
+    def test_removes_inline_narration_but_preserves_code(self):
+        source = "return true; // Updated this helper\n"
+        cleaned, findings = self.clean(source, "AuthManager.java")
+        self.assertEqual(cleaned, "return true;\n")
+        self.assertEqual(len(findings), 1)
 
-    def test_preserves_codeql_directive(self):
-        line = "// codeql[java/user-controlled-bypass]\n"
-        self.assertEqual(CLEANER.clean_line(line, ".java"), line)
+    def test_does_not_scan_java_string_literals(self):
+        source = 'String value = "// Added a new helper";\n'
+        cleaned, findings = self.clean(source, "AuthManager.java")
+        self.assertEqual(cleaned, source)
+        self.assertEqual(findings, [])
 
-    def test_removes_inline_shell_status_comment(self):
-        self.assertEqual(
-            CLEANER.clean_line("echo ready # Done it\n", ".sh"),
-            "echo ready\n",
+    def test_preserves_security_documentation(self):
+        source = "// Never compare password hashes using ordinary string equality.\n"
+        cleaned, findings = self.clean(source, "AuthManager.java")
+        self.assertEqual(cleaned, source)
+        self.assertEqual(findings, [])
+
+    def test_preserves_todo_fixme_and_codeql_directives(self):
+        source = (
+            "// TODO: migrate legacy credentials.\n"
+            "// FIXME: handle provider outage.\n"
+            "// codeql[java/user-controlled-bypass]\n"
         )
+        cleaned, findings = self.clean(source, "AuthManager.java")
+        self.assertEqual(cleaned, source)
+        self.assertEqual(findings, [])
+
+    def test_preserves_license_and_javadoc(self):
+        source = (
+            "/* SPDX-License-Identifier: Apache-2.0 */\n"
+            "/** Validates the authorization header. */\n"
+        )
+        cleaned, findings = self.clean(source, "AuthManager.java")
+        self.assertEqual(cleaned, source)
+        self.assertEqual(findings, [])
 
     def test_removes_inline_css_status_comment(self):
-        self.assertEqual(
-            CLEANER.clean_line("body { color: red; } /* Added it */\n", ".css"),
-            "body { color: red; }\n",
-        )
+        source = "body { color: red; } /* Updated styles */\n"
+        cleaned, findings = self.clean(source, "site.css")
+        self.assertEqual(cleaned, "body { color: red; }\n")
+        self.assertEqual(len(findings), 1)
 
-    def test_removes_standalone_html_status_comment(self):
-        self.assertIsNone(CLEANER.clean_line("<!-- Added it -->\n", ".html"))
+    def test_removes_html_status_comment(self):
+        source = '<main>Content</main><!-- Changes completed -->\n'
+        cleaned, findings = self.clean(source, "index.html")
+        self.assertEqual(cleaned, "<main>Content</main>\n")
+        self.assertEqual(len(findings), 1)
+
+    def test_preserves_html_attribute_text(self):
+        source = '<div title="<!-- Added it -->">Content</div>\n'
+        cleaned, findings = self.clean(source, "index.html")
+        self.assertEqual(cleaned, source)
+        self.assertEqual(findings, [])
+
+    def test_removes_shell_editing_comment(self):
+        source = "echo ready # Done it\n"
+        cleaned, findings = self.clean(source, "build.sh")
+        self.assertEqual(cleaned, "echo ready\n")
+        self.assertEqual(len(findings), 1)
+
+    def test_removes_duplicated_word_artifact(self):
+        source = "// new new section\n"
+        cleaned, findings = self.clean(source, "file.js")
+        self.assertEqual(cleaned, "\n")
+        self.assertEqual(len(findings), 1)
 
 
 if __name__ == "__main__":
