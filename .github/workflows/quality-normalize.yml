@@ -45,7 +45,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Node.js 22
+      - name: Set up Node.js 24
         uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -56,30 +56,56 @@ jobs:
           set -Eeuo pipefail
           python3 -m pip install --disable-pip-version-check --no-input -r .github/scripts/requirements-quality.txt
 
-      - name: Run complete source cleanup and minification pipeline
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          bash ./app/quality-review.sh all
+      - name: Test AI comment cleaner
+        run: python3 .github/scripts/test_clean_ai_comments.py
 
-      - name: Verify all optimized sources and reports
+      - name: Test embedded HTML and CSS minifier
+        run: python3 .github/scripts/test_minify_embedded_assets.py
+
+      - name: Test token-safe Java source compactor
+        run: python3 .github/scripts/test_minify_java_source.py
+
+      - name: Validate shell pipeline syntax
+        run: bash -n app/quality-review.sh
+
+      - name: Remove high-confidence AI comment narration
+        run: bash ./app/quality-review.sh comments
+
+      - name: Initialize optimization reports
+        run: bash ./app/quality-review.sh report-init
+
+      - name: Minify embedded CSS resources
+        run: bash ./app/quality-review.sh embedded-css
+
+      - name: Minify embedded HTML and inline JavaScript/CSS
+        run: bash ./app/quality-review.sh embedded-html
+
+      - name: Minify documentation HTML and inline scripts
+        run: bash ./app/quality-review.sh docs-html
+
+      - name: Minify runtime JavaScript and service worker
+        run: bash ./app/quality-review.sh javascript
+
+      - name: Format Java source
+        run: bash ./app/quality-review.sh format-java
+
+      - name: Compact Java source without changing tokens
+        run: bash ./app/quality-review.sh minify-java
+
+      - name: Validate normalized outputs
         shell: bash
         run: |
           set -Eeuo pipefail
+          bash ./app/quality-review.sh validate
           test -s app/reports/ai-comments-removed.md
           test -s app/reports/code-review.md
           test -s app/reports/java-source-minification.md
           grep -Fq 'Java source minification' app/reports/code-review.md
-          grep -Fq 'Bytes before:' app/reports/java-source-minification.md
           grep -Fq 'Bytes saved:' app/reports/java-source-minification.md
           cmp -s app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js
-          node --check app/res/raw/web_ui_script.js
-          node --check app/worker/worker.mjs
-          node --check docs/sw.js
           git diff --check
 
       - name: Commit normalized sources to the branch
-        id: commit
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -89,10 +115,8 @@ jobs:
 
           if git diff --cached --quiet; then
             echo "No source changes were necessary."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             git commit -m "Minify and normalize Java and web sources"
-
             pushed=false
             for attempt in 1 2 3; do
               git fetch origin "$GITHUB_REF_NAME:refs/remotes/origin/$GITHUB_REF_NAME"
@@ -107,7 +131,6 @@ jobs:
               echo "Could not publish normalized sources after three attempts." >&2
               exit 1
             fi
-            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Dispatch APK build for the normalized branch head
