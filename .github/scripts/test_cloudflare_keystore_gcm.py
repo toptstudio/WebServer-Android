@@ -136,18 +136,23 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
         self.assertIn("setContentView(R.layout.activity_cloudflare_api_token_guide)", guide_activity)
         for expected in (
             "Start from scratch",
-            "All accounts",
-            "Account Settings",
-            "Workers Scripts",
-            "All zones across all accounts",
-            "Workers Routes",
-            "Memberships",
-            "account-level features",
-            "account memberships",
+            "User settings",
+            "API credentials",
+            "Account Settings — Read",
+            "Workers Scripts — Read",
+            "Workers Scripts — Write",
+            "Zone — Read",
+            "Workers Routes — Write",
             "Global API Key",
+            "Copy the token secret immediately",
         ):
             self.assertIn(expected, guide_layout)
+        self.assertNotIn("All zones across all accounts", guide_layout)
+        self.assertNotIn("Memberships", guide_layout)
+        self.assertNotIn("Back to Cloudflare setup", guide_layout)
+        self.assertNotIn("tokenGuideDone", guide_activity)
         self.assertIn("openCloudflareTokenPage", guide_activity)
+        self.assertIn("scroll.setClipToPadding(true)", guide_activity)
 
 
 if __name__ == "__main__":
