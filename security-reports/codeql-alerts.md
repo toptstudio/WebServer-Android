@@ -2,15 +2,15 @@
 
 - Repository: `toptstudio/WebServer-Android`
 - Branch scanned: `Online-Mode`
-- Source commit for this report run: `f84822c48953504f9efd3908f474edafaafc37bf`
+- Source commit for this report run: `aee7c0ddee044114ab6f8adf5368637f0a37f6dd`
 - Generated (UTC): `see workflow run`
-- Total alert records: **48**
-- Open: **20** | Dismissed: **0** | Fixed: **28**
+- Total alert records: **65**
+- Open: **13** | Dismissed: **0** | Fixed: **52**
 
 ## Open alert severity
 
-- high: 16
-- medium: 4
+- high: 12
+- medium: 1
 
 ## Alert details
 
@@ -23,28 +23,28 @@
 | [#5](https://github.com/toptstudio/WebServer-Android/security/code-scanning/5) | fixed | high | `java/rsa-without-oaep` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:1` | Use of RSA algorithm without OAEP |
 | [#6](https://github.com/toptstudio/WebServer-Android/security/code-scanning/6) | fixed | critical | `java/command-line-injection` | `app/src/studio/topt/webserver/storage/StorageHelper.java:1` | Uncontrolled command line |
 | [#7](https://github.com/toptstudio/WebServer-Android/security/code-scanning/7) | fixed | high | `java/improper-intent-verification` | `app/src/studio/topt/webserver/receiver/MainReceiver.java:1` | Improper verification of intent by broadcast receiver |
-| [#8](https://github.com/toptstudio/WebServer-Android/security/code-scanning/8) | open | high | `java/android/sensitive-communication` | `app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java:1` | Leaking sensitive information through an implicit Intent |
-| [#9](https://github.com/toptstudio/WebServer-Android/security/code-scanning/9) | open | high | `java/potentially-weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:1` | Use of a potentially broken or risky cryptographic algorithm |
-| [#10](https://github.com/toptstudio/WebServer-Android/security/code-scanning/10) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/AuthManager.java:1` | User-controlled bypass of sensitive method |
+| [#8](https://github.com/toptstudio/WebServer-Android/security/code-scanning/8) | fixed | high | `java/android/sensitive-communication` | `app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java:1` | Leaking sensitive information through an implicit Intent |
+| [#9](https://github.com/toptstudio/WebServer-Android/security/code-scanning/9) | fixed | high | `java/potentially-weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:1` | Use of a potentially broken or risky cryptographic algorithm |
+| [#10](https://github.com/toptstudio/WebServer-Android/security/code-scanning/10) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/AuthManager.java:1` | User-controlled bypass of sensitive method |
 | [#11](https://github.com/toptstudio/WebServer-Android/security/code-scanning/11) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
 | [#12](https://github.com/toptstudio/WebServer-Android/security/code-scanning/12) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
 | [#13](https://github.com/toptstudio/WebServer-Android/security/code-scanning/13) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
-| [#14](https://github.com/toptstudio/WebServer-Android/security/code-scanning/14) | open | high | `java/toctou-race-condition` | `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:1` | Time-of-check time-of-use race condition |
-| [#15](https://github.com/toptstudio/WebServer-Android/security/code-scanning/15) | open | high | `java/tainted-arithmetic` | `app/src/studio/topt/webserver/server/DebArchiveReader.java:1` | User-controlled data in arithmetic expression |
+| [#14](https://github.com/toptstudio/WebServer-Android/security/code-scanning/14) | fixed | high | `java/toctou-race-condition` | `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:1` | Time-of-check time-of-use race condition |
+| [#15](https://github.com/toptstudio/WebServer-Android/security/code-scanning/15) | fixed | high | `java/tainted-arithmetic` | `app/src/studio/topt/webserver/server/DebArchiveReader.java:1` | User-controlled data in arithmetic expression |
 | [#16](https://github.com/toptstudio/WebServer-Android/security/code-scanning/16) | fixed | high | `java/tainted-arithmetic` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled data in arithmetic expression |
 | [#17](https://github.com/toptstudio/WebServer-Android/security/code-scanning/17) | fixed | high | `java/tainted-arithmetic` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled data in arithmetic expression |
-| [#18](https://github.com/toptstudio/WebServer-Android/security/code-scanning/18) | open | high | `java/tainted-arithmetic` | `app/src/studio/topt/webserver/server/UploadHandler.java:1` | User-controlled data in arithmetic expression |
-| [#19](https://github.com/toptstudio/WebServer-Android/security/code-scanning/19) | open | medium | `java/android/missing-certificate-pinning` | `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:1` | Android missing certificate pinning |
-| [#20](https://github.com/toptstudio/WebServer-Android/security/code-scanning/20) | open | high | `java/sensitive-log` | `app/src/studio/topt/webserver/util/AppLogger.java:68` | Insertion of sensitive information into log files |
-| [#21](https://github.com/toptstudio/WebServer-Android/security/code-scanning/21) | open | high | `java/sensitive-log` | `app/src/studio/topt/webserver/util/AppLogger.java:69` | Insertion of sensitive information into log files |
+| [#18](https://github.com/toptstudio/WebServer-Android/security/code-scanning/18) | fixed | high | `java/tainted-arithmetic` | `app/src/studio/topt/webserver/server/UploadHandler.java:1` | User-controlled data in arithmetic expression |
+| [#19](https://github.com/toptstudio/WebServer-Android/security/code-scanning/19) | fixed | medium | `java/android/missing-certificate-pinning` | `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:1` | Android missing certificate pinning |
+| [#20](https://github.com/toptstudio/WebServer-Android/security/code-scanning/20) | fixed | high | `java/sensitive-log` | `app/src/studio/topt/webserver/util/AppLogger.java:68` | Insertion of sensitive information into log files |
+| [#21](https://github.com/toptstudio/WebServer-Android/security/code-scanning/21) | fixed | high | `java/sensitive-log` | `app/src/studio/topt/webserver/util/AppLogger.java:69` | Insertion of sensitive information into log files |
 | [#22](https://github.com/toptstudio/WebServer-Android/security/code-scanning/22) | fixed | critical | `java/unsafe-cert-trust` | `app/src/studio/topt/webserver/server/ProbeHelper.java:1` | Unsafe certificate trust |
 | [#23](https://github.com/toptstudio/WebServer-Android/security/code-scanning/23) | fixed | medium | `java/relative-path-command` | `app/src/studio/topt/webserver/storage/StorageHelper.java:1` | Executing a command with a relative path |
 | [#24](https://github.com/toptstudio/WebServer-Android/security/code-scanning/24) | fixed | medium | `java/relative-path-command` | `app/src/studio/topt/webserver/storage/StorageHelper.java:1` | Executing a command with a relative path |
 | [#25](https://github.com/toptstudio/WebServer-Android/security/code-scanning/25) | fixed | medium | `java/relative-path-command` | `app/src/studio/topt/webserver/storage/StorageHelper.java:1` | Executing a command with a relative path |
-| [#26](https://github.com/toptstudio/WebServer-Android/security/code-scanning/26) | open | medium | `java/relative-path-command` | `app/src/studio/topt/webserver/ui/LegacyFolderPicker.java:1` | Executing a command with a relative path |
-| [#27](https://github.com/toptstudio/WebServer-Android/security/code-scanning/27) | open | medium | `java/relative-path-command` | `app/src/studio/topt/webserver/util/RootHelper.java:1` | Executing a command with a relative path |
-| [#28](https://github.com/toptstudio/WebServer-Android/security/code-scanning/28) | open | high | `java/android/cleartext-storage-filesystem` | `app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java:127` | Cleartext storage of sensitive information in the Android filesystem |
-| [#29](https://github.com/toptstudio/WebServer-Android/security/code-scanning/29) | open | high | `java/android/cleartext-storage-filesystem` | `app/src/studio/topt/webserver/ui/MainActivity.java:1` | Cleartext storage of sensitive information in the Android filesystem |
+| [#26](https://github.com/toptstudio/WebServer-Android/security/code-scanning/26) | fixed | medium | `java/relative-path-command` | `app/src/studio/topt/webserver/ui/LegacyFolderPicker.java:1` | Executing a command with a relative path |
+| [#27](https://github.com/toptstudio/WebServer-Android/security/code-scanning/27) | fixed | medium | `java/relative-path-command` | `app/src/studio/topt/webserver/util/RootHelper.java:1` | Executing a command with a relative path |
+| [#28](https://github.com/toptstudio/WebServer-Android/security/code-scanning/28) | open | high | `java/android/cleartext-storage-filesystem` | `app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java:113` | Cleartext storage of sensitive information in the Android filesystem |
+| [#29](https://github.com/toptstudio/WebServer-Android/security/code-scanning/29) | fixed | high | `java/android/cleartext-storage-filesystem` | `app/src/studio/topt/webserver/ui/MainActivity.java:1` | Cleartext storage of sensitive information in the Android filesystem |
 | [#30](https://github.com/toptstudio/WebServer-Android/security/code-scanning/30) | fixed | medium | `java/log-injection` | `app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java:43` | Log Injection |
 | [#31](https://github.com/toptstudio/WebServer-Android/security/code-scanning/31) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
 | [#32](https://github.com/toptstudio/WebServer-Android/security/code-scanning/32) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
@@ -56,14 +56,31 @@
 | [#38](https://github.com/toptstudio/WebServer-Android/security/code-scanning/38) | fixed | high | `java/tainted-arithmetic` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled data in arithmetic expression |
 | [#39](https://github.com/toptstudio/WebServer-Android/security/code-scanning/39) | fixed | high | `java/tainted-arithmetic` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled data in arithmetic expression |
 | [#40](https://github.com/toptstudio/WebServer-Android/security/code-scanning/40) | fixed | critical | `java/unsafe-cert-trust` | `app/src/studio/topt/webserver/server/ProbeHelper.java:1` | Unsafe certificate trust |
-| [#41](https://github.com/toptstudio/WebServer-Android/security/code-scanning/41) | open | medium | `java/relative-path-command` | `app/src/studio/topt/webserver/storage/StorageHelper.java:1` | Executing a command with a relative path |
-| [#42](https://github.com/toptstudio/WebServer-Android/security/code-scanning/42) | open | high | `java/weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:340` | Use of a broken or risky cryptographic algorithm |
+| [#41](https://github.com/toptstudio/WebServer-Android/security/code-scanning/41) | fixed | medium | `java/relative-path-command` | `app/src/studio/topt/webserver/storage/StorageHelper.java:1` | Executing a command with a relative path |
+| [#42](https://github.com/toptstudio/WebServer-Android/security/code-scanning/42) | fixed | high | `java/weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:340` | Use of a broken or risky cryptographic algorithm |
 | [#43](https://github.com/toptstudio/WebServer-Android/security/code-scanning/43) | fixed | high | `java/rsa-without-oaep` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:315` | Use of RSA algorithm without OAEP |
-| [#44](https://github.com/toptstudio/WebServer-Android/security/code-scanning/44) | open | high | `java/rsa-without-oaep` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:323` | Use of RSA algorithm without OAEP |
-| [#45](https://github.com/toptstudio/WebServer-Android/security/code-scanning/45) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
-| [#46](https://github.com/toptstudio/WebServer-Android/security/code-scanning/46) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
-| [#47](https://github.com/toptstudio/WebServer-Android/security/code-scanning/47) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
-| [#48](https://github.com/toptstudio/WebServer-Android/security/code-scanning/48) | open | high | `java/tainted-arithmetic` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled data in arithmetic expression |
+| [#44](https://github.com/toptstudio/WebServer-Android/security/code-scanning/44) | fixed | high | `java/rsa-without-oaep` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:323` | Use of RSA algorithm without OAEP |
+| [#45](https://github.com/toptstudio/WebServer-Android/security/code-scanning/45) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#46](https://github.com/toptstudio/WebServer-Android/security/code-scanning/46) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#47](https://github.com/toptstudio/WebServer-Android/security/code-scanning/47) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#48](https://github.com/toptstudio/WebServer-Android/security/code-scanning/48) | fixed | high | `java/tainted-arithmetic` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled data in arithmetic expression |
+| [#49](https://github.com/toptstudio/WebServer-Android/security/code-scanning/49) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#50](https://github.com/toptstudio/WebServer-Android/security/code-scanning/50) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#51](https://github.com/toptstudio/WebServer-Android/security/code-scanning/51) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#52](https://github.com/toptstudio/WebServer-Android/security/code-scanning/52) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#53](https://github.com/toptstudio/WebServer-Android/security/code-scanning/53) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#54](https://github.com/toptstudio/WebServer-Android/security/code-scanning/54) | fixed | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#55](https://github.com/toptstudio/WebServer-Android/security/code-scanning/55) | open | high | `java/weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:377` | Use of a broken or risky cryptographic algorithm |
+| [#56](https://github.com/toptstudio/WebServer-Android/security/code-scanning/56) | open | high | `java/rsa-without-oaep` | `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:366` | Use of RSA algorithm without OAEP |
+| [#57](https://github.com/toptstudio/WebServer-Android/security/code-scanning/57) | open | high | `java/potentially-weak-cryptographic-algorithm` | `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:2` | Use of a potentially broken or risky cryptographic algorithm |
+| [#58](https://github.com/toptstudio/WebServer-Android/security/code-scanning/58) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/AuthManager.java:1` | User-controlled bypass of sensitive method |
+| [#59](https://github.com/toptstudio/WebServer-Android/security/code-scanning/59) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#60](https://github.com/toptstudio/WebServer-Android/security/code-scanning/60) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#61](https://github.com/toptstudio/WebServer-Android/security/code-scanning/61) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#62](https://github.com/toptstudio/WebServer-Android/security/code-scanning/62) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#63](https://github.com/toptstudio/WebServer-Android/security/code-scanning/63) | open | high | `java/user-controlled-bypass` | `app/src/studio/topt/webserver/server/ServerHandler.java:1` | User-controlled bypass of sensitive method |
+| [#64](https://github.com/toptstudio/WebServer-Android/security/code-scanning/64) | open | high | `java/toctou-race-condition` | `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:3` | Time-of-check time-of-use race condition |
+| [#65](https://github.com/toptstudio/WebServer-Android/security/code-scanning/65) | open | medium | `java/android/missing-certificate-pinning` | `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:2` | Android missing certificate pinning |
 
 ## Full finding messages
 
@@ -132,7 +149,7 @@ This reciever doesn't verify intents it receives, and it is registered to receiv
 
 ### Alert #8 — java/android/sensitive-communication
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/8
@@ -141,7 +158,7 @@ This call may leak sensitive information.
 
 ### Alert #9 — java/potentially-weak-cryptographic-algorithm
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/9
@@ -150,7 +167,7 @@ Cryptographic algorithm SHA-1 may not be secure. Consider using a different algo
 
 ### Alert #10 — java/user-controlled-bypass
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/server/AuthManager.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/10
@@ -189,7 +206,7 @@ Sensitive method may not be executed depending on a this condition, which flows 
 
 ### Alert #14 — java/toctou-race-condition
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/14
@@ -198,7 +215,7 @@ This uses the state of fragments which is checked at a previous call. But these 
 
 ### Alert #15 — java/tainted-arithmetic
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/server/DebArchiveReader.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/15
@@ -225,7 +242,7 @@ This arithmetic expression depends on a user-provided value, potentially causing
 
 ### Alert #18 — java/tainted-arithmetic
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/server/UploadHandler.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/18
@@ -234,7 +251,7 @@ This arithmetic expression depends on a user-provided value, potentially causing
 
 ### Alert #19 — java/android/missing-certificate-pinning
 
-- State: open
+- State: fixed
 - Severity: medium
 - Location: `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/19
@@ -243,25 +260,21 @@ This network call does not implement certificate pinning. (no explicitly trusted
 
 ### Alert #20 — java/sensitive-log
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/util/AppLogger.java:68`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/20
 
 This potentially sensitive information is written to a log file.
 This potentially sensitive information is written to a log file.
-This potentially sensitive information is written to a log file.
-This potentially sensitive information is written to a log file.
 
 ### Alert #21 — java/sensitive-log
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/util/AppLogger.java:69`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/21
 
-This potentially sensitive information is written to a log file.
-This potentially sensitive information is written to a log file.
 This potentially sensitive information is written to a log file.
 This potentially sensitive information is written to a log file.
 
@@ -303,7 +316,7 @@ Command with a relative path 'su' is executed.
 
 ### Alert #26 — java/relative-path-command
 
-- State: open
+- State: fixed
 - Severity: medium
 - Location: `app/src/studio/topt/webserver/ui/LegacyFolderPicker.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/26
@@ -312,7 +325,7 @@ Command with a relative path 'su' is executed.
 
 ### Alert #27 — java/relative-path-command
 
-- State: open
+- State: fixed
 - Severity: medium
 - Location: `app/src/studio/topt/webserver/util/RootHelper.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/27
@@ -323,16 +336,14 @@ Command with a relative path 'su' is executed.
 
 - State: open
 - Severity: high
-- Location: `app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java:127`
+- Location: `app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java:113`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/28
 
-This stores the local file new FileOutputStream(...) containing sensitive data which was previously added.
-This stores the local file new FileOutputStream(...) containing sensitive data which was previously added.
 This stores the local file new FileOutputStream(...) containing sensitive data which was previously added.
 
 ### Alert #29 — java/android/cleartext-storage-filesystem
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/ui/MainActivity.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/29
@@ -449,7 +460,7 @@ Unsafe configuration of trusted certificates.
 
 ### Alert #41 — java/relative-path-command
 
-- State: open
+- State: fixed
 - Severity: medium
 - Location: `app/src/studio/topt/webserver/storage/StorageHelper.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/41
@@ -458,7 +469,7 @@ Command with a relative path 'su' is executed.
 
 ### Alert #42 — java/weak-cryptographic-algorithm
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:340`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/42
@@ -476,7 +487,7 @@ This specification is used to initialize an RSA cipher without OAEP padding.
 
 ### Alert #44 — java/rsa-without-oaep
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:323`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/44
@@ -485,7 +496,7 @@ This specification is used to initialize an RSA cipher without OAEP padding.
 
 ### Alert #45 — java/user-controlled-bypass
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/45
@@ -495,7 +506,7 @@ Sensitive method may not be executed depending on a this condition, which flows 
 
 ### Alert #46 — java/user-controlled-bypass
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/46
@@ -505,7 +516,7 @@ Sensitive method may not be executed depending on a this condition, which flows 
 
 ### Alert #47 — java/user-controlled-bypass
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/47
@@ -515,10 +526,174 @@ Sensitive method may not be executed depending on a this condition, which flows 
 
 ### Alert #48 — java/tainted-arithmetic
 
-- State: open
+- State: fixed
 - Severity: high
 - Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
 - Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/48
 
 This arithmetic expression depends on a user-provided value, potentially causing an overflow.
+
+### Alert #49 — java/user-controlled-bypass
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/49
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #50 — java/user-controlled-bypass
+
+- State: fixed
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/50
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #51 — java/user-controlled-bypass
+
+- State: fixed
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/51
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #52 — java/user-controlled-bypass
+
+- State: fixed
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/52
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #53 — java/user-controlled-bypass
+
+- State: fixed
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/53
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #54 — java/user-controlled-bypass
+
+- State: fixed
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/54
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #55 — java/weak-cryptographic-algorithm
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:377`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/55
+
+Cryptographic algorithm AES/CBC/PKCS5Padding is insecure. CBC mode with PKCS#5 or PKCS#7 padding is vulnerable to padding oracle attacks. Consider using GCM instead.
+
+### Alert #56 — java/rsa-without-oaep
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java:366`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/56
+
+This specification is used to initialize an RSA cipher without OAEP padding.
+
+### Alert #57 — java/potentially-weak-cryptographic-algorithm
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:2`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/57
+
+Cryptographic algorithm SHA-1 may not be secure. Consider using a different algorithm.
+
+### Alert #58 — java/user-controlled-bypass
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/AuthManager.java:1`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/58
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #59 — java/user-controlled-bypass
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/59
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #60 — java/user-controlled-bypass
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/60
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #61 — java/user-controlled-bypass
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/61
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #62 — java/user-controlled-bypass
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/62
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #63 — java/user-controlled-bypass
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/server/ServerHandler.java:1`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/63
+
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+Sensitive method may not be executed depending on a this condition, which flows from user-controlled value.
+
+### Alert #64 — java/toctou-race-condition
+
+- State: open
+- Severity: high
+- Location: `app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java:3`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/64
+
+This uses the state of currentFragments which is checked at a previous call. But these are not jointly synchronized.
+
+### Alert #65 — java/android/missing-certificate-pinning
+
+- State: open
+- Severity: medium
+- Location: `app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java:2`
+- Alert: https://github.com/toptstudio/WebServer-Android/security/code-scanning/65
+
+This network call does not implement certificate pinning. (no explicitly trusted domains)
 
