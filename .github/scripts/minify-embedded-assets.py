@@ -246,7 +246,6 @@ def minify_embedded_html_css_input(staging_dir: Path):
         minify_js=False,
         minify_css=True,
     )
-    output = normalize_html_eof(output)
     output_path.write_text(output, encoding="utf-8")
     print(f"Inline CSS minification produced {len(output)} characters.")
 
