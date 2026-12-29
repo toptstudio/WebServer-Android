@@ -29,17 +29,16 @@
 ## XML and SVG resource minification
 
 - Files inspected: 99
-- Files compacted: 1
-- Files already compact: 98
-- Bytes saved: 4,667
-- `app/res/layout/activity_cloudflare_api_token_guide.xml`: 16,915 -> 12,248 bytes
+- Files compacted: 0
+- Files already compact: 99
+- Bytes saved: 0
 - Readable Java formatting restored for the complete source tree using google-java-format 1.28.0.
 
 ## Java source minification
 Files scanned: 53
-Bytes before: 833986
-Bytes after: 651399
-Bytes saved: 182587 (21.89%)
+Bytes before: 833592
+Bytes after: 651095
+Bytes saved: 182497 (21.89%)
 Mode: write
 
 
