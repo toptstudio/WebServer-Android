@@ -19,7 +19,7 @@
 - Embedded WebIcons expressions preserved: 23.
 
 ## Documentation HTML minification
-- docs/index.html: 559242 -> 559145 bytes.
+- docs/index.html: 559145 -> 559145 bytes.
 
 ## JavaScript source minification
 - app/res/raw/web_ui_script.js: 95110 -> 95110 bytes.
