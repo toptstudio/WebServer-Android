@@ -142,7 +142,7 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
             "Workers Routes: Edit",
             "Global API Key",
             "Copy the token secret immediately",
-            "All zones from an account",
+            "All Zones from an account",
             "All accounts",
             "yourname@gmail.com's Account",
         ):
