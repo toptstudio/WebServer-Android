@@ -60,7 +60,7 @@ class AndroidKeystoreGcmTests(unittest.TestCase):
         self.assertIn("CloudflareHostingService onCreate entered", service)
         self.assertIn("CloudflareHostingService received action:", service)
         self.assertIn("Requested the local ServerService", service)
-        self.assertIn("Local Android origin accepted loopback connections", service)
+        self.assertIn("Local Android origin passed an HTTP status-line preflight", service)
         self.assertIn("Starting authenticated Cloudflare WebSocket connector", service)
         self.assertIn('CloudflareLogger.log(this,"Hosting","Hosting startup failed",e)', service)
 
