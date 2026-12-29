@@ -964,16 +964,6 @@ return"connection".equals(name)
 ||"upgrade".equals(name);
 }
 
-private static String join(List<String>values){
-StringBuilder out=new StringBuilder();
-for(String value:values){
-if(value==null)continue;
-if(out.length()>0)out.append(", ");
-out.append(value);
-}
-return out.toString();
-}
-
 private static void closeQuietly(Closeable closeable){
 if(closeable!=null)
 try{
