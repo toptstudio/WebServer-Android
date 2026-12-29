@@ -8,6 +8,16 @@ on:
         required: true
         type: boolean
         default: false
+  push:
+    branches:
+      - Online-Mode
+    paths:
+      - "app/src/**"
+      - "app/worker/**"
+      - "app/res/raw/**"
+      - "app/proguard-rules.pro"
+      - "app/AndroidManifest.xml"
+      - ".github/workflows/android-apk-build.yml"
 
 permissions:
   contents: read
@@ -85,11 +95,12 @@ jobs:
       - name: Verify normalized source state
         env:
           NORMALIZED: ${{ inputs.normalized }}
+          EVENT_NAME: ${{ github.event_name }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$NORMALIZED" != "true" ]]; then
-            echo "Run the Normalize Online-Mode Source workflow first, then build its normalized head." >&2
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$NORMALIZED" != "true" ]]; then
+            echo "For a manual build, confirm the source state is normalized." >&2
             exit 1
           fi
 

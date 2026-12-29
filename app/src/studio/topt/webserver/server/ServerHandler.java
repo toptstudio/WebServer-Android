@@ -217,9 +217,10 @@ public class ServerHandler implements Runnable {
       handleBrowserUnlock(rawIn, contentLength, contentType, authRequired);
       return;
     }
+    // Session revocation is limited to the socket address bound to the session cookie.
     // codeql[java/user-controlled-bypass]
     if ("POST".equals(method) && "auth-lock".equals(query.get("action"))) {
-      WebAuthSessionManager.revoke(browserSessionToken);
+      WebAuthSessionManager.revoke(browserSessionToken, clientAddress);
       String secureFlag = (toClient instanceof javax.net.ssl.SSLSocket) ? "; Secure" : "";
       // codeql[java/user-controlled-bypass]
       sendAuthJsonResponse(

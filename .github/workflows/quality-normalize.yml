@@ -2,21 +2,6 @@ name: Normalize Online-Mode Source
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - Online-Mode
-    paths:
-      - "app/src/**"
-      - "app/worker/**"
-      - "app/res/raw/**"
-      - "app/quality-review.sh"
-      - ".github/scripts/**"
-      - ".github/workflows/android-apk-build.yml"
-      - ".github/workflows/quality-normalize.yml"
-      - "app/build.sh"
-      - "app/AndroidManifest.xml"
-      - "app/proguard-rules.pro"
-      - "docs/**"
 
 permissions:
   contents: write

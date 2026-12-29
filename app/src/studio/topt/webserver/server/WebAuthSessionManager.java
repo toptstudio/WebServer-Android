@@ -52,8 +52,12 @@ public final class WebAuthSessionManager {
     return Math.max(0L, record.expiresAtElapsed - android.os.SystemClock.elapsedRealtime());
   }
 
-  public static void revoke(String token) {
-    if (token != null) SESSIONS.remove(token);
+  public static void revoke(String token, String clientAddress) {
+    if (token == null) return;
+    SessionRecord record = SESSIONS.get(token);
+    if (record == null) return;
+    if (!constantTimeEquals(record.clientAddress, normalizeClient(clientAddress))) return;
+    SESSIONS.remove(token, record);
   }
 
   public static void revokeAll() {
