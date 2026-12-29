@@ -225,7 +225,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
                 android:lineSpacingExtra="3dp"
-                android:text="Change All accounts to Include, then select the one Cloudflare account you will use for hosting. Choose the account that belongs to your login. It may be displayed with your email address, for example, yourname@gmail.com's Account. Do not leave All accounts selected."
+                android:text="Under Account resources, choose Include. In the account selector, replace All accounts with the single Cloudflare account you will use for hosting. Choose the account that belongs to your login. It may be displayed with your email address, for example, yourname@gmail.com's Account. Do not leave All accounts selected."
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 
@@ -297,7 +297,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
                 android:lineSpacingExtra="3dp"
-                android:text="Under Include, change All zones to All zones from an account. Then select the same Cloudflare account you chose under Account resources. This limits the token to zones in that one account instead of every zone across all your accounts. If you only want to allow one domain, choose Specific zone and select that domain instead."
+                android:text="Under Zone resources, choose Include. In the zone selector, replace All zones with All zones from an account. Then select the same Cloudflare account you chose under Account resources. This limits the token to zones in that one account instead of every zone across all your accounts. If you only want to allow one domain, choose Specific zone and select that domain instead."
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 

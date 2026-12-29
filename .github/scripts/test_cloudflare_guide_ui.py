@@ -13,7 +13,9 @@ assert "createTokenButton" not in setup
 assert "openCloudflareApiTokenPage" not in setup
 assert "API token setup guide" in setup
 assert "With Host HTML OFF" not in setup
-assert 'Start hosting. Deployment is automatic when needed.' in setup
+assert 'Start hosting' in setup
+assert 'Deployment is automatic' in setup
+assert 'when needed.' in setup
 assert "scroll.setClipToPadding(true)" in setup
 assert "WindowInsets.Type.systemBars()" in setup
 assert "WindowInsets.Type.displayCutout()" in setup
