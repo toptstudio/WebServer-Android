@@ -35,6 +35,8 @@ private static final int MAX_TOTAL_CHUNKS=100_000;
 private static final ConcurrentHashMap<String,String>activeUploadLocks=
 new ConcurrentHashMap<>();
 private static final Object ARCHIVE_PDF_CACHE_LOCK=new Object();
+private static final java.security.SecureRandom CSP_NONCE_RANDOM=
+new java.security.SecureRandom();
 
 public ServerHandler(Socket socket,Server owner){
 this.toClient=socket;
@@ -167,6 +169,9 @@ String authHeader=null;
 String cookieHeader=null;
 String rangeHeader=null;
 String hostHeader=null;
+String originHeader=null;
+String refererHeader=null;
+String forwardedProtoHeader=null;
 if(lines.length>0){
 String[]parts=lines[0].split(" ");
 if(parts.length>=2){
@@ -192,6 +197,12 @@ cookieHeader=line.substring(7).trim();
 rangeHeader=line.substring(6).trim();
 }else if(lower.startsWith("host:")){
 hostHeader=line.substring(5).trim();
+}else if(lower.startsWith("origin:")){
+originHeader=line.substring(7).trim();
+}else if(lower.startsWith("referer:")){
+refererHeader=line.substring(8).trim();
+}else if(lower.startsWith("x-forwarded-proto:")){
+forwardedProtoHeader=line.substring(18).trim();
 }
 }
 boolean authRequired=AuthManager.isAuthRequired();
@@ -212,6 +223,23 @@ serveFavicon();
 return;
 }
 Map<String,String>query=parseQueryParams(requestedPath);
+boolean authAction="auth-unlock".equals(query.get("action"))
+||"auth-lock".equals(query.get("action"));
+boolean browserWriteRequest="POST".equals(method)
+&&(originHeader!=null
+||refererHeader!=null
+||browserSessionToken!=null
+||authAction);
+if(browserWriteRequest
+&&!isSameOriginWriteRequest(
+originHeader,refererHeader,hostHeader,forwardedProtoHeader)){
+sendJsonHttpError(
+403,
+"Forbidden",
+"Cross-origin write requests are blocked.",
+"Cache-Control: no-store\\r\\nVary: Origin\\r\\n");
+return;
+}
 // codeql[java/user-controlled-bypass]
 if("POST".equals(method)&&"auth-unlock".equals(query.get("action"))){
 handleBrowserUnlock(rawIn,contentLength,contentType,authRequired);
@@ -1686,6 +1714,77 @@ return"unknown";
 }
 }
 
+
+private static String createCspNonce(){
+byte[]nonce=new byte[18];
+CSP_NONCE_RANDOM.nextBytes(nonce);
+StringBuilder encoded=new StringBuilder(nonce.length*2);
+for(byte value:nonce){
+int unsigned=value&0xff;
+if(unsigned<16)encoded.append('0');
+encoded.append(Integer.toHexString(unsigned));
+}
+Arrays.fill(nonce,(byte)0);
+return encoded.toString();
+}
+
+private boolean isSameOriginWriteRequest(
+String originHeader,String refererHeader,String hostHeader,String forwardedProtoHeader){
+String source=originHeader!=null&&!originHeader.trim().isEmpty()
+?originHeader.trim()
+:refererHeader==null?"":refererHeader.trim();
+if(source.isEmpty()||hostHeader==null||hostHeader.trim().isEmpty())return false;
+boolean originValue=originHeader!=null&&!originHeader.trim().isEmpty();
+try{
+URI sourceUri=new URI(source);
+if(!sourceUri.isAbsolute()
+||sourceUri.getHost()==null
+||sourceUri.getRawUserInfo()!=null)return false;
+String sourceScheme=sourceUri.getScheme().toLowerCase(Locale.ROOT);
+if(!"http".equals(sourceScheme)&&!"https".equals(sourceScheme))return false;
+if(originValue
+&&((sourceUri.getRawPath()!=null
+&&!sourceUri.getRawPath().isEmpty()
+&&!"/".equals(sourceUri.getRawPath()))
+||sourceUri.getRawQuery()!=null
+||sourceUri.getRawFragment()!=null))return false;
+String requestScheme=getRequestScheme(forwardedProtoHeader);
+if(!sourceScheme.equals(requestScheme))return false;
+URI requestAuthority=new URI("http://"+hostHeader.trim());
+if(requestAuthority.getHost()==null
+||requestAuthority.getRawUserInfo()!=null
+||requestAuthority.getRawQuery()!=null
+||requestAuthority.getRawFragment()!=null
+||(requestAuthority.getRawPath()!=null&&!requestAuthority.getRawPath().isEmpty()))return false;
+String sourceHost=normalizeOriginHost(sourceUri.getHost());
+String requestHost=normalizeOriginHost(requestAuthority.getHost());
+if(!sourceHost.equals(requestHost))return false;
+int sourcePort=sourceUri.getPort();
+if(sourcePort<0)sourcePort="https".equals(sourceScheme)?443:80;
+int requestPort=requestAuthority.getPort();
+if(requestPort<0)requestPort="https".equals(requestScheme)?443:80;
+return sourcePort==requestPort;
+}catch(Exception invalidOrigin){
+return false;
+}
+}
+
+private String getRequestScheme(String forwardedProtoHeader){
+if(toClient instanceof javax.net.ssl.SSLSocket)return "https";
+InetAddress peer=toClient==null?null:toClient.getInetAddress();
+if(peer!=null&&peer.isLoopbackAddress()&&forwardedProtoHeader!=null){
+String forwarded=forwardedProtoHeader.split(",",2)[0].trim().toLowerCase(Locale.ROOT);
+if("http".equals(forwarded)||"https".equals(forwarded))return forwarded;
+}
+return "http";
+}
+
+private static String normalizeOriginHost(String host){
+String value=host.toLowerCase(Locale.ROOT);
+if(value.indexOf(':')>=0)return value;
+return java.net.IDN.toASCII(value).toLowerCase(Locale.ROOT);
+}
+
 private void handleBrowserUnlock(
 InputStream input,long contentLength,String contentType,boolean authRequired)
 throws IOException{
@@ -2137,6 +2236,7 @@ boolean authRequired,
 boolean authenticated)
 throws IOException{
 List<StorageItem>items=storage.listDirectory(relPath);
+String cspNonce=createCspNonce();
 int totalCount=items.size();
 boolean truncated=totalCount>MAX_DIR_ITEMS;
 if(truncated)items=items.subList(0,MAX_DIR_ITEMS);
@@ -2170,13 +2270,17 @@ this.rawOut.write(
 "Cache-Control: no-store, no-cache, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n"
 .getBytes(StandardCharsets.UTF_8));
 this.rawOut.write(
-"Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob: data: chrome-extension:; object-src 'self' blob: data: chrome-extension:; media-src 'self' blob:\r\n"
+"Content-Security-Policy: default-src 'self'; script-src 'nonce-"+cspNonce+"'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'\\r\\n"
++"X-Content-Type-Options: nosniff\\r\\n"
++"X-Frame-Options: DENY\\r\\n"
++"Referrer-Policy: same-origin\\r\\n"
++"Permissions-Policy: camera=(), microphone=(), geolocation=()\\r\\n"
 .getBytes(StandardCharsets.UTF_8));
 this.rawOut.write("Connection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8));
 PrintWriter out=
 new PrintWriter(
 new BufferedWriter(new OutputStreamWriter(this.rawOut,StandardCharsets.UTF_8)));
-WebUiHtml.writeHtmlPrologue(out);
+WebUiHtml.writeHtmlPrologue(out,cspNonce);
 WebUiHtml.writeNoScriptFallback(out,items,absoluteBase,parentExists,parentEncoded);
 long freeSpaceForPage=getAvailableSpace(storage,relPath);
 long totalSpaceForPage=getTotalSpace(storage,relPath);
@@ -2194,7 +2298,8 @@ totalCount,
 0,
 MAX_DIR_ITEMS,
 freeSpaceForPage,
-totalSpaceForPage);
+totalSpaceForPage,
+cspNonce);
 out.flush();
 }
 
