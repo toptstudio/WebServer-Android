@@ -22,16 +22,16 @@
 - docs/index.html: 559145 -> 559145 bytes.
 
 ## JavaScript source minification
-- app/res/raw/web_ui_script.js: 89271 -> 89233 bytes (candidate: 89233; minified).
+- app/res/raw/web_ui_script.js: 89233 -> 89233 bytes (candidate: 89233; original retained; candidate was not smaller).
 - app/worker/worker.mjs: 9728 -> 9728 bytes (candidate: 9728; original retained; candidate was not smaller).
 - docs/sw.js: 2665 -> 2665 bytes (candidate: 2665; original retained; candidate was not smaller).
 - Java formatting completed for 51 source files.
 
 ## Java source minification
 Files scanned: 51
-Bytes before: 801286
-Bytes after: 645291
-Bytes saved: 155995 (19.47%)
+Bytes before: 801248
+Bytes after: 645277
+Bytes saved: 155971 (19.47%)
 
 
 Java source compaction keeps compiler line positions and preserves required comments and all literal contents.

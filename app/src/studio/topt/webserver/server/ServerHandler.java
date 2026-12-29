@@ -2266,8 +2266,8 @@ this.rawOut.write(
 this.rawOut.write(
 ("Content-Security-Policy: default-src 'self'; script-src 'nonce-"
 +cspNonce
-+"'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
-+" blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self';"
++"'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'"
++" data: blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self';"
 +" form-action 'self'; frame-ancestors 'none'\r\n"
 +"X-Content-Type-Options: nosniff\r\n"
 +"X-Frame-Options: DENY\r\n"
