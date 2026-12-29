@@ -80,14 +80,18 @@ public final class CloudflareLogger {
 
     private static void cleanupPersistedLogs(Context context) {
         if (persistedLogCleanupAttempted) return;
+        File internal = resolveInternalFile(context);
+        File legacy = resolveLegacyFile();
+        if (internal == null && legacy == null) return;
+        deleteWithoutReading(internal);
+        deleteWithoutReading(legacy);
         persistedLogCleanupAttempted = true;
-        deleteWithoutReading(resolveInternalFile(context));
-        deleteWithoutReading(resolveLegacyFile());
     }
 
     private static File resolveInternalFile(Context context) {
         try {
-            Context app = context == null ? null : context.getApplicationContext();
+            Context source = context == null ? GlobalVars.appContext : context;
+            Context app = source == null ? null : source.getApplicationContext();
             if (app == null) return null;
             return new File(new File(app.getFilesDir(), "logs"), FILE_NAME);
         } catch (RuntimeException ignored) {
