@@ -190,44 +190,6 @@ def compact_java(source: str) -> str:
     if pending_newlines:
         output.append("".join(pending_newlines))
     return "".join(output)
-def minify_roots(roots: list[Path]) -> tuple[int, int, int, list[str]]:
-    files = 0
-    before_total = 0
-    after_total = 0
-    skipped: list[str] = []
-    for root in roots:
-        if not root.exists():
-            raise FileNotFoundError(f"Java source root does not exist: {root}")
-        paths = [root] if root.is_file() else sorted(root.rglob("*.java"))
-        for path in paths:
-            if not path.is_file() or path.suffix != ".java":
-                continue
-            original = path.read_text(encoding="utf-8")
-            try:
-                compacted = compact_java(original)
-            except ValueError as error:
-                skipped.append(f"{path}: {error}")
-                continue
-            before = len(original.encode("utf-8"))
-            after = len(compacted.encode("utf-8"))
-            if after < before:
-                descriptor, temporary = tempfile.mkstemp(
-                    prefix=f".{path.name}.minify.", dir=str(path.parent)
-                )
-                try:
-                    with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as handle:
-                        handle.write(compacted)
-                    os.chmod(temporary, path.stat().st_mode)
-                    os.replace(temporary, path)
-                finally:
-                    if os.path.exists(temporary):
-                        os.unlink(temporary)
-            files += 1
-            before_total += before
-            after_total += min(before, after)
-    return files, before_total, after_total, skipped
-
-
 def minify_roots(
     roots: list[Path], *, write: bool = True
 ) -> tuple[int, int, int, list[str], list[str]]:
