@@ -1,1 +1,226 @@
-package studio.topt.webserver.server;import android.content.Context;import studio.topt.webserver.util.AppLogger;import org.json.JSONArray;import org.json.JSONObject;import java.io.*;import java.util.ArrayList;import java.util.Collections;import java.util.Iterator;import java.util.List;public class DiscoveryCache{private static final String CACHE_FILE="discovery_cache.json";private static final int MAX_ENTRIES=50;private final File cacheFile;public DiscoveryCache(Context context){cacheFile=new File(context.getCacheDir(),CACHE_FILE);}public static class CachedServer{public final String ip;public final int port;public final long lastSeen;public CachedServer(String ip,int port,long lastSeen){this.ip=ip;this.port=port;this.lastSeen=lastSeen;}}public synchronized List<CachedServer>loadAll(){List<CachedServer>list=new ArrayList<>();if(!cacheFile.exists())return list;try{String content=readFileToString(cacheFile);JSONArray arr=new JSONArray(content);for(int i=0;i<arr.length();i++){JSONObject obj=arr.getJSONObject(i);list.add(new CachedServer(obj.getString("ip"),obj.optInt("port",0),obj.optLong("lastSeen",0)));}Collections.sort(list,(a,b)->Long.compare(b.lastSeen,a.lastSeen));}catch(Exception e){AppLogger.log("DiscoveryCache","Failed to load cache",e);}return list;}public synchronized void addOrUpdate(String ip,int port,long lastSeen){List<CachedServer>list=loadAll();Iterator<CachedServer>it=list.iterator();while(it.hasNext()){if(it.next().ip.equals(ip)){it.remove();break;}}list.add(new CachedServer(ip,port,lastSeen));if(list.size()>MAX_ENTRIES){list=list.subList(list.size()-MAX_ENTRIES,list.size());}saveList(list);}private void saveList(List<CachedServer>list){JSONArray arr=new JSONArray();for(CachedServer s:list){JSONObject obj=new JSONObject();try{obj.put("ip",s.ip);obj.put("port",s.port);obj.put("lastSeen",s.lastSeen);arr.put(obj);}catch(Exception ignored){}}try(FileOutputStream fos=new FileOutputStream(cacheFile)){fos.write(arr.toString().getBytes("UTF-8"));}catch(Exception e){AppLogger.log("DiscoveryCache","Failed to save cache",e);}}private String readFileToString(File file)throws IOException{try(FileInputStream fis=new FileInputStream(file);ByteArrayOutputStream bos=new ByteArrayOutputStream()){byte[]buf=new byte[4096];int len;while((len=fis.read(buf))!=-1){bos.write(buf,0,len);}return bos.toString("UTF-8");}}}
+package studio.topt.webserver.server;
+
+import android.content.Context;
+import android.util.AtomicFile;
+import studio.topt.webserver.util.AppLogger;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class DiscoveryCache {
+    private static final String CACHE_FILE = "discovery_cache.json";
+    private static final int MAX_ENTRIES = 50;
+    private static final long MAX_AGE_MS = 7L * 24L * 60L * 60L * 1000L;
+    private static final long ALLOWED_FUTURE_SKEW_MS = 5L * 60L * 1000L;
+    private static final Object CACHE_LOCK = new Object();
+
+    private final File cacheFile;
+
+    public DiscoveryCache(Context context) {
+        cacheFile = new File(context.getCacheDir(), CACHE_FILE);
+    }
+
+    public static class CachedServer {
+        public final String ip;
+        public final int port;
+        public final long lastSeen;
+
+        public CachedServer(String ip, int port, long lastSeen) {
+            this.ip = ip;
+            this.port = port;
+            this.lastSeen = lastSeen;
+        }
+    }
+
+    public List<CachedServer> loadAll() {
+        synchronized (CACHE_LOCK) {
+            List<CachedServer> list = new ArrayList<>();
+            if (!cacheFile.isFile()) return list;
+
+            try {
+                JSONArray array = new JSONArray(readFileToString(cacheFile));
+                Map<String, CachedServer> unique = new LinkedHashMap<>();
+                long now = System.currentTimeMillis();
+
+                for (int i = 0; i < array.length(); i++) {
+                    JSONObject item = array.optJSONObject(i);
+                    if (item == null) continue;
+                    String ip = item.optString("ip", "").trim();
+                    int port = item.optInt("port", 0);
+                    long lastSeen = item.optLong("lastSeen", 0L);
+
+                    if (!isValidIp(ip) || port < 1 || port > 65535
+                            || lastSeen <= 0L
+                            || lastSeen > now + ALLOWED_FUTURE_SKEW_MS
+                            || now - lastSeen > MAX_AGE_MS) {
+                        continue;
+                    }
+
+                    String key = endpointKey(ip, port);
+                    CachedServer previous = unique.get(key);
+                    if (previous == null || lastSeen > previous.lastSeen) {
+                        unique.put(key, new CachedServer(ip, port, lastSeen));
+                    }
+                }
+
+                list.addAll(unique.values());
+                sortNewestFirst(list);
+                if (list.size() > MAX_ENTRIES) {
+                    list = new ArrayList<>(list.subList(0, MAX_ENTRIES));
+                }
+
+                if (list.size() != array.length()) {
+                    saveListLocked(list);
+                }
+            } catch (Exception e) {
+                AppLogger.log("DiscoveryCache", "Invalid discovery cache; clearing it", e);
+                new AtomicFile(cacheFile).delete();
+                return new ArrayList<>();
+            }
+            return list;
+        }
+    }
+
+    public void addOrUpdate(String ip, int port, long lastSeen) {
+        if (!isValidIp(ip) || port < 1 || port > 65535 || lastSeen <= 0L) return;
+        synchronized (CACHE_LOCK) {
+            List<CachedServer> list = loadAllLocked();
+            String key = endpointKey(ip, port);
+            Iterator<CachedServer> iterator = list.iterator();
+            while (iterator.hasNext()) {
+                CachedServer current = iterator.next();
+                if (endpointKey(current.ip, current.port).equals(key)) {
+                    iterator.remove();
+                }
+            }
+            list.add(new CachedServer(ip, port, lastSeen));
+            sortNewestFirst(list);
+            if (list.size() > MAX_ENTRIES) {
+                list = new ArrayList<>(list.subList(0, MAX_ENTRIES));
+            }
+            saveListLocked(list);
+        }
+    }
+
+    public void remove(String ip, int port) {
+        if (ip == null || port < 1 || port > 65535) return;
+        synchronized (CACHE_LOCK) {
+            List<CachedServer> list = loadAllLocked();
+            String key = endpointKey(ip, port);
+            boolean changed = false;
+            Iterator<CachedServer> iterator = list.iterator();
+            while (iterator.hasNext()) {
+                CachedServer current = iterator.next();
+                if (endpointKey(current.ip, current.port).equals(key)) {
+                    iterator.remove();
+                    changed = true;
+                }
+            }
+            if (changed) saveListLocked(list);
+        }
+    }
+
+    private List<CachedServer> loadAllLocked() {
+        List<CachedServer> list = new ArrayList<>();
+        if (!cacheFile.isFile()) return list;
+        try {
+            JSONArray array = new JSONArray(readFileToString(cacheFile));
+            long now = System.currentTimeMillis();
+            Map<String, CachedServer> unique = new LinkedHashMap<>();
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject item = array.optJSONObject(i);
+                if (item == null) continue;
+                String ip = item.optString("ip", "").trim();
+                int port = item.optInt("port", 0);
+                long lastSeen = item.optLong("lastSeen", 0L);
+                if (!isValidIp(ip) || port < 1 || port > 65535
+                        || lastSeen <= 0L
+                        || lastSeen > now + ALLOWED_FUTURE_SKEW_MS
+                        || now - lastSeen > MAX_AGE_MS) {
+                    continue;
+                }
+                String key = endpointKey(ip, port);
+                CachedServer previous = unique.get(key);
+                if (previous == null || lastSeen > previous.lastSeen) {
+                    unique.put(key, new CachedServer(ip, port, lastSeen));
+                }
+            }
+            list.addAll(unique.values());
+            sortNewestFirst(list);
+            if (list.size() > MAX_ENTRIES) {
+                return new ArrayList<>(list.subList(0, MAX_ENTRIES));
+            }
+        } catch (Exception e) {
+            AppLogger.log("DiscoveryCache", "Failed to read discovery cache", e);
+        }
+        return list;
+    }
+
+    private void saveListLocked(List<CachedServer> list) {
+        JSONArray array = new JSONArray();
+        for (CachedServer server : list) {
+            JSONObject item = new JSONObject();
+            try {
+                item.put("ip", server.ip);
+                item.put("port", server.port);
+                item.put("lastSeen", server.lastSeen);
+                array.put(item);
+            } catch (Exception ignored) {}
+        }
+
+        AtomicFile atomic = new AtomicFile(cacheFile);
+        FileOutputStream output = null;
+        try {
+            output = atomic.startWrite();
+            output.write(array.toString().getBytes("UTF-8"));
+            output.getFD().sync();
+            atomic.finishWrite(output);
+        } catch (Exception e) {
+            if (output != null) atomic.failWrite(output);
+            AppLogger.log("DiscoveryCache", "Failed to save discovery cache", e);
+        }
+    }
+
+    private static boolean isValidIp(String ip) {
+        if (ip == null || ip.isEmpty() || ip.length() > 64) return false;
+        if (!ip.matches("[0-9A-Fa-f:.%A-Za-z0-9_-]+")) return false;
+        try {
+            InetAddress address = InetAddress.getByName(ip);
+            return address.getAddress().length == 4 || address.getAddress().length == 16;
+        } catch (UnknownHostException e) {
+            return false;
+        }
+    }
+
+    private static String endpointKey(String ip, int port) {
+        return ip.toLowerCase(java.util.Locale.ROOT) + ":" + port;
+    }
+
+    private static void sortNewestFirst(List<CachedServer> list) {
+        Collections.sort(list, (first, second) ->
+                Long.compare(second.lastSeen, first.lastSeen));
+    }
+
+    private static String readFileToString(File file) throws Exception {
+        try (FileInputStream input = new FileInputStream(file);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int length;
+            while ((length = input.read(buffer)) != -1) {
+                output.write(buffer, 0, length);
+            }
+            return output.toString("UTF-8");
+        }
+    }
+}
