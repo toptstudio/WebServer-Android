@@ -1,4 +1,4 @@
-name: Report open CodeQL alerts
+name: Report CodeQL alerts
 
 on:
   workflow_dispatch:
@@ -7,30 +7,185 @@ on:
       - Online-Mode
     paths:
       - ".github/workflows/report-codeql-alerts.yml"
+  schedule:
+    - cron: "17 3 * * 1"
 
 permissions:
+  contents: write
   security-events: read
-  contents: read
+
+concurrency:
+  group: codeql-alert-report-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   report:
+    name: Collect and publish CodeQL alert inventory
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: List every open code-scanning alert in numeric order
+      - name: Check out Online-Mode
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Collect open, dismissed, and fixed CodeQL alerts
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          echo "OPEN_CODEQL_ALERTS_BEGIN"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts?state=open&per_page=100" \
-            --jq '.[] | [
-              (.number|tostring),
-              (.rule.security_severity_level // .rule.severity // "unknown"),
-              (.rule.description // .rule.id // "Unknown rule"),
-              (.most_recent_instance.location.path // ""),
-              ((.most_recent_instance.location.start_line // 0)|tostring),
-              (.most_recent_instance.message.text // "")
-            ] | @tsv' | sort -n -k1,1
-          echo "OPEN_CODEQL_ALERTS_END"
+          mkdir -p /tmp/codeql-alert-pages security-reports
+          for state in open dismissed fixed; do
+            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/code-scanning/alerts?state=$state&per_page=100" \
+              > "/tmp/codeql-alert-pages/$state.json"
+          done
+
+      - name: Build Markdown, JSON, and CSV inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import csv
+          import json
+          import os
+          from collections import Counter
+          from pathlib import Path
+
+          root = Path("/tmp/codeql-alert-pages")
+          alerts = []
+          for state in ("open", "dismissed", "fixed"):
+              raw = json.loads((root / f"{state}.json").read_text(encoding="utf-8"))
+              pages = raw if isinstance(raw, list) else [raw]
+              for page in pages:
+                  if isinstance(page, list):
+                      alerts.extend(item for item in page if isinstance(item, dict) and "number" in item)
+                  elif isinstance(page, dict) and "number" in page:
+                      alerts.append(page)
+
+          unique = {}
+          for alert in alerts:
+              unique[(alert.get("number"), alert.get("state"))] = alert
+          alerts = sorted(unique.values(), key=lambda a: (int(a.get("number", 0)), a.get("state", "")))
+
+          def fields(alert):
+              rule = alert.get("rule") or {}
+              instance = alert.get("most_recent_instance") or {}
+              location = instance.get("location") or {}
+              message = instance.get("message") or {}
+              severity = rule.get("security_severity_level") or rule.get("severity") or "unknown"
+              return {
+                  "number": alert.get("number", ""),
+                  "state": alert.get("state", "unknown"),
+                  "rule_id": rule.get("id", "unknown"),
+                  "description": rule.get("description") or rule.get("name") or "No rule description",
+                  "severity": severity,
+                  "security_severity": rule.get("security_severity_level", ""),
+                  "path": location.get("path", ""),
+                  "start_line": location.get("start_line", ""),
+                  "end_line": location.get("end_line", ""),
+                  "message": message.get("text", ""),
+                  "html_url": alert.get("html_url") or f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/security/code-scanning/{alert.get('number')}",
+                  "ref": instance.get("ref", ""),
+                  "commit_sha": instance.get("commit_sha", ""),
+                  "created_at": alert.get("created_at", ""),
+                  "updated_at": alert.get("updated_at", ""),
+                  "fixed_at": alert.get("fixed_at", ""),
+                  "dismissed_at": alert.get("dismissed_at", ""),
+                  "dismissed_reason": alert.get("dismissed_reason", ""),
+              }
+
+          rows = [fields(a) for a in alerts]
+          out = Path("security-reports")
+          (out / "codeql-alerts.json").write_text(
+              json.dumps(rows, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+          )
+          csv_path = out / "codeql-alerts.csv"
+          columns = list(rows[0].keys()) if rows else [
+              "number", "state", "rule_id", "description", "severity", "security_severity",
+              "path", "start_line", "end_line", "message", "html_url", "ref", "commit_sha",
+              "created_at", "updated_at", "fixed_at", "dismissed_at", "dismissed_reason"
+          ]
+          with csv_path.open("w", newline="", encoding="utf-8") as handle:
+              writer = csv.DictWriter(handle, fieldnames=columns)
+              writer.writeheader()
+              writer.writerows(rows)
+
+          counts = Counter(row["state"] for row in rows)
+          open_severity = Counter(row["severity"] for row in rows if row["state"] == "open")
+          md = [
+              "# CodeQL alert inventory",
+              "",
+              f"- Repository: `{os.environ['GITHUB_REPOSITORY']}`",
+              f"- Branch scanned: `{os.environ.get('GITHUB_REF_NAME', 'unknown')}`",
+              f"- Source commit for this report run: `{os.environ.get('GITHUB_SHA', 'unknown')}`",
+              f"- Generated (UTC): `{os.environ.get('REPORT_GENERATED_AT', 'see workflow run')}`",
+              f"- Total alert records: **{len(rows)}**",
+              f"- Open: **{counts.get('open', 0)}** | Dismissed: **{counts.get('dismissed', 0)}** | Fixed: **{counts.get('fixed', 0)}**",
+              "",
+              "## Open alert severity",
+              "",
+          ]
+          if open_severity:
+              for severity, count in sorted(open_severity.items()):
+                  md.append(f"- {severity}: {count}")
+          else:
+              md.append("- No open CodeQL alerts were returned by the API.")
+          md += [
+              "",
+              "## Alert details",
+              "",
+              "| Alert | State | Severity | Rule ID | Location | Description |",
+              "|---:|---|---|---|---|---|",
+          ]
+          for row in rows:
+              location = row["path"] or "—"
+              if row["start_line"]:
+                  location += f":{row['start_line']}"
+              description = str(row["description"]).replace("|", "\\|").replace("\n", " ")
+              md.append(
+                  f"| [#{row['number']}]({row['html_url']}) | {row['state']} | {row['severity']} | "
+                  f"`{row['rule_id']}` | `{location}` | {description} |"
+              )
+          md += [
+              "",
+              "## Full finding messages",
+              "",
+          ]
+          for row in rows:
+              md += [
+                  f"### Alert #{row['number']} — {row['rule_id']}",
+                  "",
+                  f"- State: {row['state']}",
+                  f"- Severity: {row['severity']}",
+                  f"- Location: `{row['path']}:{row['start_line']}`",
+                  f"- Alert: {row['html_url']}",
+                  "",
+                  (row["message"] or "No instance message was supplied.").replace("\r", ""),
+                  "",
+              ]
+          (out / "codeql-alerts.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+          print(f"Collected {len(rows)} CodeQL alerts: {dict(counts)}")
+          PY
+
+      - name: Publish report files as a workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: codeql-alert-inventory-${{ github.sha }}
+          path: security-reports/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Commit the current inventory to the repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add security-reports/codeql-alerts.md security-reports/codeql-alerts.json security-reports/codeql-alerts.csv
+          if git diff --cached --quiet; then
+            echo "The committed CodeQL alert inventory is already current."
+            exit 0
+          fi
+          git commit -m "Publish generated CodeQL alert inventory"
+          git push origin "HEAD:$GITHUB_REF_NAME"
