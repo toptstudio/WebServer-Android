@@ -25,7 +25,7 @@ class EmbeddedAssetMinifierTests(unittest.TestCase):
         self.assertEqual(value, "body{color:red};")
 
     def test_decodes_java_escapes(self):
-        source = 'class A { static final String HTML = "<p>one\ntwo</p>"; }'
+        source = 'class A { static final String HTML = "<p>one\\ntwo</p>"; }'
         value, _, _ = MINIFIER.parse_java_constant(source, "HTML")
         self.assertEqual(value, "<p>one\ntwo</p>")
 
