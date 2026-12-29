@@ -29,9 +29,11 @@
 
 ## Java source minification
 Files scanned: 51
-Bytes before: 801586
-Bytes after: 645517
-Bytes saved: 156069 (19.47%)
+Bytes before: 801311
+Bytes after: 645296
+Bytes saved: 156015 (19.47%)
 Mode: write
 
-Java source compaction keeps compiler line positions and preserves required comments and all literal contents.
+
+Every Java file is preflighted before changes; the report records its byte-level result.
+String, character, and text-block contents plus original CR/LF line endings are preserved.
