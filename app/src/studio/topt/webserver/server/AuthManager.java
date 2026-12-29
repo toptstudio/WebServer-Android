@@ -1,26 +1,63 @@
-package studio.topt.webserver.server;import android.util.Base64;import org.json.JSONObject;import java.nio.charset.StandardCharsets;import java.security.MessageDigest;import java.security.SecureRandom;import java.util.ArrayDeque;import java.util.Arrays;import java.util.Map;import java.util.concurrent.ConcurrentHashMap;import javax.crypto.Mac;import javax.crypto.spec.SecretKeySpec;public final class AuthManager{private static final int PASSWORD_ITERATIONS=210_000;private static final int HASH_BYTES=32;private static final int SALT_BYTES=16;private static final int MIN_PASSWORD_LENGTH=12;private static final int MAX_PASSWORD_LENGTH=128;private static final long ATTEMPT_WINDOW_MS=5L*60L*1000L;private static final int MAX_FAILURES=5;private static final long BASE_LOCKOUT_MS=60L*1000L;private static final long MAX_LOCKOUT_MS=15L*60L*1000L;private static final SecureRandom RANDOM=new SecureRandom();private static final ConcurrentHashMap<String,AttemptState>ATTEMPTS=new ConcurrentHashMap<>();private static volatile CredentialRecord credential=CredentialRecord.disabled();private static volatile boolean legacyMigrationRequired;private AuthManager(){}public static synchronized void loadFromJson(JSONObject json){if(json==null){credential=CredentialRecord.disabled();legacyMigrationRequired=false;return;}String user=json.optString("username","");if(json.optBoolean("secure_mode_corrupt",false)){credential=new CredentialRecord(user,"","",0,true);legacyMigrationRequired=false;return;}String hash=json.optString("password_hash","");String salt=json.optString("password_salt","");int iterations=json.optInt("password_iterations",0);boolean hasHashMetadata=json.has("password_hash")||json.has("password_salt")||json.has("password_iterations");if(!hash.isEmpty()&&!salt.isEmpty()&&iterations>=100_000&&iterations<=1_000_000){credential=new CredentialRecord(user,hash,salt,iterations,true);legacyMigrationRequired=json.has("password");return;}String legacyPassword=json.optString("password","");if(!user.isEmpty()&&!legacyPassword.isEmpty()&&!hasHashMetadata){credential=createRecord(user,legacyPassword);legacyMigrationRequired=true;return;}if(hasHashMetadata){credential=new CredentialRecord(user,hash,salt,iterations,true);legacyMigrationRequired=false;}else{credential=CredentialRecord.disabled();legacyMigrationRequired=json.has("password");}}public static boolean consumeLegacyMigrationFlag(){boolean value=legacyMigrationRequired;legacyMigrationRequired=false;return value;}public static synchronized void saveToJson(JSONObject json){if(json==null)return;CredentialRecord current=credential;try{if(current.enabled){json.put("username",current.username==null?"":current.username);json.put("password_hash",current.hashEncoded==null?"":current.hashEncoded);json.put("password_salt",current.saltEncoded==null?"":current.saltEncoded);json.put("password_iterations",current.iterations);if(current.hashEncoded!=null&&!current.hashEncoded.isEmpty()&&current.saltEncoded!=null&&!current.saltEncoded.isEmpty()&&current.iterations>=100_000){json.remove("secure_mode_corrupt");}else{json.put("secure_mode_corrupt",true);}}else{json.put("username","");json.remove("password_hash");json.remove("password_salt");json.remove("password_iterations");json.remove("secure_mode_corrupt");}json.remove("password");}catch(Exception ignored){}}public static synchronized void failClosed(){credential=new CredentialRecord("","","",0,true);legacyMigrationRequired=false;ATTEMPTS.clear();WebAuthSessionManager.revokeAll();}public static boolean isAuthRequired(){return credential.enabled;}public static String getUsername(){String user=credential.username;return user==null?"":user;}public static synchronized void saveCredentials(String user,String pass){validateUsername(user);validateNewPassword(pass);credential=createRecord(user,pass);ATTEMPTS.clear();WebAuthSessionManager.revokeAll();}public static synchronized void updateUsername(String user){validateUsername(user);CredentialRecord current=credential;if(!current.enabled)throw new IllegalStateException("Secure Mode is not configured");credential=new CredentialRecord(user,current.hashEncoded,current.saltEncoded,current.iterations,true);ATTEMPTS.clear();WebAuthSessionManager.revokeAll();}public static synchronized void clearCredentials(){credential=CredentialRecord.disabled();ATTEMPTS.clear();WebAuthSessionManager.revokeAll();}public static boolean authenticate(String user,String pass){return authenticate(user,pass,"unknown");}public static boolean authenticate(String user,String pass,String clientKey){CredentialRecord current=credential;if(!current.enabled||current.hashEncoded==null||current.saltEncoded==null)return false;String key=normalizeClientKey(clientKey);if(getLockoutRemainingSeconds(key)>0)return false;boolean match=false;char[]passwordChars=pass==null?new char[0]:pass.toCharArray();byte[]salt=null;byte[]expected=null;byte[]actual=null;try{boolean usernameMatches=constantTimeEquals(current.username,user==null?"":user);salt=Base64.decode(current.saltEncoded,Base64.NO_WRAP);expected=Base64.decode(current.hashEncoded,Base64.NO_WRAP);if(salt.length==SALT_BYTES&&expected.length==HASH_BYTES&&current.iterations>=100_000&&current.iterations<=1_000_000){actual=pbkdf2HmacSha256(passwordChars,salt,current.iterations,HASH_BYTES);boolean passwordMatches=MessageDigest.isEqual(expected,actual);match=usernameMatches&passwordMatches;}}catch(Exception ignored){match=false;}finally{Arrays.fill(passwordChars,'\0');if(salt!=null)Arrays.fill(salt,(byte)0);if(expected!=null)Arrays.fill(expected,(byte)0);if(actual!=null)Arrays.fill(actual,(byte)0);}if(match){ATTEMPTS.remove(key);return true;}recordFailure(key);return false;}public static boolean checkAuthorization(String authHeader){
+package studio.topt.webserver.server;import android.util.Base64;import org.json.JSONObject;import java.nio.charset.StandardCharsets;import java.security.MessageDigest;import java.security.SecureRandom;import java.util.ArrayDeque;import java.util.Arrays;import java.util.Map;import java.util.concurrent.ConcurrentHashMap;import javax.crypto.Mac;import javax.crypto.spec.SecretKeySpec;public final class AuthManager{private static final int PASSWORD_ITERATIONS=210_000;private static final int HASH_BYTES=32;private static final int SALT_BYTES=16;private static final int MIN_PASSWORD_LENGTH=12;private static final int MAX_PASSWORD_LENGTH=128;private static final long ATTEMPT_WINDOW_MS=5L*60L*1000L;private static final int MAX_FAILURES=5;private static final long BASE_LOCKOUT_MS=60L*1000L;private static final long MAX_LOCKOUT_MS=15L*60L*1000L;private static final SecureRandom RANDOM=new SecureRandom();private static final ConcurrentHashMap<String,AttemptState>ATTEMPTS=new ConcurrentHashMap<>();private static volatile CredentialRecord credential=CredentialRecord.disabled();private static volatile boolean legacyMigrationRequired;private AuthManager(){}public static synchronized void loadFromJson(JSONObject json){if(json==null){credential=CredentialRecord.disabled();legacyMigrationRequired=false;return;}String user=json.optString("username","");if(json.optBoolean("secure_mode_corrupt",false)){credential=new CredentialRecord(user,"","",0,true);legacyMigrationRequired=false;return;}String hash=json.optString("password_hash","");String salt=json.optString("password_salt","");int iterations=json.optInt("password_iterations",0);boolean hasHashMetadata=json.has("password_hash")||json.has("password_salt")||json.has("password_iterations");if(!hash.isEmpty()&&!salt.isEmpty()&&iterations>=100_000&&iterations<=1_000_000){credential=new CredentialRecord(user,hash,salt,iterations,true);legacyMigrationRequired=json.has("password");return;}String legacyPassword=json.optString("password","");if(!user.isEmpty()&&!legacyPassword.isEmpty()&&!hasHashMetadata){credential=createRecord(user,legacyPassword);legacyMigrationRequired=true;return;}if(hasHashMetadata){credential=new CredentialRecord(user,hash,salt,iterations,true);legacyMigrationRequired=false;}else{credential=CredentialRecord.disabled();legacyMigrationRequired=json.has("password");}}public static boolean consumeLegacyMigrationFlag(){boolean value=legacyMigrationRequired;legacyMigrationRequired=false;return value;}public static synchronized void saveToJson(JSONObject json){if(json==null)return;CredentialRecord current=credential;try{if(current.enabled){json.put("username",current.username==null?"":current.username);json.put("password_hash",current.hashEncoded==null?"":current.hashEncoded);json.put("password_salt",current.saltEncoded==null?"":current.saltEncoded);json.put("password_iterations",current.iterations);if(current.hashEncoded!=null&&!current.hashEncoded.isEmpty()&&current.saltEncoded!=null&&!current.saltEncoded.isEmpty()&&current.iterations>=100_000){json.remove("secure_mode_corrupt");}else{json.put("secure_mode_corrupt",true);}}else{json.put("username","");json.remove("password_hash");json.remove("password_salt");json.remove("password_iterations");json.remove("secure_mode_corrupt");}json.remove("password");}catch(Exception ignored){}}public static synchronized void failClosed(){credential=new CredentialRecord("","","",0,true);legacyMigrationRequired=false;ATTEMPTS.clear();WebAuthSessionManager.revokeAll();}public static boolean isAuthRequired(){return credential.enabled;}public static String getUsername(){String user=credential.username;return user==null?"":user;}public static synchronized void saveCredentials(String user,String pass){validateUsername(user);validateNewPassword(pass);credential=createRecord(user,pass);ATTEMPTS.clear();WebAuthSessionManager.revokeAll();}public static synchronized void updateUsername(String user){validateUsername(user);CredentialRecord current=credential;if(!current.enabled)throw new IllegalStateException("Secure Mode is not configured");credential=new CredentialRecord(user,current.hashEncoded,current.saltEncoded,current.iterations,true);ATTEMPTS.clear();WebAuthSessionManager.revokeAll();}public static synchronized void clearCredentials(){credential=CredentialRecord.disabled();ATTEMPTS.clear();WebAuthSessionManager.revokeAll();}public static boolean authenticate(String user,String pass){return authenticate(user,pass,"unknown");}public static boolean authenticate(String user,String pass,String clientKey){
+        return authenticateInternal(user,pass,clientKey,true);
+    }
+
+    private static boolean authenticateInternal(String user,String pass,String clientKey,boolean countFailure){
+        CredentialRecord current=credential;
+        if(!current.enabled||current.hashEncoded==null||current.saltEncoded==null)return false;
+        String key=normalizeClientKey(clientKey);
+        if(getLockoutRemainingSeconds(key)>0)return false;
+        boolean match=false;
+        char[]passwordChars=pass==null?new char[0]:pass.toCharArray();
+        byte[]salt=null;
+        byte[]expected=null;
+        byte[]actual=null;
+        try{
+            boolean usernameMatches=constantTimeEquals(current.username,user==null?"":user);
+            salt=Base64.decode(current.saltEncoded,Base64.NO_WRAP);
+            expected=Base64.decode(current.hashEncoded,Base64.NO_WRAP);
+            if(salt.length==SALT_BYTES&&expected.length==HASH_BYTES&&current.iterations>=100_000&&current.iterations<=1_000_000){
+                actual=pbkdf2HmacSha256(passwordChars,salt,current.iterations,HASH_BYTES);
+                boolean passwordMatches=MessageDigest.isEqual(expected,actual);
+                match=usernameMatches&passwordMatches;
+            }
+        }catch(Exception ignored){
+            match=false;
+        }finally{
+            Arrays.fill(passwordChars,'\\0');
+            if(salt!=null)Arrays.fill(salt,(byte)0);
+            if(expected!=null)Arrays.fill(expected,(byte)0);
+            if(actual!=null)Arrays.fill(actual,(byte)0);
+        }
+        if(match){
+            ATTEMPTS.remove(key);
+            return true;
+        }
+        if(countFailure)recordFailure(key);
+        return false;
+    }public static boolean checkAuthorization(String authHeader){
         return checkAuthorization(authHeader,"unknown");
     }
 
     public static boolean checkAuthorization(String authHeader,String clientKey){
         String decoded="";
-        byte[] decodedBytes=null;
-        try {
-            if(authHeader!=null&&authHeader.regionMatches(true,0,"Basic ",0,6)){
+        byte[]decodedBytes=null;
+        boolean basicAttempt=authHeader!=null&&authHeader.regionMatches(true,0,"Basic ",0,6);
+        try{
+            if(basicAttempt){
                 decodedBytes=Base64.decode(authHeader.substring(6).trim(),Base64.NO_WRAP);
                 decoded=new String(decodedBytes,StandardCharsets.UTF_8);
             }
-        } catch(Exception invalidHeader) {
-            // Invalid headers continue as empty credentials so they count toward the client lockout.
+        }catch(Exception invalidHeader){
+            // Malformed Basic credentials are still failed authentication attempts.
             decoded="";
-        } finally {
+        }finally{
             if(decodedBytes!=null)Arrays.fill(decodedBytes,(byte)0);
         }
-
         int colon=decoded.indexOf(':');
         String reqUser=colon>=0?decoded.substring(0,colon):decoded;
         String reqPass=colon>=0?decoded.substring(colon+1):"";
-        boolean accepted=authenticate(reqUser,reqPass,clientKey);
+        boolean accepted=authenticateInternal(reqUser,reqPass,clientKey,basicAttempt);
         decoded="";
         reqPass="";
         return accepted;
