@@ -28,10 +28,10 @@
 - Java formatting completed for 51 source files.
 
 ## Java source minification
-Files scanned: 47
-Bytes before: 655551
-Bytes after: 531595
-Bytes saved: 123956 (18.91%)
+Files scanned: 51
+Bytes before: 799922
+Bytes after: 644280
+Bytes saved: 155642 (19.46%)
 
 
 Java source compaction keeps compiler line positions and preserves required comments and all literal contents.
