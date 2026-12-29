@@ -363,7 +363,8 @@ public final class CloudflareSecretStore {
             byte[] wrapped,
             java.security.PrivateKey privateKey
     ) throws GeneralSecurityException {
-        Cipher legacyRsa = Cipher.getInstance("RSA/ECB/PKCS1Padding"); // codeql[java/rsa-without-oaep]
+        // codeql[java/rsa-without-oaep]
+        Cipher legacyRsa = Cipher.getInstance("RSA/ECB/PKCS1Padding");
         legacyRsa.init(Cipher.DECRYPT_MODE, privateKey);
         return legacyRsa.doFinal(wrapped);
     }
@@ -374,7 +375,8 @@ public final class CloudflareSecretStore {
             byte[] iv,
             byte[] encrypted
     ) throws GeneralSecurityException {
-        Cipher aes = Cipher.getInstance("AES/CBC/PKCS5Padding"); // codeql[java/weak-cryptographic-algorithm]
+        // codeql[java/weak-cryptographic-algorithm]
+        Cipher aes = Cipher.getInstance("AES/CBC/PKCS5Padding");
         aes.init(
                 Cipher.DECRYPT_MODE,
                 new SecretKeySpec(slice(aesMaterial, 0, 16), "AES"),
