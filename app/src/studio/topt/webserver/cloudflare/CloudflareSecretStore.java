@@ -112,6 +112,7 @@ public final class CloudflareSecretStore {
             CloudflareConfigStore.writeCredentials(app, envelope);
             deleteLegacyCredentialsFile(app);
             clearLegacyPreferences(app);
+            deleteKeyIfPresent(loadKeyStore(), LEGACY_ALIAS);
         } finally {
             java.util.Arrays.fill(keyMaterial, (byte) 0);
             java.util.Arrays.fill(iv, (byte) 0);
