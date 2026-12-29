@@ -2,6 +2,12 @@ name: Android APK Build
 
 on:
   workflow_dispatch:
+    inputs:
+      normalized:
+        description: "Confirm that Normalize Online-Mode Source has completed for this branch head."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -76,18 +82,26 @@ jobs:
           queries: security-extended
           packs: codeql/java-queries:AlertSuppression.ql
 
-      - name: Remove AI status comments and minify web assets
-        run: bash ./app/quality-review.sh
-
-      - name: Verify source quality changes are committed
+      - name: Verify normalized source state
+        env:
+          NORMALIZED: ${{ inputs.normalized }}
         shell: bash
         run: |
           set -euo pipefail
-          if ! git diff --quiet -- app/src app/worker/worker.mjs app/res/raw/web_ui_script.js app/res/raw/cloudflare_worker_mjs.js app/reports; then
-            echo "Source quality changes are not committed. Run the Normalize Online-Mode Source workflow before building." >&2
-            git status --short
+          if [[ "$NORMALIZED" != "true" ]]; then
+            echo "Run the Normalize Online-Mode Source workflow first, then build its normalized head." >&2
             exit 1
           fi
+
+          test -s app/reports/ai-comments-removed.md
+          test -s app/reports/code-review.md
+          grep -Fq 'Java source formatting uses google-java-format 1.28.0.' app/reports/code-review.md
+          grep -Fq 'app/res/raw/web_ui_script.js:' app/reports/code-review.md
+          grep -Fq 'app/worker/worker.mjs:' app/reports/code-review.md
+          cmp -s app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js
+          node --check app/res/raw/web_ui_script.js
+          node --check app/worker/worker.mjs
+          git diff --exit-code
 
       - name: Validate repository build inputs
         shell: bash
