@@ -19,7 +19,7 @@ on:
 
 permissions:
   contents: write
-  security-events: write
+  security-events: read
 
 concurrency:
   group: codeql-alert-report-${{ github.ref }}
@@ -36,59 +36,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
-
-      - name: Dismiss reviewed false positives and accepted compatibility risks
-        if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          dismiss_alert() {
-            local number="$1"
-            local expected_rule="$2"
-            local expected_path="$3"
-            local reason="$4"
-            local comment="$5"
-            local current state rule path response
-
-            current="$(gh api "repos/$GITHUB_REPOSITORY/code-scanning/alerts/$number")"
-            state="$(jq -r '.state' <<<"$current")"
-            if [[ "$state" != "open" ]]; then
-              echo "Alert #$number is already $state; leaving it unchanged."
-              return 0
-            fi
-
-            rule="$(jq -r '.rule.id' <<<"$current")"
-            path="$(jq -r '.most_recent_instance.location.path' <<<"$current")"
-            if [[ "$rule" != "$expected_rule" || "$path" != "$expected_path" ]]; then
-              echo "Refusing to dismiss alert #$number: it no longer matches the reviewed rule/path." >&2
-              echo "Expected: $expected_rule at $expected_path" >&2
-              echo "Actual:   $rule at $path" >&2
-              exit 1
-            fi
-
-            payload="$(jq -n --arg reason "$reason" --arg comment "$comment" '{state:"dismissed",dismissed_reason:$reason,dismissed_comment:$comment}')"
-            response="$(printf '%s\n' "$payload" | gh api --method PATCH "repos/$GITHUB_REPOSITORY/code-scanning/alerts/$number" --input -)"
-            [[ "$(jq -r '.state' <<<"$response")" == "dismissed" ]] || {
-              echo "GitHub did not confirm dismissal of alert #$number." >&2
-              exit 1
-            }
-            echo "Dismissed reviewed alert #$number ($expected_rule) as $reason."
-          }
-
-          # Exact alert identity checks prevent a recycled alert number from dismissing a different issue.
-          dismiss_alert 57 "java/potentially-weak-cryptographic-algorithm" "app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java" "false positive" "SHA-1 is mandated by RFC 6455 section 4.2.2 for Sec-WebSocket-Accept. It validates the WebSocket handshake challenge and cannot be replaced with SHA-256 without breaking protocol compatibility. No general-purpose signature or password hashing relies on SHA-1 here."
-          dismiss_alert 66 "java/weak-cryptographic-algorithm" "app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java" "false positive" "This AES-CBC path is read-only schema-v1 migration. HMAC-SHA256 is checked with constant-time comparison before CBC decryption, so unauthenticated ciphertext never reaches PKCS#5 padding processing. New credentials are stored using the authenticated schema-v2 format."
-          dismiss_alert 67 "java/rsa-without-oaep" "app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java" "won't fix" "RSA PKCS#1 is a read-only fallback for unwrapping app-private schema-v1 credentials during migration after an OAEP attempt fails. This local compatibility path is not exposed as a network decryption oracle. New credentials use RSA-OAEP."
-          dismiss_alert 69 "java/user-controlled-bypass" "app/src/studio/topt/webserver/server/ServerHandler.java" "false positive" "The auth-lock route only revokes the same client's HttpOnly browser-session token. It does not authenticate the caller, grant access, or bypass Secure Mode."
-          dismiss_alert 70 "java/user-controlled-bypass" "app/src/studio/topt/webserver/server/ServerHandler.java" "false positive" "The binary upload preflight calls enforceWriteAuthorization before parsing upload metadata or mutating upload state. The guard fails closed unless Secure Mode is configured and the request is authenticated."
-          dismiss_alert 71 "java/user-controlled-bypass" "app/src/studio/topt/webserver/server/ServerHandler.java" "false positive" "Chunked-upload finalization checks enforceWriteAuthorization before invoking handleFinalize. No storage write occurs when Secure Mode is absent or the request is unauthenticated."
-          dismiss_alert 72 "java/user-controlled-bypass" "app/src/studio/topt/webserver/server/ServerHandler.java" "false positive" "The general POST mutation handler verifies Secure Mode authorization before parsing or dispatching the request body. This conditional is the intended authorization gate, not a bypass."
-          dismiss_alert 73 "java/user-controlled-bypass" "app/src/studio/topt/webserver/server/ServerHandler.java" "false positive" "The auth-unlock route validates the submitted username and password through AuthManager.authenticate. Failed credentials return 401 or 429 before any session is created."
-          dismiss_alert 74 "java/user-controlled-bypass" "app/src/studio/topt/webserver/server/ServerHandler.java" "false positive" "WebAuthSessionManager.createSession is reached only after AuthManager.authenticate returns true for the submitted credentials. The failed-authentication branch returns before session creation."
-          dismiss_alert 75 "java/android/missing-certificate-pinning" "app/src/studio/topt/webserver/cloudflare/CloudflareApiClient.java" "won't fix" "Cloudflare API certificates are provider-managed and rotate. Static SPKI pinning is not suitable for this API; platform CA validation and HTTPS hostname verification remain enabled. This is a documented availability and trust-policy decision."
 
       - name: Collect open, dismissed, and fixed CodeQL alerts
         env:

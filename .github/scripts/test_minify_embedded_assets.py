@@ -33,6 +33,21 @@ class EmbeddedAssetMinifierTests(unittest.TestCase):
         value, _, _ = MINIFIER.parse_java_constant(updated, "CSS")
         self.assertEqual(value, "body{color:red}")
 
+    def test_round_trips_embedded_web_icon_expressions(self):
+        source = (
+            'class A { static final String FRAG_TOP = "<button>" + '
+            'WebIcons.MENU_TOGGLE + "</button>"; }'
+        )
+        pieces, _, _ = MINIFIER.parse_java_template_constant(source, "FRAG_TOP")
+        expressions = {}
+        marker_index = [0]
+        marked = MINIFIER.make_template_fragment(pieces, expressions, marker_index)
+        restored, seen = MINIFIER.restore_template_fragment(marked, expressions)
+        self.assertEqual(seen, ["E000"])
+        rebuilt, _ = MINIFIER.replace_java_template_constant(source, "FRAG_TOP", restored)
+        reparsed, _, _ = MINIFIER.parse_java_template_constant(rebuilt, "FRAG_TOP")
+        self.assertEqual(reparsed, pieces)
+
     def test_rejects_non_literal_java_expression(self):
         source = 'class A { static final String HTML = prefix + "text"; }'
         with self.assertRaises(ValueError):

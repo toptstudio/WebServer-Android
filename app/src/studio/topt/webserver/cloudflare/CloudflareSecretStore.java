@@ -14,7 +14,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 import java.security.MessageDigest;
@@ -36,14 +35,10 @@ public final class CloudflareSecretStore {
   private static final String LEGACY_FILE_NAME = "cloudflare_credentials.json";
   private static final int LEGACY_SCHEMA_VERSION = 1;
   private static final int SCHEMA_VERSION = 2;
-  private static final String LEGACY_CIPHER_NAME = "AES-128-CBC+HMAC-SHA256/RSA-2048";
   private static final String OAEP_SHA256_CIPHER_NAME =
       "AES-256-CTR+HMAC-SHA256/RSA-2048-OAEP-SHA256";
   private static final String OAEP_SHA1_CIPHER_NAME = "AES-256-CTR+HMAC-SHA256/RSA-2048-OAEP-SHA1";
   private static final String LEGACY_WRAPPED_KEY = "wrapped_key";
-  private static final String LEGACY_IV = "iv";
-  private static final String LEGACY_DATA = "data";
-  private static final String LEGACY_MAC = "mac";
   private static final int AES_KEY_BYTES = 32;
   private static final int HMAC_KEY_BYTES = 32;
   private static final int KEY_MATERIAL_BYTES = AES_KEY_BYTES + HMAC_KEY_BYTES;
@@ -56,6 +51,14 @@ public final class CloudflareSecretStore {
     public Credentials(String apiToken, String connectorSecret) {
       this.apiToken = apiToken;
       this.connectorSecret = connectorSecret;
+    }
+  }
+
+  public static final class ReconnectRequiredException extends SecurityException {
+    public ReconnectRequiredException() {
+      super(
+          "Saved Cloudflare credentials use an obsolete encryption format. "
+              + "Reconnect your Cloudflare account to store them with the current encryption.");
     }
   }
 
@@ -150,15 +153,9 @@ public final class CloudflareSecretStore {
       return null;
     }
 
-    Credentials migrated =
-        decryptLegacyV1(
-            decode(wrappedText),
-            decode(required(legacy.getString(LEGACY_IV, null))),
-            decode(required(legacy.getString(LEGACY_DATA, null))),
-            decode(required(legacy.getString(LEGACY_MAC, null))),
-            true);
-    save(app, migrated);
-    return migrated;
+    // This legacy storage format used RSA PKCS#1 v1.5 and AES-CBC.
+    // Never decrypt it in the current application; require reconnection instead.
+    throw new ReconnectRequiredException();
   }
 
   public static synchronized void clear(Context context) throws Exception {
@@ -207,20 +204,7 @@ public final class CloudflareSecretStore {
   private static Credentials decryptEnvelope(JSONObject envelope) throws Exception {
     int version = envelope.optInt("schema_version", -1);
     if (version == LEGACY_SCHEMA_VERSION) {
-      if (!LEGACY_CIPHER_NAME.equals(envelope.optString("cipher", ""))) {
-        throw new SecurityException(
-            "Legacy Cloudflare credentials use an unsupported cipher format");
-      }
-      if (!LEGACY_ALIAS.equals(envelope.optString("key_alias", ""))) {
-        throw new SecurityException(
-            "Legacy Cloudflare credential key alias does not match this app");
-      }
-      return decryptLegacyV1(
-          decode(required(envelope.optString("wrapped_key", null))),
-          decode(required(envelope.optString("iv", null))),
-          decode(required(envelope.optString("ciphertext", null))),
-          decode(required(envelope.optString("hmac_sha256", null))),
-          false);
+      throw new ReconnectRequiredException();
     }
     if (version != SCHEMA_VERSION) {
       throw new SecurityException("Unsupported Cloudflare credential JSON version: " + version);
@@ -287,85 +271,6 @@ public final class CloudflareSecretStore {
         java.util.Arrays.fill(clearBytes, (byte) 0);
       }
     }
-  }
-
-  private static Credentials decryptLegacyV1(
-      byte[] wrapped, byte[] iv, byte[] encrypted, byte[] expectedMac, boolean legacyPlaintext)
-      throws Exception {
-    KeyStore store = loadKeyStore();
-    java.security.PrivateKey privateKey =
-        (java.security.PrivateKey) store.getKey(LEGACY_ALIAS, null);
-    if (privateKey == null) {
-      throw new IllegalStateException(
-          "Legacy Cloudflare credential key is unavailable; reconnect the account");
-    }
-
-    byte[] aesMaterial;
-    try {
-      Cipher rsaOaep = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
-      rsaOaep.init(Cipher.DECRYPT_MODE, privateKey);
-      aesMaterial = rsaOaep.doFinal(wrapped);
-    } catch (GeneralSecurityException oaepFailure) {
-      // Only schema-v1 credentials reach this read-only compatibility fallback.
-      aesMaterial = unwrapLegacyPkcs1(wrapped, privateKey);
-    }
-    byte[] clearBytes = null;
-    try {
-      if (aesMaterial.length != 32 || iv.length != 16) {
-        throw new SecurityException(
-            "Legacy Cloudflare credentials have invalid encryption metadata");
-      }
-
-      // Authenticate the legacy ciphertext before any CBC decryption.
-      byte[] actualMac = hmac(slice(aesMaterial, 16, 16), concat(iv, encrypted));
-      if (!MessageDigest.isEqual(expectedMac, actualMac)) {
-        throw new SecurityException("Legacy Cloudflare credentials failed integrity verification");
-      }
-
-      clearBytes = decryptLegacyAesCbc(aesMaterial, iv, encrypted);
-      String clear = new String(clearBytes, StandardCharsets.UTF_8);
-      if (legacyPlaintext) {
-        int separator = clear.indexOf('\n');
-        if (separator <= 0 || separator == clear.length() - 1) {
-          throw new SecurityException("Legacy Cloudflare credentials are invalid");
-        }
-        return new Credentials(clear.substring(0, separator), clear.substring(separator + 1));
-      }
-
-      JSONObject payload = new JSONObject(clear);
-      Credentials credentials =
-          new Credentials(
-              payload.optString("api_token", ""), payload.optString("connector_secret", ""));
-      validate(credentials);
-      return credentials;
-    } finally {
-      java.util.Arrays.fill(aesMaterial, (byte) 0);
-      if (clearBytes != null) {
-        java.util.Arrays.fill(clearBytes, (byte) 0);
-      }
-    }
-  }
-
-  // Read-only schema-v1 compatibility. New credentials are always written with schema-v2
-  // encryption.
-  private static byte[] unwrapLegacyPkcs1(byte[] wrapped, java.security.PrivateKey privateKey)
-      throws GeneralSecurityException {
-    // codeql[java/rsa-without-oaep]
-    Cipher legacyRsa = Cipher.getInstance("RSA/ECB/PKCS1Padding");
-    legacyRsa.init(Cipher.DECRYPT_MODE, privateKey);
-    return legacyRsa.doFinal(wrapped);
-  }
-
-  // Schema-v1 ciphertext is authenticated with HMAC before this CBC-only legacy reader is called.
-  private static byte[] decryptLegacyAesCbc(byte[] aesMaterial, byte[] iv, byte[] encrypted)
-      throws GeneralSecurityException {
-    // codeql[java/weak-cryptographic-algorithm]
-    Cipher aes = Cipher.getInstance("AES/CBC/PKCS5Padding");
-    aes.init(
-        Cipher.DECRYPT_MODE,
-        new SecretKeySpec(slice(aesMaterial, 0, 16), "AES"),
-        new IvParameterSpec(iv));
-    return aes.doFinal(encrypted);
   }
 
   private static void validate(Credentials credentials) {

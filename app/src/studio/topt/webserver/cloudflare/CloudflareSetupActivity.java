@@ -841,7 +841,7 @@ public final class CloudflareSetupActivity extends Activity {
             CloudflareLogger.log(this, "Token", "Cloudflare API token verified successfully");
             setStatusFromBackground("Token verified. Saving credentials securely…");
             CloudflareSecretStore.Credentials previousCredentials =
-                CloudflareSecretStore.load(getApplicationContext());
+                loadCredentialsOrNull(getApplicationContext());
             String connectorSecret =
                 previousCredentials == null
                     ? CloudflareSecretStore.generateConnectorSecret()
@@ -1043,7 +1043,7 @@ public final class CloudflareSetupActivity extends Activity {
     executor.execute(
         () -> {
           try {
-            CloudflareSecretStore.Credentials previous = CloudflareSecretStore.load(this);
+            CloudflareSecretStore.Credentials previous = loadCredentialsOrNull(this);
             String connectorSecret =
                 previous == null
                     ? CloudflareSecretStore.generateConnectorSecret()
@@ -1129,6 +1129,15 @@ public final class CloudflareSetupActivity extends Activity {
       int read;
       while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
       return new String(output.toByteArray(), StandardCharsets.UTF_8);
+    }
+  }
+
+  private CloudflareSecretStore.Credentials loadCredentialsOrNull(
+      android.content.Context context) throws Exception {
+    try {
+      return CloudflareSecretStore.load(context);
+    } catch (CloudflareSecretStore.ReconnectRequiredException legacyCredentials) {
+      return null;
     }
   }
 

@@ -225,6 +225,8 @@ public class ServerHandler implements Runnable {
     if ("POST".equals(method) && "auth-lock".equals(query.get("action"))) {
       WebAuthSessionManager.revoke(browserSessionToken);
       String secureFlag = (toClient instanceof javax.net.ssl.SSLSocket) ? "; Secure" : "";
+      // Logout only revokes this browser's own session and clears its cookie.
+      // codeql[java/user-controlled-bypass]
       sendAuthJsonResponse(
           "{\"status\":\"ok\",\"authenticated\":false}",
           WebAuthSessionManager.COOKIE_NAME
@@ -240,6 +242,8 @@ public class ServerHandler implements Runnable {
           "Allow: GET, HEAD, POST\r\n");
       return;
     }
+    // Authorize every write request before selecting a storage or upload route.
+    if (!authorizeRequest("POST".equals(method), authRequired, authOk)) return;
     if (hostHeader != null) {
       CustomDomainManager.DomainEntry domainEntry =
           CustomDomainManager.match(GlobalVars.appContext, hostHeader);
@@ -276,10 +280,7 @@ public class ServerHandler implements Runnable {
       return;
     }
     if (GlobalVars.hostHtmlEnabled) {
-      if (isHostHtmlFileManagerApiRequest(method, query, contentType)) {
-        boolean hostApiWrite = !"GET".equals(method) && !"HEAD".equals(method);
-        if (hostApiWrite && !enforceWriteAuthorization(authRequired, authOk)) return;
-      } else {
+      if (!isHostHtmlFileManagerApiRequest(method, query, contentType)) {
         serveStaticSite(
             new StorageHelper(GlobalVars.appContext),
             requestedPath,
@@ -289,15 +290,12 @@ public class ServerHandler implements Runnable {
             authOk);
         return;
       }
-    } // This is upload routing only; enforceWriteAuthorization runs before reading or mutating
-    // upload state.
-    // codeql[java/user-controlled-bypass]
+    } // The request-wide authorization gate has already run before upload routing.
     if (method.equals("POST")
         && contentLength > 0
         && !"chunk".equals(query.get("action"))
         && contentType != null
         && contentType.toLowerCase(Locale.US).startsWith("application/octet-stream")) {
-      if (!enforceWriteAuthorization(authRequired, authOk)) return;
       if (contentLength > IdenticalFileChecker.SMALL_FILE_THRESHOLD) {
         sendJsonError("Request body too large (max 10 MB)");
         return;
@@ -526,22 +524,18 @@ public class ServerHandler implements Runnable {
               + " chunks complete)");
       writeJsonResponse(json);
       return;
-    } // Finalization is reachable only through POST and after enforceWriteAuthorization succeeds.
-    // codeql[java/user-controlled-bypass]
+    } // Finalization is reached only after the request-wide POST authorization gate succeeds.
     if (method.equals("POST")
         && "finalize".equals(query.get("action"))
         && query.get("token") != null) {
-      if (!enforceWriteAuthorization(authRequired, authOk)) return;
       String token = query.get("token");
       String basePath = cleanPath(requestedPath);
       if (!basePath.isEmpty() && !basePath.endsWith("/")) basePath += "/";
       boolean overwriteFinal = "true".equals(query.get("overwrite"));
       handleFinalize(token, basePath, overwriteFinal);
       return;
-    } // All state-changing POST actions are authorized before parsing or dispatching their body.
-    // codeql[java/user-controlled-bypass]
+    } // The request-wide POST authorization gate runs before body parsing and mutation dispatch.
     if (method.equals("POST") && contentLength > 0) {
-      if (!enforceWriteAuthorization(authRequired, authOk)) return;
       String ctLower = (contentType != null) ? contentType.toLowerCase() : "";
       if (ctLower.startsWith("multipart/form-data")) {
         String token = query.get("token");
@@ -814,8 +808,9 @@ public class ServerHandler implements Runnable {
     }
   }
 
-  private boolean enforceWriteAuthorization(boolean authRequired, boolean authOk)
-      throws IOException {
+  private boolean authorizeRequest(
+      boolean writeRequest, boolean authRequired, boolean authOk) throws IOException {
+    if (!writeRequest) return true;
     if (!authRequired) {
       sendJsonHttpError(
           403,
@@ -1766,6 +1761,8 @@ public class ServerHandler implements Runnable {
     // codeql[java/user-controlled-bypass]
     String token = WebAuthSessionManager.createSession(clientAddress);
     String secureFlag = (toClient instanceof javax.net.ssl.SSLSocket) ? "; Secure" : "";
+    // Return the session cookie only after successful credential verification.
+    // codeql[java/user-controlled-bypass]
     sendAuthJsonResponse(
         "{\"status\":\"ok\",\"authenticated\":true,\"expiresInSeconds\":3600}",
         WebAuthSessionManager.COOKIE_NAME

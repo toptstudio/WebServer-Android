@@ -492,7 +492,13 @@ public final class CloudflareApiClient {
       // verification remain enabled. See
       // https://developers.cloudflare.com/ssl/reference/certificate-pinning/.
       // codeql[java/android/missing-certificate-pinning]
-      connection = (HttpsURLConnection) new URL(API + path).openConnection();
+      URL requestUrl = new URL(API + path);
+      if (!"https".equalsIgnoreCase(requestUrl.getProtocol())
+          || !"api.cloudflare.com".equalsIgnoreCase(requestUrl.getHost())) {
+        throw new IOException("Cloudflare API request URL is outside the trusted HTTPS endpoint");
+      }
+      connection = (HttpsURLConnection) requestUrl.openConnection();
+      connection.setInstanceFollowRedirects(false);
       connection.setRequestMethod(method);
       connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
       connection.setReadTimeout(READ_TIMEOUT_MS);
