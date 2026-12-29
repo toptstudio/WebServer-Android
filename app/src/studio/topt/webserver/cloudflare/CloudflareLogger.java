@@ -1,5 +1,6 @@
 package studio.topt.webserver.cloudflare;
 
+import studio.topt.webserver.GlobalVars;
 import android.content.Context;
 import android.os.Environment;
 import android.util.Log;
