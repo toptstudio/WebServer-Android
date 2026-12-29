@@ -1,9 +1,9 @@
 # Java source minification
 
-Files scanned: 53
-Bytes before: 833592
-Bytes after: 651095
-Bytes saved: 182497 (21.89%)
+Files scanned: 54
+Bytes before: 842090
+Bytes after: 657915
+Bytes saved: 184175 (21.87%)
 Mode: write
 
 String, character, and text-block literals are preserved exactly. License notices, API documentation, compiler directives, security notes, TODO/FIXME markers, and useful code explanations are retained; nontechnical narration is removed.
@@ -19,10 +19,10 @@ Every input passes lexical-safety and idempotence checks before files are writte
 | app/src/studio/topt/webserver/cloudflare/CloudflareApiTokenGuideActivity.java | 3857 | 3177 | 680 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareConfigStore.java | 6391 | 5316 | 1075 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareConnector.java | 37519 | 28671 | 8848 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java | 25641 | 20107 | 5534 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java | 4211 | 3439 | 772 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java | 24382 | 19113 | 5269 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java | 5687 | 4582 | 1105 | minified |
 | app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java | 25313 | 20717 | 4596 | minified |
-| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 86773 | 66730 | 20043 | minified |
+| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 86633 | 66616 | 20017 | minified |
 | app/src/studio/topt/webserver/receiver/MainReceiver.java | 3157 | 2543 | 614 | minified |
 | app/src/studio/topt/webserver/receiver/NotificationActionReceiver.java | 2139 | 1886 | 253 | minified |
 | app/src/studio/topt/webserver/server/AuthManager.java | 13846 | 10999 | 2847 | minified |
@@ -57,7 +57,8 @@ Every input passes lexical-safety and idempotence checks before files are writte
 | app/src/studio/topt/webserver/ui/SettingsActivity.java | 10453 | 8553 | 1900 | minified |
 | app/src/studio/topt/webserver/ui/SingleLineTextView.java | 726 | 643 | 83 | minified |
 | app/src/studio/topt/webserver/ui/SingleLineTextView2.java | 724 | 641 | 83 | minified |
-| app/src/studio/topt/webserver/util/AppLogger.java | 2866 | 2265 | 601 | minified |
+| app/src/studio/topt/webserver/util/AppLogger.java | 5235 | 4102 | 1133 | minified |
+| app/src/studio/topt/webserver/util/LogMerger.java | 6052 | 4948 | 1104 | minified |
 | app/src/studio/topt/webserver/util/RootChecker.java | 806 | 589 | 217 | minified |
 | app/src/studio/topt/webserver/util/RootHelper.java | 2967 | 2044 | 923 | minified |
 | app/src/studio/topt/webserver/util/RootShell.java | 1095 | 888 | 207 | minified |

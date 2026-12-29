@@ -35,10 +35,10 @@
 - Readable Java formatting restored for the complete source tree using google-java-format 1.28.0.
 
 ## Java source minification
-Files scanned: 53
-Bytes before: 833592
-Bytes after: 651095
-Bytes saved: 182497 (21.89%)
+Files scanned: 54
+Bytes before: 842090
+Bytes after: 657915
+Bytes saved: 184175 (21.87%)
 Mode: write
 
 
