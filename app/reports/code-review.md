@@ -1,8 +1,8 @@
 # Automated source cleanup and production optimization
 
 - JavaScript, embedded JavaScript, CSS, HTML, and documentation assets are minified with pinned tools.
-- Java source is token-safely compacted after formatting; literals and original newline positions are preserved.
-- Javadocs, license notices, CodeQL directives, TODO/FIXME markers, and protocol/security explanations are preserved.
+- Java source is restored to readable formatting with a separate unminifier, then token-aware minification removes insignificant whitespace and nontechnical comments.
+- Javadocs, legal notices, CodeQL/compiler directives, TODO/FIXME markers, and useful technical/security explanations are preserved.
 - Java bytecode is independently shrunk, optimized, and obfuscated by R8 during APK compilation.
 - AI editing narration is removed using language-aware lexers without editing string literals.
 
@@ -25,15 +25,15 @@
 - app/res/raw/web_ui_script.js: 89239 -> 89239 bytes (candidate: 89239; original retained; candidate was not smaller).
 - app/worker/worker.mjs: 9728 -> 9728 bytes (candidate: 9728; original retained; candidate was not smaller).
 - docs/sw.js: 2665 -> 2665 bytes (candidate: 2665; original retained; candidate was not smaller).
-- Java formatting completed for 51 source files.
+- Readable Java formatting restored for the complete source tree using google-java-format 1.28.0.
 
 ## Java source minification
 Files scanned: 51
-Bytes before: 800969
-Bytes after: 625522
-Bytes saved: 175447 (21.90%)
+Bytes before: 800939
+Bytes after: 625472
+Bytes saved: 175467 (21.91%)
 Mode: write
 
 
-Every Java file is preflighted before changes; the report records its byte-level result.
-String, character, and text-block contents plus original CR/LF line endings are preserved.
+Every Java file is preflighted before changes; insignificant whitespace and nontechnical narration comments are removed.
+String, character, and text-block contents plus required legal, documentation, security, and tooling comments are preserved.
