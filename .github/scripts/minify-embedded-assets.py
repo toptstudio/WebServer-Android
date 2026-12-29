@@ -132,7 +132,7 @@ def minify_text(value: str, kind: str):
             command = [
                 "npx", "--yes", "html-minifier-terser@7.2.0",
                 "--collapse-whitespace", "--conservative-collapse",
-                "--minify-js", "true", "--minify-css", "true",
+                "--minify-js", "true", "--minify-css", "false",
                 "--output", str(output_file), str(input_file),
             ]
         run_command(command)
@@ -197,27 +197,19 @@ def minify_embedded_web_ui(java_css_path: Path, java_html_path: Path):
     marked_head = make_template_fragment(head_pieces, expressions, marker_index)
     marked_top = make_template_fragment(top_pieces, expressions, marker_index)
     marked_bottom = make_template_fragment(bottom_pieces, expressions, marker_index)
-    marker_style = '<style id="__WEBUI_MINIFY_CSS__">'
-    marked_head = marked_head.replace("<style>", marker_style, 1)
+    css_marker = "__WEBUI_CSS_PAYLOAD_MARKER__"
+    marked_head = marked_head.replace("<style>", "<style>" + css_marker, 1)
     dynamic_marker = "<webui-dynamic-insertion-marker></webui-dynamic-insertion-marker>"
-    complete_template = marked_head + css + marked_top + dynamic_marker + marked_bottom + "</body></html>"
+    complete_template = marked_head + marked_top + dynamic_marker + marked_bottom + "</body></html>"
     minified_template = minify_text(complete_template, "html")
 
     if minified_template.count(dynamic_marker) != 1:
         raise ValueError("HTML minifier did not preserve the dynamic insertion marker.")
     before_dynamic, after_dynamic = minified_template.split(dynamic_marker, 1)
-
-    style_match = re.search(
-        r'(<style id="__WEBUI_MINIFY_CSS__">)(.*?)</style>',
-        before_dynamic,
-        flags=re.DOTALL,
-    )
-    if not style_match:
-        raise ValueError("Could not recover minified CSS from the full HTML template.")
-    minified_css = style_match.group(2)
-    minified_head = before_dynamic[:style_match.start(2)].replace(marker_style, "<style>", 1)
-    minified_top = before_dynamic[style_match.end(2):]
-
+    if before_dynamic.count(css_marker) != 1:
+        raise ValueError("HTML minifier did not preserve the embedded CSS marker.")
+    minified_head, minified_top = before_dynamic.split(css_marker, 1)
+    minified_css = minify_text(css, "css")
     closing_document = "</body></html>"
     if not after_dynamic.endswith(closing_document):
         raise ValueError("Minified HTML template lost its closing document tags.")
