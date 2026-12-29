@@ -154,6 +154,7 @@ jobs:
                   "fixed_at": alert.get("fixed_at", ""),
                   "dismissed_at": alert.get("dismissed_at", ""),
                   "dismissed_reason": alert.get("dismissed_reason", ""),
+                  "dismissed_comment": alert.get("dismissed_comment", ""),
               }
 
           rows = [fields(a) for a in alerts]
@@ -165,7 +166,7 @@ jobs:
           columns = list(rows[0].keys()) if rows else [
               "number", "state", "rule_id", "description", "severity", "security_severity",
               "path", "start_line", "end_line", "message", "html_url", "ref", "commit_sha",
-              "created_at", "updated_at", "fixed_at", "dismissed_at", "dismissed_reason"
+              "created_at", "updated_at", "fixed_at", "dismissed_at", "dismissed_reason", "dismissed_comment"
           ]
           with csv_path.open("w", newline="", encoding="utf-8") as handle:
               writer = csv.DictWriter(handle, fieldnames=columns)
