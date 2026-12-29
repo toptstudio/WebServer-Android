@@ -154,6 +154,23 @@ jobs:
       - name: Validate Worker source/resource match
         run: bash ./app/quality-review.sh validate-worker-sync
 
+      - name: Validate web security hardening invariants
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          SERVER_HANDLER=app/src/studio/topt/webserver/server/ServerHandler.java
+          WEB_UI_HTML=app/src/studio/topt/webserver/web/WebUiHtml.java
+          WEB_UI_JS=app/res/raw/web_ui_script.js
+
+          grep -Fq "script-src 'nonce-" "$SERVER_HANDLER"
+          grep -Fq "script-src-attr 'none'" "$SERVER_HANDLER"
+          grep -Fq "isSameOriginWriteRequest(" "$SERVER_HANDLER"
+          grep -Fq 'if("POST".equals(method)' "$SERVER_HANDLER"
+          grep -Fq 'FRAG_HEAD.replace("<script>","<script nonce=' "$WEB_UI_HTML"
+          grep -Fq 'out.print("<script nonce=' "$WEB_UI_HTML"
+          grep -Fq 'replace(/"/g,"&quot;")' "$WEB_UI_JS"
+          grep -Fq 'getBytes(StandardCharsets.UTF_8)' "$SERVER_HANDLER"
+
       - name: Check for leftover minifier temporary files
         run: bash ./app/quality-review.sh validate-temporary-files
 
