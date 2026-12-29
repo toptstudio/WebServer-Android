@@ -109,6 +109,7 @@ public final class LogMerger {
             firstLine = tag.group(1).trim();
             tag = TAG_PREFIX.matcher(firstLine);
         }
+        firstLine = firstLine.replaceAll("\\s+\\[[A-Za-z0-9_$]*(?:Exception|Error)\\]\\s+.*$", "").trim();
         return firstLine.replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
     }
 
@@ -133,14 +134,14 @@ public final class LogMerger {
             this.sources.add(source == null || source.isEmpty() ? fileName : source);
             this.message = message == null ? "" : message;
             if (this.message.length() > MAX_ENTRY_CHARS) {
-                this.message = this.message.substring(0, MAX_ENTRY_CHARS) + "\\n[entry truncated]";
+                this.message = this.message.substring(0, MAX_ENTRY_CHARS) + "\n[entry truncated]";
             }
         }
 
         void append(String line) {
             if (message.length() >= MAX_ENTRY_CHARS) return;
             int remaining = MAX_ENTRY_CHARS - message.length();
-            message += "\\n" + line.substring(0, Math.min(line.length(), remaining));
+            message += "\n" + line.substring(0, Math.min(line.length(), remaining));
         }
     }
 }

@@ -121,6 +121,6 @@ public final class CloudflareLogger {
     private static String sanitize(String value) {
         if (value == null) return "";
         return value.replace("\r", "\\r").replace("\n", "\\n")
-                .replace("[", "(").replace("]", ")");
+;
     }
 }
