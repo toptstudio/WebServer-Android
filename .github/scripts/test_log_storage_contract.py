@@ -40,7 +40,7 @@ assert "Cloudflare events are also saved separately" not in setup_activity
 assert "Return here and tap Verify token." not in setup_activity
 assert "CloudflareApiTokenGuideActivity" in proguard
 merger = read("app/src/studio/topt/webserver/util/LogMerger.java")
-assert 'LOG_FILES = {"log.txt", "cloudflare_log.txt"}' in merger
-assert "LogFileStorage.readLatest(context, fileName, MAX_INPUT_LINES)" in merger
-assert "LogFileStorage.replaceContents(context, fileName, render(state.entries))" in merger
+assert "LOG_FILES" in merger and '"log.txt"' in merger and '"cloudflare_log.txt"' in merger
+assert "LogFileStorage.readLatest(context,fileName,MAX_INPUT_LINES)" in merger
+assert "LogFileStorage.replaceContents(context,fileName,render(state.entries))" in merger
 print("SAF storage and per-file log-compaction contract checks passed.")

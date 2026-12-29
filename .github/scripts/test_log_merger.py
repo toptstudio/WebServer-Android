@@ -12,17 +12,17 @@ cloudflare_logger = read("app/src/studio/topt/webserver/cloudflare/CloudflareLog
 setup = read("app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java")
 storage = read("app/src/studio/topt/webserver/storage/LogFileStorage.java")
 
-assert 'LOG_FILES = {"log.txt", "cloudflare_log.txt"}' in merger
-assert "public static synchronized boolean append(Context context, String fileName, String value)" in merger
+assert "LOG_FILES" in merger and '"log.txt"' in merger and '"cloudflare_log.txt"' in merger
+assert "public static synchronized boolean append(Context context,String fileName,String value)" in merger
 assert "public static synchronized void compactAll(Context context)" in merger
-assert "public static synchronized void compactFile(Context context, String fileName)" in merger
-assert "LogFileStorage.readLatest(context, fileName, MAX_INPUT_LINES)" in merger
-assert "LogFileStorage.replaceContents(context, fileName, render(state.entries))" in merger
+assert "public static synchronized void compactFile(Context context,String fileName)" in merger
+assert "LogFileStorage.readLatest(context,fileName,MAX_INPUT_LINES)" in merger
+assert "LogFileStorage.replaceContents(context,fileName,render(state.entries))" in merger
 assert "canonicalKey(entry)" in merger
-assert "entries.remove(key);" in merger and "entries.put(key, entry);" in merger
-assert "LOG_FILES" in merger and "for (String fileName : LOG_FILES)" in merger
+assert "entries.remove(key);" in merger and "entries.put(key,entry);" in merger
+assert "LOG_FILES" in merger and "for(String fileName:LOG_FILES)" in merger
 assert "merge(appLog, cloudflareLog" not in merger
-assert "LogFileStorage.append(context, fileName, incoming.raw" in merger
+assert "LogFileStorage.append(context,fileName,incoming.raw" in merger
 assert "replaceContents(Context context,String fileName,String value)" in storage
 assert 'openOutputStream(file.getUri(),"wt")' in storage
 assert 'LogMerger.append(GlobalVars.appContext,FILE_NAME,text)' in app_logger
@@ -45,7 +45,7 @@ assert "Pattern.compile" not in merger
 assert "Matcher" not in merger
 assert "replaceAll(" not in merger
 assert "parseEntryStart(String line)" in merger
-assert "timestampEnd(String value, int start)" in merger
+assert "timestampEnd(String value,int start)" in merger
 assert "parseExceptionSummary(String value)" in merger
-assert "MAX_INPUT_LINES = 12000" in merger
+assert "MAX_INPUT_LINES=12000" in merger
 print("Per-file duplicate log compaction tests passed.")
