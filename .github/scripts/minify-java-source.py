@@ -8,7 +8,8 @@ import re
 import tempfile
 from pathlib import Path
 
-UNSAFE_UNICODE_ESCAPE = re.compile(r"\\u+[0-9a-fA-F]{4}")
+JAVA_UNICODE_ESCAPE = re.compile(r"\\u+([0-9a-fA-F]{4})")
+UNSAFE_UNICODE_LITERAL_CHARACTERS = {'"', "'", "\\\\", "\\n", "\\r"}
 MERGING_PAIRS = {
     "++", "--", "//", "/*", "*/", "..", "->", "::", "==", "!=", "<=", ">=",
     "&&", "||", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=",
@@ -70,9 +71,48 @@ def literal_end(source: str, start: int, delimiter: str) -> int:
     raise ValueError("Unterminated Java string or character literal")
 
 
+def validate_unicode_escape_safety(source: str) -> None:
+    """Reject escapes that can alter Java tokenization; preserve safe literal escapes."""
+    cursor = 0
+    while cursor < len(source):
+        char = source[cursor]
+        next_char = source[cursor + 1] if cursor + 1 < len(source) else ""
+
+        if char == "/" and next_char in ("/", "*"):
+            end = comment_end(source, cursor, next_char == "/")
+            if JAVA_UNICODE_ESCAPE.search(source[cursor:end]):
+                raise ValueError("Unicode escapes inside comments can alter Java pre-lexing")
+            cursor = end
+            continue
+
+        if char == '"':
+            delimiter = '"""' if source.startswith('"""', cursor) else '"'
+            end = literal_end(source, cursor, delimiter)
+            token = source[cursor:end]
+            for match in JAVA_UNICODE_ESCAPE.finditer(token):
+                translated = chr(int(match.group(1), 16))
+                if translated in UNSAFE_UNICODE_LITERAL_CHARACTERS:
+                    raise ValueError("Unicode escape in a literal can alter token boundaries")
+            cursor = end
+            continue
+
+        if char == "'":
+            end = literal_end(source, cursor, "'")
+            token = source[cursor:end]
+            for match in JAVA_UNICODE_ESCAPE.finditer(token):
+                translated = chr(int(match.group(1), 16))
+                if translated in UNSAFE_UNICODE_LITERAL_CHARACTERS:
+                    raise ValueError("Unicode escape in a literal can alter token boundaries")
+            cursor = end
+            continue
+
+        if JAVA_UNICODE_ESCAPE.match(source, cursor):
+            raise ValueError("Unicode escapes outside literals can alter Java pre-lexing")
+        cursor += 1
+
+
 def compact_java(source: str) -> str:
-    if UNSAFE_UNICODE_ESCAPE.search(source):
-        raise ValueError("Unicode escapes require pre-lexing and are left unchanged for safety")
+    validate_unicode_escape_safety(source)
 
     output: list[str] = []
     cursor = 0
