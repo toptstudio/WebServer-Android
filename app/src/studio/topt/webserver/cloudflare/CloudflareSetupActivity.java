@@ -1567,11 +1567,7 @@ browserIntent.addCategory(Intent.CATEGORY_BROWSABLE);
 try{
 startActivity(browserIntent);
 }catch(Exception error){
-CloudflareLogger.log(
-this,
-"Browser",
-"Unable to open the Cloudflare API token page",
-error);
+CloudflareLogger.log(this,"Browser","Unable to open the Cloudflare API token page",error);
 Toast.makeText(
 this,
 "Could not open Cloudflare. Check that Chrome or another browser is enabled.",
@@ -1579,6 +1575,7 @@ Toast.LENGTH_LONG)
 .show();
 }
 }
+
 private void verifyPublicConnection(){
 String base=SettingsManager.loadSettings(this).optString("cloudflare_public_url","");
 if(base.isEmpty()){

@@ -1,9 +1,9 @@
 # Java source compaction
 
 Files scanned: 51
-Bytes before: 801311
-Bytes after: 645296
-Bytes saved: 156015 (19.47%)
+Bytes before: 800969
+Bytes after: 645013
+Bytes saved: 155956 (19.47%)
 Mode: write
 
 Java literals and comments are preserved; original line terminators are retained.
@@ -21,7 +21,7 @@ Every input passes lexical-safety and idempotence checks before files are writte
 | app/src/studio/topt/webserver/cloudflare/CloudflareHostingService.java | 22116 | 17862 | 4254 | compacted |
 | app/src/studio/topt/webserver/cloudflare/CloudflareLogger.java | 4303 | 3738 | 565 | compacted |
 | app/src/studio/topt/webserver/cloudflare/CloudflareSecretStore.java | 16343 | 14046 | 2297 | compacted |
-| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 81149 | 64370 | 16779 | compacted |
+| app/src/studio/topt/webserver/cloudflare/CloudflareSetupActivity.java | 80807 | 64087 | 16720 | compacted |
 | app/src/studio/topt/webserver/receiver/MainReceiver.java | 3157 | 2620 | 537 | compacted |
 | app/src/studio/topt/webserver/receiver/NotificationActionReceiver.java | 2139 | 1943 | 196 | compacted |
 | app/src/studio/topt/webserver/server/AuthManager.java | 13847 | 11371 | 2476 | compacted |
