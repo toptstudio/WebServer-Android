@@ -424,26 +424,29 @@ def minify_docs_html(html_root: Path, report_path: Path):
     details = []
     for path in sorted(html_root.rglob("*.html")):
         original = path.read_text(encoding="utf-8")
-        optimized = minify_text(
-            original,
-            "html",
-            minify_js=True,
-            minify_css=False,
-        )
-        optimized = minify_text(
-            optimized,
-            "html",
-            minify_js=False,
-            minify_css=True,
-        )
-        optimized = normalize_html_eof(optimized)
+        with tempfile.TemporaryDirectory(prefix="docs-html-minify-") as temp:
+            staging = Path(temp)
+            input_path = staging / "input.html"
+            output_path = staging / "output.html"
+            input_path.write_text(original, encoding="utf-8")
+            run_command([
+                "npx",
+                "--yes",
+                "html-minifier@5.6.4",
+                "--collapse-whitespace",
+                "--output",
+                str(output_path),
+                str(input_path),
+            ])
+            optimized = normalize_html_eof(output_path.read_text(encoding="utf-8"))
+
         if len(optimized) < len(original):
             path.write_text(optimized, encoding="utf-8")
             after = len(optimized)
         else:
             after = len(original)
         details.append(f"- {path}: {len(original)} -> {after} bytes.")
-    append_report(report_path, "## Documentation HTML minification", details or ["- No HTML files found."])
+    append_report(report_path, "## Documentation HTML minification (html-minifier 5.6.4)", details or ["- No HTML files found."])
     for detail in details:
         print(detail)
 
