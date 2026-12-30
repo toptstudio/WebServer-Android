@@ -7,11 +7,13 @@ on:
       - Online-Mode
     paths:
       - "docs/**"
+      - ".github/workflows/pages-deploy.yml"
   pull_request:
     branches:
       - Online-Mode
     paths:
       - "docs/**"
+      - ".github/workflows/pages-deploy.yml"
 
 permissions:
   contents: read
@@ -44,7 +46,6 @@ jobs:
           from html.parser import HTMLParser
           from pathlib import Path
           import re
-          import subprocess
 
           class PageParser(HTMLParser):
               def __init__(self):
@@ -172,11 +173,11 @@ jobs:
           if missing_static_links:
               raise SystemExit("Homepage links target missing static IDs: " + ", ".join(missing_static_links))
 
-          anchors = set(re.findall(r"https://webserver\\.toptstudio\\.xyz/#([A-Za-z0-9_-]+)", llms))
+          anchors = set(re.findall(r"https://webserver[.]toptstudio[.]xyz/#([A-Za-z0-9_-]+)", llms))
           missing = []
           for anchor in sorted(anchors - set(index_parser.ids)):
-              id_pattern = r'\\bid\\s*:\\s*["\\']' + re.escape(anchor) + r'["\\']'
-              target_pattern = r'\\btarget\\s*:\\s*["\\']' + re.escape(anchor) + r'["\\']'
+              id_pattern = rf"""\bid\s*:\s*["']{re.escape(anchor)}["']"""
+              target_pattern = rf"""\btarget\s*:\s*["']{re.escape(anchor)}["']"""
               if not re.search(id_pattern, app_js) and not re.search(target_pattern, app_js):
                   missing.append(anchor)
           if missing:
