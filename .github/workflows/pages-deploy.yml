@@ -7,22 +7,22 @@ on:
       - Online-Mode
     paths:
       - "docs/**"
+  pull_request:
+    branches:
+      - Online-Mode
+    paths:
+      - "docs/**"
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: github-pages
+  group: \${{ github.event_name == 'pull_request' && format('github-pages-pr-{0}', github.event.pull_request.number) || 'github-pages-deploy' }}
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    name: Deploy root docs folder
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  validate:
+    name: Validate documentation
     runs-on: ubuntu-latest
     steps:
       - name: Check out documentation
@@ -81,6 +81,22 @@ jobs:
               raise SystemExit("llms.txt anchors missing from static HTML and client module: " + ", ".join(missing))
           print(f"Validated service worker, inline module, and {len(anchors)} llms.txt anchors.")
           PY
+
+  deploy:
+    if: \${{ github.event_name != 'pull_request' }}
+    needs: validate
+    name: Deploy root docs folder
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: \${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out documentation
+        uses: actions/checkout@v7
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
