@@ -1,1 +1,182 @@
-const SHELL_CACHE_PREFIX="toptstudio-webserver-shell-",SHELL_CACHE_NAME=`${SHELL_CACHE_PREFIX}v3`,ASSET_CACHE_PREFIX="toptstudio-webserver-assets-",ASSET_CACHE_NAME=`${ASSET_CACHE_PREFIX}v3`,APP_SHELL_URL=new URL("./",self.registration.scope).href,APP_SHELL_PATH=new URL(APP_SHELL_URL).pathname,INDEX_PATH=new URL("index.html",APP_SHELL_URL).pathname,GOOGLE_FONTS_CSS_URL="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,400&display=swap";async function cacheExternalAsset(t,e,a){try{const s=new Request(e,{mode:a,cache:"reload"}),n=await fetch(s);(n.ok||"opaque"===n.type)&&await t.put(s,n)}catch{}}function isApprovedStaticAsset(t,e){return"GET"===t.method&&"https:"===e.protocol&&("style"===t.destination&&e.href===GOOGLE_FONTS_CSS_URL||"font"===t.destination&&"fonts.gstatic.com"===e.hostname)}self.addEventListener("install",t=>{t.waitUntil((async()=>{const t=await caches.open(SHELL_CACHE_NAME),e=await fetch(new Request(APP_SHELL_URL,{cache:"reload"}));if(!e.ok)throw new Error(`Unable to cache the app shell: HTTP ${e.status}`);await t.put(APP_SHELL_URL,e);const a=await caches.open(ASSET_CACHE_NAME);await Promise.all([cacheExternalAsset(a,GOOGLE_FONTS_CSS_URL,"cors")]),await self.skipWaiting()})())}),self.addEventListener("activate",t=>{t.waitUntil((async()=>{const t=await caches.keys(),e=new Set([SHELL_CACHE_NAME,ASSET_CACHE_NAME]),a=t.filter(t=>(t.startsWith(SHELL_CACHE_PREFIX)||t.startsWith(ASSET_CACHE_PREFIX))&&!e.has(t));await Promise.all(a.map(t=>caches.delete(t))),await self.clients.claim()})())}),self.addEventListener("fetch",t=>{const e=t.request;if("GET"!==e.method)return;if("image"===e.destination){t.respondWith(fetch(new Request(e,{cache:"no-store"})));return}const a=new URL(e.url);if("navigate"!==e.mode)isApprovedStaticAsset(e,a)&&t.respondWith((async()=>{const t=await caches.open(ASSET_CACHE_NAME),a=await t.match(e);if(a)return a;try{const a=await fetch(e);return(a.ok||"opaque"===a.type)&&await t.put(e,a.clone()),a}catch{return Response.error()}})());else{if(a.origin!==self.location.origin||""!==a.search||a.pathname!==APP_SHELL_PATH&&a.pathname!==INDEX_PATH)return;t.respondWith((async()=>{const t=await caches.open(SHELL_CACHE_NAME);try{const a=await fetch(new Request(e,{cache:"no-cache"}));if(a.ok){await t.put(APP_SHELL_URL,a.clone());return a}const n=await t.match(APP_SHELL_URL);return n||a}catch{const a=await t.match(APP_SHELL_URL);return a||new Response("This site has not been cached yet. Connect once, open the site, and then it will be available offline.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}})}})())}});
+const SHELL_CACHE_PREFIX = "toptstudio-webserver-shell-";
+const SHELL_CACHE_NAME = `${SHELL_CACHE_PREFIX}v3`;
+const ASSET_CACHE_PREFIX = "toptstudio-webserver-assets-";
+const ASSET_CACHE_NAME = `${ASSET_CACHE_PREFIX}v4`;
+const APP_SHELL_URL = new URL("./", self.registration.scope).href;
+const APP_SHELL_PATH = new URL(APP_SHELL_URL).pathname;
+const INDEX_PATH = new URL("index.html", APP_SHELL_URL).pathname;
+const GOOGLE_FONTS_CSS_URL =
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,400&display=swap";
+
+const APP_ASSET_URLS = new Set([
+  new URL("assets/css/app.css", APP_SHELL_URL).href,
+  new URL("assets/js/app.js", APP_SHELL_URL).href,
+  new URL("assets/js/site-runtime.js", APP_SHELL_URL).href,
+]);
+
+async function cacheRequiredAsset(cache, url) {
+  const request = new Request(url, { cache: "reload" });
+  const response = await fetch(request);
+
+  if (!response.ok) {
+    throw new Error(`Unable to cache app asset: HTTP ${response.status} (${url})`);
+  }
+
+  await cache.put(request, response);
+}
+
+async function cacheExternalAsset(cache, url, mode) {
+  try {
+    const request = new Request(url, { mode, cache: "reload" });
+    const response = await fetch(request);
+
+    if (response.ok || response.type === "opaque") {
+      await cache.put(request, response);
+    }
+  } catch {
+    // External font caching is optional; the site has system-font fallbacks.
+  }
+}
+
+function isApprovedStaticAsset(request, url) {
+  if (request.method !== "GET" || url.protocol !== "https:") {
+    return false;
+  }
+
+  if (url.origin === self.location.origin) {
+    return (
+      APP_ASSET_URLS.has(url.href) &&
+      (request.destination === "style" || request.destination === "script")
+    );
+  }
+
+  return (
+    (request.destination === "style" && url.href === GOOGLE_FONTS_CSS_URL) ||
+    (request.destination === "font" && url.hostname === "fonts.gstatic.com")
+  );
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const shellCache = await caches.open(SHELL_CACHE_NAME);
+      const shellResponse = await fetch(
+        new Request(APP_SHELL_URL, { cache: "reload" })
+      );
+
+      if (!shellResponse.ok) {
+        throw new Error(`Unable to cache the app shell: HTTP ${shellResponse.status}`);
+      }
+
+      await shellCache.put(APP_SHELL_URL, shellResponse);
+
+      const assetCache = await caches.open(ASSET_CACHE_NAME);
+      await Promise.all([
+        ...Array.from(APP_ASSET_URLS, (url) => cacheRequiredAsset(assetCache, url)),
+        cacheExternalAsset(assetCache, GOOGLE_FONTS_CSS_URL, "cors"),
+      ]);
+
+      await self.skipWaiting();
+    })()
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cacheNames = await caches.keys();
+      const currentCaches = new Set([SHELL_CACHE_NAME, ASSET_CACHE_NAME]);
+      const obsoleteCaches = cacheNames.filter(
+        (name) =>
+          (name.startsWith(SHELL_CACHE_PREFIX) ||
+            name.startsWith(ASSET_CACHE_PREFIX)) &&
+          !currentCaches.has(name)
+      );
+
+      await Promise.all(obsoleteCaches.map((name) => caches.delete(name)));
+      await self.clients.claim();
+    })()
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+
+  if (request.method !== "GET") {
+    return;
+  }
+
+  if (request.destination === "image") {
+    event.respondWith(fetch(new Request(request, { cache: "no-store" })));
+    return;
+  }
+
+  const url = new URL(request.url);
+
+  if (request.mode !== "navigate") {
+    if (!isApprovedStaticAsset(request, url)) {
+      return;
+    }
+
+    event.respondWith(
+      (async () => {
+        const assetCache = await caches.open(ASSET_CACHE_NAME);
+
+        try {
+          const networkRequest =
+            url.origin === self.location.origin
+              ? new Request(request, { cache: "no-cache" })
+              : request;
+          const response = await fetch(networkRequest);
+
+          if (response.ok || response.type === "opaque") {
+            await assetCache.put(request, response.clone());
+            return response;
+          }
+
+          return (await assetCache.match(request)) || response;
+        } catch {
+          return (await assetCache.match(request)) || Response.error();
+        }
+      })()
+    );
+
+    return;
+  }
+
+  if (
+    url.origin !== self.location.origin ||
+    url.search !== "" ||
+    (url.pathname !== APP_SHELL_PATH && url.pathname !== INDEX_PATH)
+  ) {
+    return;
+  }
+
+  event.respondWith(
+    (async () => {
+      const shellCache = await caches.open(SHELL_CACHE_NAME);
+
+      try {
+        const response = await fetch(new Request(request, { cache: "no-cache" }));
+
+        if (response.ok) {
+          await shellCache.put(APP_SHELL_URL, response.clone());
+          return response;
+        }
+
+        return (await shellCache.match(APP_SHELL_URL)) || response;
+      } catch {
+        return (
+          (await shellCache.match(APP_SHELL_URL)) ||
+          new Response(
+            "This site has not been cached yet. Connect once, open the site, and then it will be available offline.",
+            {
+              status: 503,
+              headers: { "Content-Type": "text/plain; charset=utf-8" },
+            }
+          )
+        );
+      }
+    })()
+  );
+});

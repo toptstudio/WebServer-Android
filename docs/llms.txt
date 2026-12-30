@@ -23,7 +23,7 @@
 ## Download and guides
 
 - [Download the Offline or Online APK](https://webserver.toptstudio.xyz/#download) — Edition comparison, version details and direct GitHub Releases links.
-- [Install the APK](https://webserver.toptstudio.xyz/#install) — Six-step Android sideloading guide, including Android 13 to 16 notes and the Play Protect prompt.
+- [Install the APK](https://webserver.toptstudio.xyz/#install) — Six-step Android sideloading guide, including Android 13 and newer notes and the Play Protect prompt.
 - [Start the server](https://webserver.toptstudio.xyz/#server-setup) — Choose a folder, set the port, start the server and open the address from another device.
 - [Network modes](https://webserver.toptstudio.xyz/#network-modes) — Wi-Fi, hotspot and USB tethering address guidance.
 - [Secure mode and HTTPS](https://webserver.toptstudio.xyz/#secure) — Read-only public mode, password-protected management and the built-in self-signed certificate.

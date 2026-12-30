@@ -33,53 +33,159 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Validate website JavaScript and documentation anchors
+      - name: Validate website assets and documentation anchors
         shell: bash
         run: |
           set -euo pipefail
           node --check docs/sw.js
+          node --check docs/assets/js/site-runtime.js
+          node --input-type=module --check < docs/assets/js/app.js
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
           import re
           import subprocess
-          import tempfile
 
-          class IdParser(HTMLParser):
+          class PageParser(HTMLParser):
               def __init__(self):
                   super().__init__()
-                  self.ids = set()
+                  self.ids = []
+                  self.stylesheets = []
+                  self.scripts = []
+                  self.inline_styles = 0
+                  self.inline_module_scripts = 0
+                  self.internal_links = []
 
               def handle_starttag(self, tag, attrs):
-                  self.ids.update(value for name, value in attrs if name == "id" and value)
+                  attrs = dict(attrs)
+                  if attrs.get("id"):
+                      self.ids.append(attrs["id"])
+                  if tag == "style":
+                      self.inline_styles += 1
+                  if tag == "link" and "stylesheet" in (attrs.get("rel") or "").lower().split():
+                      if attrs.get("href"):
+                          self.stylesheets.append(attrs["href"])
+                  if tag == "script":
+                      if attrs.get("src"):
+                          self.scripts.append(attrs["src"])
+                      elif (attrs.get("type") or "").lower() == "module":
+                          self.inline_module_scripts += 1
+                  if tag == "a" and (attrs.get("href") or "").startswith("#"):
+                      self.internal_links.append(attrs["href"][1:])
 
-          html = Path("docs/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(
-              r'<script\b(?=[^>]*\btype=["\']module["\'])[^>]*>(.*?)</script\s*>',
-              html,
-              re.IGNORECASE | re.DOTALL,
-          )
-          if len(scripts) != 1:
-              raise SystemExit(f"Expected exactly one inline module script, found {len(scripts)}")
+          def validate_css(path):
+              source = path.read_text(encoding="utf-8")
+              depth = 0
+              state = "normal"
+              index = 0
 
-          with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8") as module:
-              module.write(scripts[0])
-              module.flush()
-              subprocess.run(["node", "--check", module.name], check=True)
+              while index < len(source):
+                  char = source[index]
+                  next_char = source[index + 1] if index + 1 < len(source) else ""
 
-          parser = IdParser()
-          parser.feed(html)
+                  if state == "comment":
+                      if char == "*" and next_char == "/":
+                          state = "normal"
+                          index += 2
+                          continue
+                  elif state in ("single", "double"):
+                      if char == "\\":
+                          index += 2
+                          continue
+                      if (state == "single" and char == "'") or (state == "double" and char == '"'):
+                          state = "normal"
+                  else:
+                      if char == "/" and next_char == "*":
+                          state = "comment"
+                          index += 2
+                          continue
+                      if char == "'":
+                          state = "single"
+                      elif char == '"':
+                          state = "double"
+                      elif char == "\\":
+                          index += 2
+                          continue
+                      elif char == "{":
+                          depth += 1
+                      elif char == "}":
+                          depth -= 1
+                          if depth < 0:
+                              raise SystemExit(f"Unexpected closing brace in {path}")
+
+                  index += 1
+
+              if depth != 0 or state != "normal":
+                  raise SystemExit(f"Unbalanced CSS syntax in {path}: depth={depth}, state={state}")
+
+          def validate_local_assets(parser, label):
+              for asset in parser.stylesheets + parser.scripts:
+                  if asset.startswith(("http://", "https://", "data:")):
+                      continue
+                  local_path = Path("docs") / asset.split("?", 1)[0].split("#", 1)[0].removeprefix("./")
+                  if not local_path.is_file():
+                      raise SystemExit(f"{label} references a missing asset: {asset}")
+
+          index_path = Path("docs/index.html")
+          privacy_path = Path("docs/privacy.html")
+          app_js_path = Path("docs/assets/js/app.js")
+          app_css_path = Path("docs/assets/css/app.css")
+          runtime_path = Path("docs/assets/js/site-runtime.js")
+          privacy_css_path = Path("docs/assets/css/privacy.css")
+
+          html = index_path.read_text(encoding="utf-8")
+          privacy_html = privacy_path.read_text(encoding="utf-8")
+          app_js = app_js_path.read_text(encoding="utf-8")
           llms = Path("docs/llms.txt").read_text(encoding="utf-8")
-          anchors = set(re.findall(r"https://webserver\.toptstudio\.xyz/#([A-Za-z0-9_-]+)", llms))
+
+          index_parser = PageParser()
+          index_parser.feed(html)
+          privacy_parser = PageParser()
+          privacy_parser.feed(privacy_html)
+
+          if index_parser.inline_styles or privacy_parser.inline_styles:
+              raise SystemExit("Website CSS must remain in external stylesheets.")
+          if index_parser.inline_module_scripts:
+              raise SystemExit("The main app module must remain an external script.")
+          if index_parser.stylesheets.count("./assets/css/app.css") != 1:
+              raise SystemExit("Expected exactly one external homepage stylesheet.")
+          if privacy_parser.stylesheets.count("./assets/css/privacy.css") != 1:
+              raise SystemExit("Expected exactly one external privacy stylesheet.")
+          if index_parser.scripts.count("./assets/js/app.js") != 1:
+              raise SystemExit("Expected exactly one external app module.")
+          if index_parser.scripts.count("./assets/js/site-runtime.js") != 1:
+              raise SystemExit("Expected exactly one external runtime script.")
+
+          for asset_path in (app_js_path, app_css_path, runtime_path, privacy_css_path):
+              if not asset_path.is_file() or not asset_path.stat().st_size:
+                  raise SystemExit(f"Missing or empty website asset: {asset_path}")
+
+          validate_local_assets(index_parser, "Homepage")
+          validate_local_assets(privacy_parser, "Privacy page")
+          validate_css(app_css_path)
+          validate_css(privacy_css_path)
+
+          duplicate_ids = sorted({value for value in index_parser.ids if index_parser.ids.count(value) > 1})
+          if duplicate_ids:
+              raise SystemExit("Duplicate homepage IDs: " + ", ".join(duplicate_ids))
+          missing_static_links = sorted(set(index_parser.internal_links) - set(index_parser.ids))
+          if missing_static_links:
+              raise SystemExit("Homepage links target missing static IDs: " + ", ".join(missing_static_links))
+
+          anchors = set(re.findall(r"https://webserver\\.toptstudio\\.xyz/#([A-Za-z0-9_-]+)", llms))
           missing = []
-          for anchor in sorted(anchors - parser.ids):
-              id_pattern = r'\bid\s*:\s*["\']' + re.escape(anchor) + r'["\']'
-              target_pattern = r'\btarget\s*:\s*["\']' + re.escape(anchor) + r'["\']'
-              if not re.search(id_pattern, scripts[0]) and not re.search(target_pattern, scripts[0]):
+          for anchor in sorted(anchors - set(index_parser.ids)):
+              id_pattern = r'\\bid\\s*:\\s*["\\']' + re.escape(anchor) + r'["\\']'
+              target_pattern = r'\\btarget\\s*:\\s*["\\']' + re.escape(anchor) + r'["\\']'
+              if not re.search(id_pattern, app_js) and not re.search(target_pattern, app_js):
                   missing.append(anchor)
           if missing:
-              raise SystemExit("llms.txt anchors missing from static HTML and client module: " + ", ".join(missing))
-          print(f"Validated service worker, inline module, and {len(anchors)} llms.txt anchors.")
+              raise SystemExit("llms.txt anchors missing from HTML and app module: " + ", ".join(missing))
+
+          print(
+              f"Validated service worker, external JavaScript, {len(index_parser.stylesheets)} homepage "
+              f"stylesheets, privacy stylesheet, balanced CSS, and {len(anchors)} llms.txt anchors."
+          )
           PY
 
   deploy:
