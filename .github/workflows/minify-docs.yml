@@ -1,0 +1,165 @@
+name: Minify production website assets
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - Online-Mode
+    paths:
+      - "docs/**"
+      - ".github/scripts/minify-embedded-assets.py"
+      - ".github/workflows/minify-docs.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: minify-docs-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  minify:
+    if: ${{ github.actor != 'github-actions[bot]' }}
+    name: Minify and verify published HTML, CSS, and JavaScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out Online-Mode
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Minify HTML with the repository's HTML Minifier Terser pipeline
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 .github/scripts/minify-embedded-assets.py \
+            --phase docs \
+            --css-java app/src/studio/topt/webserver/web/WebUiCss.java \
+            --html-java app/src/studio/topt/webserver/web/WebUiHtml.java \
+            --html-root docs \
+            --report /tmp/docs-minification-report.md
+
+      - name: Minify external CSS with Clean-CSS
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          count=0
+
+          while IFS= read -r -d '' input; do
+            output="$temp_dir/$(basename "$input")"
+            before="$(wc -c < "$input" | tr -d '[:space:]')"
+            npx --yes clean-css-cli@5.6.3 -o "$output" "$input"
+            test -s "$output"
+            candidate="$(wc -c < "$output" | tr -d '[:space:]')"
+
+            if (( candidate < before )); then
+              cp "$output" "$input"
+              after="$candidate"
+              result="minified"
+            else
+              after="$before"
+              result="already compact; original retained"
+            fi
+
+            printf '%s: %s -> %s bytes (%s)\n' "$input" "$before" "$after" "$result"
+            printf '| %s | %s | %s | %s |\n' "$input" "$before" "$after" "$result" >> "$GITHUB_STEP_SUMMARY"
+            ((count += 1))
+          done < <(find docs -type f -name '*.css' -print0 | sort -z)
+
+          (( count > 0 )) || { echo "No published CSS files found." >&2; exit 1; }
+
+      - name: Minify standalone JavaScript with Terser and preserve license notices
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          count=0
+
+          while IFS= read -r -d '' input; do
+            output="$temp_dir/$(basename "$input")"
+            before="$(wc -c < "$input" | tr -d '[:space:]')"
+
+            if [[ "$input" == "docs/assets/js/app.js" ]]; then
+              npx --yes terser@5.43.1 "$input" --module --compress passes=3 --mangle --comments '/@license|@preserve|^!/' --output "$output"
+              node --input-type=module --check < "$output"
+            else
+              npx --yes terser@5.43.1 "$input" --compress passes=3 --mangle --comments '/@license|@preserve|^!/' --output "$output"
+              node --check "$output"
+            fi
+
+            test -s "$output"
+            candidate="$(wc -c < "$output" | tr -d '[:space:]')"
+
+            if (( candidate < before )); then
+              cp "$output" "$input"
+              after="$candidate"
+              result="minified"
+            else
+              after="$before"
+              result="already compact; original retained"
+            fi
+
+            printf '%s: %s -> %s bytes (%s)\n' "$input" "$before" "$after" "$result"
+            printf '| %s | %s | %s | %s |\n' "$input" "$before" "$after" "$result" >> "$GITHUB_STEP_SUMMARY"
+            ((count += 1))
+          done < <(find docs -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print0 | sort -z)
+
+          (( count > 0 )) || { echo "No published JavaScript files found." >&2; exit 1; }
+
+      - name: Validate all minified JavaScript and required website assets
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --check docs/sw.js
+          node --check docs/assets/js/site-runtime.js
+          node --input-type=module --check < docs/assets/js/app.js
+          test -s docs/index.html
+          test -s docs/privacy.html
+          test -s docs/assets/css/app.css
+          test -s docs/assets/css/privacy.css
+          test -s docs/assets/js/app.js
+          test -s docs/assets/js/site-runtime.js
+          test -s docs/sw.js
+          cat /tmp/docs-minification-report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "JavaScript syntax and required production asset checks passed."
+
+      - name: Commit optimized production assets
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- docs
+
+          if git diff --cached --quiet; then
+            echo "Production HTML, CSS, and JavaScript are already minified."
+            exit 0
+          fi
+
+          git commit -m "Minify production website HTML CSS and JavaScript"
+          pushed=false
+          for attempt in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME:refs/remotes/origin/$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              pushed=true
+              break
+            fi
+            echo "Push attempt $attempt failed; refreshing the branch before retry."
+          done
+
+          if [[ "$pushed" != "true" ]]; then
+            echo "Could not publish minified website assets after three attempts." >&2
+            exit 1
+          fi
