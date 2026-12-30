@@ -1,12 +1,12 @@
 # Automated source cleanup and production optimization
 
-- JavaScript, CSS, HTML, Java, Android XML, SVG, and documentation assets use language-aware minification.
+- App runtime JavaScript, embedded HTML/CSS, Java, Android XML, and SVG assets use language-aware minification.
 - Java source is restored to readable formatting with a separate unminifier, then token-aware minification removes insignificant whitespace and nontechnical comments.
 - Javadocs, legal notices, CodeQL/compiler directives, TODO/FIXME markers, and useful technical/security explanations are preserved.
 - Java bytecode is independently shrunk, optimized, and obfuscated by R8 during APK compilation.
 - AI editing narration is removed using language-aware lexers without editing string literals.
 
-## Embedded CSS, HTML, and documentation minification
+## Embedded CSS and HTML minification
 
 ## Embedded CSS minification
 - WebUiCss.CSS: 49346 -> 49346 characters.
@@ -18,22 +18,16 @@
 - WebUiHtml.FRAG_BOTTOM: 8176 -> 8176 characters.
 - Embedded WebIcons expressions preserved: 23.
 
-## Documentation HTML minification
-- docs/index.html: 559192 -> 559192 bytes.
-- docs/privacy.html: 10253 -> 9937 bytes.
-
 ## JavaScript source minification
 - app/res/raw/web_ui_script.js: 89239 -> 89239 bytes (candidate: 89239; original retained; candidate was not smaller).
 - app/worker/worker.mjs: 9728 -> 9728 bytes (candidate: 9728; original retained; candidate was not smaller).
-- docs/sw.js: 2665 -> 2665 bytes (candidate: 2665; original retained; candidate was not smaller).
 
 ## XML and SVG resource minification
 
-- Files inspected: 99
-- Files compacted: 1
+- Files inspected: 98
+- Files compacted: 0
 - Files already compact: 98
-- Bytes saved: 9
-- `docs/sitemap.xml`: 238 -> 229 bytes
+- Bytes saved: 0
 - Readable Java formatting restored for the complete source tree using google-java-format 1.28.0.
 
 ## Java source minification

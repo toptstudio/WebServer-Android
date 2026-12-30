@@ -1,6 +1,6 @@
 # AI comment detection and cleanup
 
-Files scanned: 159
+Files scanned: 135
 
 Removed: 0
 
