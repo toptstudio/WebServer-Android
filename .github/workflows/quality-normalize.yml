@@ -6,15 +6,7 @@ on:
     branches:
       - Online-Mode
     paths:
-      - "app/src/**"
-      - "app/worker/**"
-      - "app/res/**"
-      - "app/quality-review.sh"
-      - "app/build.sh"
-      - "app/AndroidManifest.xml"
-      - "app/proguard-rules.pro"
-      - ".github/scripts/**"
-      # Documentation changes are handled by pages-deploy.yml, not the APK pipeline.
+      - "app/**"
 
 permissions:
   contents: write
@@ -155,9 +147,6 @@ jobs:
       - name: Write optimized embedded HTML constants
         run: bash ./app/quality-review.sh embedded-html-write
 
-      - name: Minify documentation HTML and inline scripts
-        run: bash ./app/quality-review.sh docs-html
-
       - name: Minify runtime JavaScript and service worker
         run: bash ./app/quality-review.sh javascript
 
@@ -236,7 +225,7 @@ jobs:
           set -Eeuo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- app/src app/AndroidManifest.xml app/worker/worker.mjs app/res app/reports docs
+          git add -- app
 
           if git diff --cached --quiet; then
             echo "No source changes were necessary."

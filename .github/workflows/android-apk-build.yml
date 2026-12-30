@@ -104,7 +104,6 @@ jobs:
           grep -Fq 'app/worker/worker.mjs:' app/reports/code-review.md
           grep -Fq 'WebUiCss.CSS:' app/reports/code-review.md
           grep -Fq 'WebUiHtml.FRAG_HEAD:' app/reports/code-review.md
-          grep -Fq 'docs/index.html:' app/reports/code-review.md
           cmp -s app/worker/worker.mjs app/res/raw/cloudflare_worker_mjs.js
           node --check app/res/raw/web_ui_script.js
           node --check app/worker/worker.mjs
@@ -122,7 +121,6 @@ jobs:
             app/proguard-rules.pro \
             app/worker/worker.mjs \
             app/res/raw/cloudflare_worker_mjs.js \
-            docs/index.html \
             docs/sw.js \
             .github/scripts/requirements-quality.txt \
             .github/scripts/minify-embedded-assets.py \

@@ -17,7 +17,7 @@ require_tool() {
 
 clean_comments() {
   python3 .github/scripts/clean-ai-comments.py \
-    app .github/scripts .github/workflows docs \
+    app \
     --report app/reports/ai-comments-removed.md
 }
 
@@ -37,13 +37,13 @@ initialize_report() {
   {
     echo '# Automated source cleanup and production optimization'
     echo
-    echo '- JavaScript, CSS, HTML, Java, Android XML, SVG, and documentation assets use language-aware minification.'
+    echo '- App runtime JavaScript, embedded HTML/CSS, Java, Android XML, and SVG assets use language-aware minification.'
     echo '- Java source is restored to readable formatting with a separate unminifier, then token-aware minification removes insignificant whitespace and nontechnical comments.'
     echo '- Javadocs, legal notices, CodeQL/compiler directives, TODO/FIXME markers, and useful technical/security explanations are preserved.'
     echo '- Java bytecode is independently shrunk, optimized, and obfuscated by R8 during APK compilation.'
     echo '- AI editing narration is removed using language-aware lexers without editing string literals.'
     echo
-    echo '## Embedded CSS, HTML, and documentation minification'
+    echo '## Embedded CSS and HTML minification'
   } > "$REPORT"
 }
 
@@ -110,12 +110,12 @@ minify_script() {
 
 minify_xml_assets() {
   require_tool python3
-  python3 .github/scripts/minify-xml-assets.py app/AndroidManifest.xml app/res docs/sitemap.xml --report "$REPORT"
+  python3 .github/scripts/minify-xml-assets.py app/AndroidManifest.xml app/res --report "$REPORT"
 }
 
 validate_xml_assets() {
   require_tool python3
-  python3 .github/scripts/minify-xml-assets.py --check app/AndroidManifest.xml app/res docs/sitemap.xml
+  python3 .github/scripts/minify-xml-assets.py --check app/AndroidManifest.xml app/res
 }
 
 minify_javascript() {
@@ -144,7 +144,7 @@ minify_javascript() {
     fi
     ((count += 1))
   done < <(
-    find app/res/raw app/worker docs -type f \
+    find app/res/raw app/worker -type f \
       \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print0 | sort -z
   )
 
@@ -217,7 +217,7 @@ validate_javascript() {
   while IFS= read -r -d '' input; do
     node --check "$input"
     ((checked += 1))
-  done < <(find app/res/raw app/worker docs -type f \
+  done < <(find app/res/raw app/worker -type f \
     \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print0 | sort -z)
   if (( checked == 0 )); then
     echo 'No JavaScript runtime sources were syntax-checked.' >&2
@@ -235,7 +235,7 @@ validate_worker_sync() {
 }
 
 validate_temporary_files() {
-  if find app/src app/res app/worker docs -type f \
+  if find app/src app/res app/worker -type f \
       \( -name '*.quality-temp.*' -o -name '*.quality-minify.*' -o -name '.xml-minify-*' -o -name '*.tmp.js' -o -name '*.tmp.mjs' \) \
       -print -quit | grep -q .; then
     echo 'Temporary minification files were left in the repository.' >&2
