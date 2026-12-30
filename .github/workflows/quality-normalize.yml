@@ -14,9 +14,7 @@ on:
       - "app/AndroidManifest.xml"
       - "app/proguard-rules.pro"
       - ".github/scripts/**"
-      - ".github/workflows/quality-normalize.yml"
-      - ".github/workflows/android-apk-build.yml"
-      - "docs/**"
+      # Documentation changes are handled by pages-deploy.yml, not the APK pipeline.
 
 permissions:
   contents: write
