@@ -28,6 +28,60 @@ jobs:
       - name: Check out documentation
         uses: actions/checkout@v7
 
+      - name: Set up Node.js 24 for documentation checks
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Validate website JavaScript and documentation anchors
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check docs/sw.js
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+
+          class IdParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = set()
+
+              def handle_starttag(self, tag, attrs):
+                  self.ids.update(value for name, value in attrs if name == "id" and value)
+
+          html = Path("docs/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(
+              r'<script\b(?=[^>]*\btype=["\']module["\'])[^>]*>(.*?)</script\s*>',
+              html,
+              re.IGNORECASE | re.DOTALL,
+          )
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected exactly one inline module script, found {len(scripts)}")
+
+          with tempfile.NamedTemporaryFile("w", suffix=".mjs", encoding="utf-8") as module:
+              module.write(scripts[0])
+              module.flush()
+              subprocess.run(["node", "--check", module.name], check=True)
+
+          parser = IdParser()
+          parser.feed(html)
+          llms = Path("docs/llms.txt").read_text(encoding="utf-8")
+          anchors = set(re.findall(r"https://webserver\.toptstudio\.xyz/#([A-Za-z0-9_-]+)", llms))
+          missing = []
+          for anchor in sorted(anchors - parser.ids):
+              id_pattern = r'\bid\s*:\s*["\']' + re.escape(anchor) + r'["\']'
+              target_pattern = r'\btarget\s*:\s*["\']' + re.escape(anchor) + r'["\']'
+              if not re.search(id_pattern, scripts[0]) and not re.search(target_pattern, scripts[0]):
+                  missing.append(anchor)
+          if missing:
+              raise SystemExit("llms.txt anchors missing from static HTML and client module: " + ", ".join(missing))
+          print(f"Validated service worker, inline module, and {len(anchors)} llms.txt anchors.")
+          PY
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
 

@@ -20,7 +20,7 @@ The build compiles Android resources, compiles Java source, converts compiled cl
   - `r8.jar`
   - `documentfile/classes.jar`
 
-Do not commit or publicly redistribute the Android SDK platform JAR. Google's SDK terms restrict redistribution of the SDK and its parts except where a component is governed by a separate open-source license. The GitHub Actions workflow downloads Platform 36 with Google's `sdkmanager` on every fresh runner, so no checked-in `android.jar` is needed.
+Do not commit or publicly redistribute the Android SDK platform JAR. Google's SDK terms restrict redistribution of the SDK and its parts except where a component is governed by a separate open-source license. The GitHub Actions workflow downloads Platform 37 with Google's `sdkmanager` on every fresh runner, so no checked-in `android.jar` is needed.
 
 The root `.gitignore` intentionally ignores `android.jar`, including `app/android.jar`. Keep this SDK file local and do not force-add it to Git. Obtain it through the official Android SDK package and accept Google's SDK license when prompted. See [Android SDK terms](https://developer.android.com/studio/terms) and [SDK Manager instructions](https://developer.android.com/tools/sdkmanager).
 
@@ -34,7 +34,7 @@ sdkmanager --sdk_root="$HOME/android-sdk" "platforms;android-37"
 Then copy the local platform JAR into this project's `app/` directory:
 
 ```bash
-cp "$HOME/android-sdk/platforms/android-36/android.jar" ./android.jar
+cp "$HOME/android-sdk/platforms/android-37/android.jar" ./android.jar
 ```
 
 Alternatively, set `ANDROID_JAR` to the SDK platform JAR's full path when running `build.sh`; the file does not need to be copied into the project. This changes only the Android API JAR location; a JDK and Android Build Tools are still required.
