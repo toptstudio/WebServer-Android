@@ -19,7 +19,8 @@
 - Embedded WebIcons expressions preserved: 23.
 
 ## Documentation HTML minification
-- docs/index.html: 559145 -> 559145 bytes.
+- docs/index.html: 559192 -> 559192 bytes.
+- docs/privacy.html: 10253 -> 9937 bytes.
 
 ## JavaScript source minification
 - app/res/raw/web_ui_script.js: 89239 -> 89239 bytes (candidate: 89239; original retained; candidate was not smaller).
@@ -29,16 +30,17 @@
 ## XML and SVG resource minification
 
 - Files inspected: 99
-- Files compacted: 0
-- Files already compact: 99
-- Bytes saved: 0
+- Files compacted: 1
+- Files already compact: 98
+- Bytes saved: 9
+- `docs/sitemap.xml`: 238 -> 229 bytes
 - Readable Java formatting restored for the complete source tree using google-java-format 1.28.0.
 
 ## Java source minification
 Files scanned: 54
-Bytes before: 851236
+Bytes before: 851128
 Bytes after: 665036
-Bytes saved: 186200 (21.87%)
+Bytes saved: 186092 (21.86%)
 Mode: write
 
 
