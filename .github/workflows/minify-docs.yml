@@ -47,37 +47,6 @@ jobs:
             --html-root docs \
             --report /tmp/docs-minification-report.md
 
-      - name: Minify external CSS with Clean-CSS
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          temp_dir="$(mktemp -d)"
-          trap 'rm -rf "$temp_dir"' EXIT
-          count=0
-
-          while IFS= read -r -d '' input; do
-            output="$temp_dir/$(basename "$input")"
-            before="$(wc -c < "$input" | tr -d '[:space:]')"
-            npx --yes clean-css-cli@5.6.3 -o "$output" "$input"
-            test -s "$output"
-            candidate="$(wc -c < "$output" | tr -d '[:space:]')"
-
-            if (( candidate < before )); then
-              cp "$output" "$input"
-              after="$candidate"
-              result="minified"
-            else
-              after="$before"
-              result="already compact; original retained"
-            fi
-
-            printf '%s: %s -> %s bytes (%s)\n' "$input" "$before" "$after" "$result"
-            printf '| %s | %s | %s | %s |\n' "$input" "$before" "$after" "$result" >> "$GITHUB_STEP_SUMMARY"
-            ((count += 1))
-          done < <(find docs -type f -name '*.css' -print0 | sort -z)
-
-          (( count > 0 )) || { echo "No published CSS files found." >&2; exit 1; }
-
       - name: Minify standalone JavaScript with Terser and preserve license notices
         shell: bash
         run: |
@@ -117,23 +86,12 @@ jobs:
 
           (( count > 0 )) || { echo "No published JavaScript files found." >&2; exit 1; }
 
-      - name: Validate all minified JavaScript and required website assets
+      - name: Validate minified website HTML, CSS and JavaScript
         shell: bash
         run: |
           set -Eeuo pipefail
-          node --check docs/sw.js
-          node --check docs/assets/js/site-runtime.js
-          node --input-type=module --check < docs/assets/js/app.js
-          test -s docs/index.html
-          test -s docs/privacy.html
-          test -s docs/assets/css/app.css
-          test -s docs/assets/css/privacy.css
-          test -s docs/assets/js/app.js
-          test -s docs/assets/js/site-runtime.js
-          test -s docs/sw.js
+          python3 .github/scripts/validate-docs.py
           cat /tmp/docs-minification-report.md >> "$GITHUB_STEP_SUMMARY"
-          echo "JavaScript syntax and required production asset checks passed."
-
       - name: Commit optimized production assets
         shell: bash
         run: |
@@ -162,12 +120,3 @@ jobs:
               exit 1
             fi
           fi
-
-      - name: Deploy the minified documentation
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          gh workflow run pages-deploy.yml --ref "$GITHUB_REF_NAME"
-          echo "Dispatched GitHub Pages deployment for the minified branch."

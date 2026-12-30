@@ -421,6 +421,7 @@ def minify_embedded_html(java_html_path: Path, report_path: Path):
     restore_embedded_html(java_html_path, staging_dir, report_path)
 
 def minify_docs_html(html_root: Path, report_path: Path):
+    """Minify complete published HTML pages, including their inline CSS and JavaScript."""
     details = []
     for path in sorted(html_root.rglob("*.html")):
         original = path.read_text(encoding="utf-8")
@@ -432,8 +433,13 @@ def minify_docs_html(html_root: Path, report_path: Path):
             run_command([
                 "npx",
                 "--yes",
-                "html-minifier@5.6.4",
+                "html-minifier-terser@7.2.0",
                 "--collapse-whitespace",
+                "--conservative-collapse",
+                "--minify-css",
+                "true",
+                "--minify-js",
+                "true",
                 "--output",
                 str(output_path),
                 str(input_path),
@@ -443,10 +449,17 @@ def minify_docs_html(html_root: Path, report_path: Path):
         if len(optimized) < len(original):
             path.write_text(optimized, encoding="utf-8")
             after = len(optimized)
+            result = "HTML, inline CSS and inline JavaScript minified"
         else:
             after = len(original)
-        details.append(f"- {path}: {len(original)} -> {after} bytes.")
-    append_report(report_path, "## Documentation HTML minification (html-minifier 5.6.4)", details or ["- No HTML files found."])
+            result = "already compact; original retained"
+        detail = f"- {path}: {len(original)} -> {after} bytes ({result})."
+        details.append(detail)
+    append_report(
+        report_path,
+        "## Complete HTML minification (html-minifier-terser 7.2.0; inline CSS and JavaScript enabled)",
+        details or ["- No HTML files found."],
+    )
     for detail in details:
         print(detail)
 
