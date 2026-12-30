@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: minify-docs-${{ github.ref }}
@@ -143,22 +144,30 @@ jobs:
 
           if git diff --cached --quiet; then
             echo "Production HTML, CSS, and JavaScript are already minified."
-            exit 0
-          fi
+          else
+            git commit -m "Minify production website HTML CSS and JavaScript"
+            pushed=false
+            for attempt in 1 2 3; do
+              git fetch origin "$GITHUB_REF_NAME:refs/remotes/origin/$GITHUB_REF_NAME"
+              git rebase "origin/$GITHUB_REF_NAME"
+              if git push origin "HEAD:$GITHUB_REF_NAME"; then
+                pushed=true
+                break
+              fi
+              echo "Push attempt $attempt failed; refreshing the branch before retry."
+            done
 
-          git commit -m "Minify production website HTML CSS and JavaScript"
-          pushed=false
-          for attempt in 1 2 3; do
-            git fetch origin "$GITHUB_REF_NAME:refs/remotes/origin/$GITHUB_REF_NAME"
-            git rebase "origin/$GITHUB_REF_NAME"
-            if git push origin "HEAD:$GITHUB_REF_NAME"; then
-              pushed=true
-              break
+            if [[ "$pushed" != "true" ]]; then
+              echo "Could not publish minified website assets after three attempts." >&2
+              exit 1
             fi
-            echo "Push attempt $attempt failed; refreshing the branch before retry."
-          done
-
-          if [[ "$pushed" != "true" ]]; then
-            echo "Could not publish minified website assets after three attempts." >&2
-            exit 1
           fi
+
+      - name: Deploy the minified documentation
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          gh workflow run pages-deploy.yml --ref "$GITHUB_REF_NAME"
+          echo "Dispatched GitHub Pages deployment for the minified branch."
