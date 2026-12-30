@@ -5,12 +5,12 @@
 ## Key facts
 
 - Product: WebServer by ToptStudio
-- Editions: Offline v1.0.0 and Online v9.9.9 beta
+- Editions: Offline v1.0.0 and Online v9.9.9 beta.2
 - Size: under 0.5 MB
 - Requires: Android 5.0+
 - Licence: MIT
 - Price: free, no ads, no in-app purchases
-- Updated: 24 Dec 2026
+- Updated: 30 Dec 2026
 - Source: https://github.com/toptstudio/WebServer-Android
 - Releases: https://github.com/toptstudio/WebServer-Android/releases
 - Issues: https://github.com/toptstudio/WebServer-Android/issues
