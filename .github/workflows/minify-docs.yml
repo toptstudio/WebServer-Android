@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Minify HTML with the repository's HTML Minifier Terser pipeline
+      - name: Minify static HTML with patched HTML Minifier (CSS and JavaScript are separate stages)
         shell: bash
         run: |
           set -Eeuo pipefail
