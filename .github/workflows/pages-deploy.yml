@@ -7,7 +7,8 @@ on:
       - Online-Mode
     paths:
       - "docs/**"
-      - "workers/ratings/**"
+      - "workers/ratings/worker.mjs"
+      - "workers/ratings/wrangler.jsonc"
       - ".github/scripts/validate-docs.py"
       - ".github/workflows/pages-deploy.yml"
   pull_request:
@@ -15,7 +16,8 @@ on:
       - Online-Mode
     paths:
       - "docs/**"
-      - "workers/ratings/**"
+      - "workers/ratings/worker.mjs"
+      - "workers/ratings/wrangler.jsonc"
       - ".github/scripts/validate-docs.py"
       - ".github/workflows/pages-deploy.yml"
 
