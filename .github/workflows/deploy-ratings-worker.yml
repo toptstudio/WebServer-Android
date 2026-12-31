@@ -1,0 +1,68 @@
+name: Deploy WebServer Ratings API
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webserver-ratings-worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy private-token ratings endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out Online-Mode
+        uses: actions/checkout@v7
+        with:
+          ref: Online-Mode
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Validate Worker syntax and required secrets
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RATINGS_GITHUB_TOKEN: ${{ secrets.RATINGS_GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          node --check workers/ratings/worker.mjs
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID RATINGS_GITHUB_TOKEN; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required repository secret: $name"
+              exit 1
+            fi
+          done
+
+      - name: Install Wrangler
+        run: npm install --global wrangler@4.53.0
+
+      - name: Deploy Worker route
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler deploy --config workers/ratings/wrangler.jsonc
+
+      - name: Install GitHub storage token as a Worker secret
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RATINGS_GITHUB_TOKEN: ${{ secrets.RATINGS_GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$RATINGS_GITHUB_TOKEN" | wrangler secret put GITHUB_TOKEN --config workers/ratings/wrangler.jsonc
+
+      - name: Confirm Worker deployment
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler deploy --config workers/ratings/wrangler.jsonc
