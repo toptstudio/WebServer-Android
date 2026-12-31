@@ -1,7 +1,7 @@
 # WebServer community ratings API
 
 This Worker stores each submitted WebServer rating in the public
-`docs/ratings.json` file in this repository. The website reads the saved
+`workers/ratings/ratings.json` file in this repository. The website reads the saved
 records to display the average, review count and recent comments. The homepage
 adds `AggregateRating` and individual `Review` data to its existing
 `SoftwareApplication` JSON-LD only when real submissions exist.
@@ -49,7 +49,7 @@ a Worker route to receive requests.
 
 ## Storage format
 
-The public review records are saved in `docs/ratings.json`. The Worker
+The public review records are saved in `workers/ratings/ratings.json`. The Worker
 validates input, limits each review to 500 characters, accepts only 1–5 star
 ratings, and prevents a second submission from the same stored browser
 identifier. GitHub's Contents API uses the file's current SHA and retries
