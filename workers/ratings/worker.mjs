@@ -153,11 +153,26 @@ async function handlePost(request, env) {
     return responseJson({ ok: false, error: "request_too_large" }, 413);
   }
 
-  let body;
+  let rawBody;
   try {
-    body = await request.json();
+    rawBody = await request.text();
   } catch {
     return responseJson({ ok: false, error: "invalid_json" }, 400);
+  }
+
+  if (new TextEncoder().encode(rawBody).byteLength > 6000) {
+    return responseJson({ ok: false, error: "request_too_large" }, 413);
+  }
+
+  let body;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    return responseJson({ ok: false, error: "invalid_json" }, 400);
+  }
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return responseJson({ ok: false, error: "invalid_submission" }, 400);
   }
 
   if (cleanText(body.website, 100)) {
