@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "webserver-ratings-api",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-31",
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "webserver.toptstudio.xyz/api/ratings*",
+      "zone_name": "toptstudio.xyz"
+    }
+  ]
+}
