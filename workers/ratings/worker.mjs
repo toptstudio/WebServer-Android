@@ -1,5 +1,5 @@
 const GITHUB_API =
-  "https://api.github.com/repos/toptstudio/WebServer-Android/contents/docs/ratings.json";
+  "https://api.github.com/repos/toptstudio/WebServer-Android/contents/workers/ratings/ratings.json";
 const GITHUB_BRANCH = "Online-Mode";
 const ALLOWED_ORIGIN = "https://webserver.toptstudio.xyz";
 const API_PATH = "/api/ratings";
