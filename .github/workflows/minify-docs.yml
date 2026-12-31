@@ -8,6 +8,7 @@ on:
     paths:
       - "docs/**"
       - ".github/scripts/minify-embedded-assets.py"
+      - ".github/scripts/validate-docs.py"
       - ".github/workflows/minify-docs.yml"
 
 permissions:
