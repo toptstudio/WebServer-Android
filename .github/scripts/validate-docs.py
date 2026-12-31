@@ -153,14 +153,16 @@ def main():
     index_path = Path("docs/index.html")
     privacy_path = Path("docs/privacy.html")
     worker_path = Path("docs/sw.js")
+    ratings_worker_path = Path("workers/ratings/worker.mjs")
     notices_path = Path("docs/THIRD-PARTY-NOTICES.txt")
     llms_path = Path("docs/llms.txt")
 
-    for path in (index_path, privacy_path, worker_path, notices_path, llms_path):
+    for path in (index_path, privacy_path, worker_path, ratings_worker_path, notices_path, llms_path):
         if not path.is_file() or not path.stat().st_size:
             raise SystemExit(f"Required website file is missing or empty: {path}")
 
     subprocess.run(["node", "--check", str(worker_path)], check=True)
+    subprocess.run(["node", "--check", str(ratings_worker_path)], check=True)
     index = parse_page(index_path)
     privacy = parse_page(privacy_path)
 
