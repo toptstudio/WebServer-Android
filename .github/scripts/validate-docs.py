@@ -170,8 +170,27 @@ def main():
         raise SystemExit(f"Privacy page must have exactly one inline stylesheet; found {len(privacy.style_blocks)}.")
     if sum(1 for _, is_module in index.script_blocks if is_module) != 1:
         raise SystemExit("Homepage must contain exactly one inline JavaScript module.")
-    if privacy.script_blocks:
-        raise SystemExit("Privacy page unexpectedly contains inline JavaScript.")
+    # The privacy page intentionally carries the site's protected Google
+    # Tag Manager bootstrap and GA4 configuration. Permit those two exact
+    # inline integrations, but reject any additional inline JavaScript.
+    if len(privacy.script_blocks) != 2:
+        raise SystemExit(
+            "Privacy page must contain exactly the protected GTM and GA4 inline scripts; "
+            f"found {len(privacy.script_blocks)}."
+        )
+
+    privacy_inline = [source for source, _ in privacy.script_blocks]
+    gtm_scripts = [source for source in privacy_inline if "GTM-P4GQHXLL" in source]
+    ga4_scripts = [source for source in privacy_inline if "G-KRNSJEMWGM" in source]
+    if len(gtm_scripts) != 1 or len(ga4_scripts) != 1:
+        raise SystemExit("Privacy page is missing or duplicates a protected GTM or GA4 inline script.")
+    if len(privacy.script_sources) != 1 or not any(
+        "googletagmanager.com/gtag/js?id=G-KRNSJEMWGM" in source
+        for source in privacy.script_sources
+    ):
+        raise SystemExit("Privacy page must keep exactly one protected GA4 external script.")
+    if any(is_module for _, is_module in privacy.script_blocks):
+        raise SystemExit("Privacy page protected analytics scripts must remain classic scripts.")
 
     validate_css(index.style_blocks[0], "homepage")
     validate_css(privacy.style_blocks[0], "privacy page")
@@ -183,6 +202,11 @@ def main():
         if not source.strip():
             raise SystemExit(f"Homepage inline script {number} is empty.")
         validate_js(source, is_module, f"homepage inline script {number}")
+
+    for number, (source, is_module) in enumerate(privacy.script_blocks, start=1):
+        if not source.strip():
+            raise SystemExit(f"Privacy page inline script {number} is empty.")
+        validate_js(source, is_module, f"privacy page inline script {number}")
 
     homepage_script = "\n".join(source for source, _ in index.script_blocks)
     if "@license" in homepage_script or re.search(r"Copyright\s*\(c\)", homepage_script, re.IGNORECASE):
